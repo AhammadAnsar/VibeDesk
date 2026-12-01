@@ -7,6 +7,7 @@ import {
   Sparkles,
   ChevronDown,
   RotateCcw,
+  FileText,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -16,6 +17,7 @@ import {
   getToolById,
   searchPublishedTools,
 } from '../data/toolRegistry';
+import { getPublishedForms, searchPublishedForms } from '../data/formRegistry';
 import { getFrequentToolRecords, clearLocalToolHistory } from '../utils/localUsage';
 import { ToolCard } from '../components/ToolCard';
 import { ToolIcon } from '../components/ToolIcon';
@@ -58,7 +60,9 @@ export function HomeView({ onNavigate }: HomeViewProps) {
   const [frequentRecords, setFrequentRecords] = useState(() => getFrequentToolRecords(4));
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  const liveResults = heroQuery.trim() ? searchPublishedTools(heroQuery).slice(0, 6) : [];
+  const liveToolResults = heroQuery.trim() ? searchPublishedTools(heroQuery).slice(0, 5) : [];
+  const liveFormResults = heroQuery.trim() ? searchPublishedForms(heroQuery).slice(0, 3) : [];
+  const publishedForms = getPublishedForms();
   const featuredTools = getFeaturedTools(8);
   const recentTools = getRecentlyAddedTools(4);
 
@@ -83,16 +87,19 @@ export function HomeView({ onNavigate }: HomeViewProps) {
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
   const heroShortcuts = [
+    { label: 'Form Filler', path: '/forms/' },
+    { label: 'Upobritti Form', path: '/forms/hsp-mis-upobritti/' },
     { label: 'Merge PDF', path: '/pdf/merge-pdf/' },
     { label: 'Compress Image', path: '/images/compress-image/' },
     { label: 'Percentage Calculator', path: '/calculators/percentage/' },
-    { label: 'Convert Files', path: '/converters/csv-json-converter/' },
   ];
 
   const handleHeroSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (liveResults.length > 0) {
-      const first = liveResults[0];
+    if (liveFormResults.length > 0) {
+      onNavigate(`/forms/${liveFormResults[0].slug}/`);
+    } else if (liveToolResults.length > 0) {
+      const first = liveToolResults[0];
       onNavigate(`/${first.category}/${first.slug}/`);
     }
   };
@@ -135,9 +142,33 @@ export function HomeView({ onNavigate }: HomeViewProps) {
             {/* Instant Search Results Dropdown */}
             {heroQuery.trim() && (
               <div className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-2xl shadow-lg z-20 p-2">
-                {liveResults.length > 0 ? (
+                {liveFormResults.length > 0 || liveToolResults.length > 0 ? (
                   <ul className="divide-y divide-[#E2E8F0]/60">
-                    {liveResults.map((tool) => (
+                    {liveFormResults.map((form) => (
+                      <li key={`form-${form.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(`/forms/${form.slug}/`)}
+                          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#F8FAFC] rounded-xl text-left transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-[#0F172A] truncate">
+                                {form.title}
+                              </div>
+                              <div className="text-xs text-[#64748B] truncate font-bengali">
+                                Form Filler · {form.bengaliTitle}
+                              </div>
+                            </div>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-[#4F46E5] shrink-0" />
+                        </button>
+                      </li>
+                    ))}
+                    {liveToolResults.map((tool) => (
                       <li key={tool.id}>
                         <button
                           type="button"
@@ -164,7 +195,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
                   </ul>
                 ) : (
                   <div className="py-4 px-3 text-center text-xs text-[#64748B]">
-                    No published tools found for "{heroQuery}". Try "merge pdf", "compress image", or "percentage".
+                    No published tools or forms found for "{heroQuery}". Try "upobritti", "merge pdf", or "compress image".
                   </div>
                 )}
               </div>
@@ -233,6 +264,40 @@ export function HomeView({ onNavigate }: HomeViewProps) {
                 ))}
           </div>
         </section>
+
+        {/* SECTION 3.5: FORM FILLER SPOTLIGHT */}
+        {publishedForms.length > 0 && (
+          <section aria-labelledby="form-filler-heading" className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="text-xs font-medium text-[#4F46E5]">
+                Form Filler · {publishedForms.length} Official Form Available
+              </div>
+              <h2 id="form-filler-heading" className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
+                Fill Official PDF Forms Directly in Your Browser
+              </h2>
+              <p className="text-sm text-[#64748B] leading-relaxed">
+                Complete multi-page government & scholarship forms like the <span className="font-medium text-[#0F172A]">HSP-MIS Upobritti Application Form</span> with Bengali fields, student photo, digital signatures, and live PDF preview.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('/forms/hsp-mis-upobritti/')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
+              >
+                <span>Open Upobritti Form</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/forms/')}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
+              >
+                <span>Browse All Forms</span>
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* SECTION 4: POPULAR PICKS / FEATURED TOOLS */}
         <section aria-labelledby="popular-picks-heading">

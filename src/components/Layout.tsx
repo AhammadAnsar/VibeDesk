@@ -29,7 +29,7 @@ export function Layout({
     { label: 'PDF Management', path: '/pdf/' },
     { label: 'Image Tools', path: '/images/' },
     { label: 'Calculators', path: '/calculators/' },
-    { label: 'Converters', path: '/converters/' },
+    { label: 'Form Filler', path: '/forms/' },
   ];
 
   const publishedCount = getPublishedTools().length;
@@ -37,7 +37,7 @@ export function Layout({
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* Top Bar Contract: 1-row, 3-zone header separated by gap-8 */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E2E8F0]">
+      <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E2E8F0]">
         <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 h-16">
           {/* Zone 1: Brand wordmark (single text element, whitespace-nowrap shrink-0) */}
           <a
@@ -101,6 +101,13 @@ export function Layout({
             <div className="text-xs font-semibold text-[#64748B] px-2">Categories</div>
             <div className="grid grid-cols-1 gap-1">
               <a
+                href="/forms/"
+                onClick={(e) => handleLinkClick(e, '/forms/')}
+                className="px-3 py-2.5 rounded-lg text-sm font-semibold text-[#4F46E5] hover:bg-[#F8FAFC]"
+              >
+                Form Filler
+              </a>
+              <a
                 href="/tools/"
                 onClick={(e) => handleLinkClick(e, '/tools/')}
                 className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
@@ -126,7 +133,7 @@ export function Layout({
       <main className="flex-1">{children}</main>
 
       {/* Multicolumn Footer (Section 10 & 18) */}
-      <footer className="bg-white border-t border-[#E2E8F0] mt-20">
+      <footer className="no-print bg-white border-t border-[#E2E8F0] mt-20">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
             <div className="lg:col-span-2">
@@ -161,18 +168,23 @@ export function Layout({
                   </a>
                 </li>
                 <li>
-                  <a href="/pdf/merge-pdf/" onClick={(e) => handleLinkClick(e, '/pdf/merge-pdf/')} className="hover:text-[#0F172A] transition-colors">
-                    Merge PDF
+                  <a href="/forms/" onClick={(e) => handleLinkClick(e, '/forms/')} className="hover:text-[#0F172A] transition-colors">
+                    Form Filler
                   </a>
                 </li>
                 <li>
-                  <a href="/images/compress-image/" onClick={(e) => handleLinkClick(e, '/images/compress-image/')} className="hover:text-[#0F172A] transition-colors">
-                    Compress Image
+                  <a href="/forms/hsp-mis-upobritti/" onClick={(e) => handleLinkClick(e, '/forms/hsp-mis-upobritti/')} className="hover:text-[#0F172A] transition-colors">
+                    Upobritti Form
                   </a>
                 </li>
                 <li>
-                  <a href="/calculators/percentage/" onClick={(e) => handleLinkClick(e, '/calculators/percentage/')} className="hover:text-[#0F172A] transition-colors">
-                    Percentage Calculator
+                  <a href="/somonnito-upobritti-kormosuchi/" onClick={(e) => handleLinkClick(e, '/somonnito-upobritti-kormosuchi/')} className="hover:text-[#0F172A] transition-colors">
+                    Upobritti Guide (BN)
+                  </a>
+                </li>
+                <li>
+                  <a href="/upobritti-songkranto-notice/" onClick={(e) => handleLinkClick(e, '/upobritti-songkranto-notice/')} className="hover:text-[#0F172A] transition-colors">
+                    Upobritti Notice (BN)
                   </a>
                 </li>
               </ul>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, ArrowRight } from 'lucide-react';
+import { Search, X, ArrowRight, FileText, BookOpen } from 'lucide-react';
 import {
   searchPublishedTools,
   getFeaturedTools,
   getCategoryBySlug,
-  ToolDefinition,
 } from '../data/toolRegistry';
+import { searchPublishedForms, getPublishedForms } from '../data/formRegistry';
+import { searchSeoClusters, applyYearTemplate } from '../data/upobrittiSeoClusters';
 import { ToolIcon } from './ToolIcon';
 
 interface SearchModalProps {
@@ -13,6 +14,15 @@ interface SearchModalProps {
   initialQuery?: string;
   onClose: () => void;
   onNavigate: (path: string) => void;
+}
+
+interface UnifiedSearchItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  path: string;
+  kind: 'tool' | 'form' | 'guide';
+  icon?: string;
 }
 
 export function SearchModal({
@@ -37,13 +47,42 @@ export function SearchModal({
 
   if (!isOpen) return null;
 
-  const results: ToolDefinition[] = query.trim()
-    ? searchPublishedTools(query)
-    : getFeaturedTools(6);
+  const trimmed = query.trim();
+  const matchedForms = trimmed ? searchPublishedForms(trimmed) : getPublishedForms();
+  const matchedGuides = trimmed ? searchSeoClusters(trimmed) : [];
+  const matchedTools = trimmed ? searchPublishedTools(trimmed) : getFeaturedTools(5);
 
-  const handleSelectTool = (tool: ToolDefinition) => {
+  const results: UnifiedSearchItem[] = [
+    ...matchedForms.map((form) => ({
+      id: `form-${form.id}`,
+      title: form.title,
+      subtitle: `Form Filler · ${form.bengaliTitle}`,
+      path: `/forms/${form.slug}/`,
+      kind: 'form' as const,
+    })),
+    ...matchedGuides.map((guide) => ({
+      id: `guide-${guide.id}`,
+      title: applyYearTemplate(guide.h1Template),
+      subtitle: `Upobritti Guide · ${guide.targetKeyword}`,
+      path: guide.path,
+      kind: 'guide' as const,
+    })),
+    ...matchedTools.map((tool) => {
+      const category = getCategoryBySlug(tool.category);
+      return {
+        id: `tool-${tool.id}`,
+        title: tool.name,
+        subtitle: `${category?.shortName} · ${tool.shortDescription}`,
+        path: `/${tool.category}/${tool.slug}/`,
+        kind: 'tool' as const,
+        icon: tool.icon,
+      };
+    }),
+  ];
+
+  const handleSelectItem = (item: UnifiedSearchItem) => {
     onClose();
-    onNavigate(`/${tool.category}/${tool.slug}/`);
+    onNavigate(item.path);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -60,22 +99,22 @@ export function SearchModal({
       );
     } else if (e.key === 'Enter' && results[selectedIndex]) {
       e.preventDefault();
-      handleSelectTool(results[selectedIndex]);
+      handleSelectItem(results[selectedIndex]);
     }
   };
 
   const quickExamples = [
+    { label: 'upobritti form', query: 'upobritti' },
     { label: 'reduce image size', query: 'reduce image size' },
     { label: 'combine PDFs', query: 'combine PDFs' },
     { label: 'calculate percentage', query: 'calculate percentage' },
-    { label: 'compare text', query: 'compare text' },
   ];
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Find a tool"
+      aria-label="Find a tool or form"
       className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-[#0F172A]/40 backdrop-blur-[2px]"
       onClick={onClose}
       onKeyDown={handleKeyDown}
@@ -94,8 +133,8 @@ export function SearchModal({
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Search by tool name, task, or keyword (e.g. 'reduce image size', 'combine PDFs')..."
-            aria-label="Search tools"
+            placeholder="Search tools or forms (e.g. 'upobritti', 'reduce image size', 'merge PDF')..."
+            aria-label="Search tools or forms"
             className="w-full text-base text-[#0F172A] placeholder:text-[#64748B] bg-transparent focus:outline-none"
           />
           {query && (
@@ -123,20 +162,19 @@ export function SearchModal({
 
         <div className="max-h-[65vh] overflow-y-auto p-3">
           <div className="px-2 py-1.5 flex items-center justify-between text-xs text-[#64748B]">
-            <span>{query.trim() ? `Matching tools (${results.length})` : 'Popular tools'}</span>
+            <span>{trimmed ? `Matching items (${results.length})` : 'Popular tools & forms'}</span>
             <span>Use ↑↓ arrows and Enter to open</span>
           </div>
 
           {results.length > 0 ? (
-            <ul role="listbox" aria-label="Tool results" className="mt-1 space-y-1">
-              {results.map((tool, index) => {
-                const category = getCategoryBySlug(tool.category);
+            <ul role="listbox" aria-label="Search results" className="mt-1 space-y-1">
+              {results.map((item, index) => {
                 const isSelected = index === selectedIndex;
                 return (
-                  <li key={tool.id} role="option" aria-selected={isSelected}>
+                  <li key={item.id} role="option" aria-selected={isSelected}>
                     <button
                       type="button"
-                      onClick={() => handleSelectTool(tool)}
+                      onClick={() => handleSelectItem(item)}
                       onMouseEnter={() => setSelectedIndex(index)}
                       className={`w-full flex items-center justify-between gap-3 px-3 py-3 rounded-xl text-left transition-colors ${
                         isSelected ? 'bg-[#F8FAFC] text-[#4F46E5]' : 'hover:bg-[#F8FAFC]'
@@ -144,14 +182,20 @@ export function SearchModal({
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className="w-9 h-9 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-                          <ToolIcon name={tool.icon} className="w-4 h-4" />
+                          {item.kind === 'form' ? (
+                            <FileText className="w-4 h-4" />
+                          ) : item.kind === 'guide' ? (
+                            <BookOpen className="w-4 h-4" />
+                          ) : (
+                            <ToolIcon name={item.icon || 'FileText'} className="w-4 h-4" />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <div className="text-sm font-semibold text-[#0F172A] truncate">
-                            {tool.name}
+                            {item.title}
                           </div>
-                          <div className="text-xs text-[#64748B] truncate mt-0.5">
-                            {category?.shortName} · {tool.shortDescription}
+                          <div className="text-xs text-[#64748B] truncate mt-0.5 font-bengali">
+                            {item.subtitle}
                           </div>
                         </div>
                       </div>
@@ -168,10 +212,10 @@ export function SearchModal({
           ) : (
             <div className="py-10 px-4 text-center">
               <p className="text-sm font-medium text-[#0F172A]">
-                No published tools match "{query}"
+                No published tools or forms match "{query}"
               </p>
               <p className="text-xs text-[#64748B] mt-1">
-                Try searching for a task phrase or browse all available categories:
+                Try searching for a task phrase or form keyword:
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 {quickExamples.map((ex) => (

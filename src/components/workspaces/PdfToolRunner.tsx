@@ -110,7 +110,7 @@ async function createSamplePdfFile(
   }
 
   const pdfBytes = await doc.save();
-  return new File([pdfBytes], filename, { type: 'application/pdf' });
+  return new File([new Uint8Array(pdfBytes)], filename, { type: 'application/pdf' });
 }
 
 export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
@@ -312,7 +312,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           totalPages += copiedPages.length;
         }
         const outBytes = await mergedPdf.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename('vibedesk-merged.pdf');
         setResultSummary(
@@ -341,7 +341,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           const copied = await newDoc.copyPages(srcDoc, parsed.pages);
           copied.forEach((p) => newDoc.addPage(p));
           const outBytes = await newDoc.save();
-          const blob = new Blob([outBytes], { type: 'application/pdf' });
+          const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
           setResultUrl(URL.createObjectURL(blob));
           setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-extracted.pdf`);
           setResultSummary(
@@ -385,7 +385,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         }
 
         const outBytes = await outDoc.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-organized.pdf`);
         setResultSummary(
@@ -527,7 +527,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         }
 
         const outBytes = await pdfDoc.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename('vibedesk-images-compiled.pdf');
         setResultSummary(
@@ -574,7 +574,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         });
 
         const outBytes = await doc.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-stamped.pdf`);
         setResultSummary(
@@ -606,7 +606,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         doc.setProducer('');
 
         const outBytes = await doc.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-clean.pdf`);
         setResultSummary(

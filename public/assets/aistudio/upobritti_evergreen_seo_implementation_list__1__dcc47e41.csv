@@ -1,0 +1,10 @@
+৬ষ্ঠ - ১২শ শ্রেণি এভারগ্রিন উপবৃত্তি SEO ও সফটওয়্যার ইমপ্লিমেন্টেশন মাস্টার লিস্ট,,,,,,,,,,
+"CMS / Web App-এ পিলার পেজ, অটো-ইয়ার ট্যাগিং, স্কিমা মার্কআপ এবং ইন্টারনাল লিংকিং ম্যাপিংয়ের জন্য প্রস্তুতকৃত ডাটাবেস",,,,,,,,,,
+,,,,,,,,,,
+Cluster ID,Cluster Name (Bangla),Page Type,Evergreen Target Keyword,URL Slug (Year-Free),Dynamic Title Template ({YEAR}),Primary Search Intent,Monthly Search Vol (Est.),Target Classes,Internal Link Target (To),Implementation Status
+CL-01,সমন্বিত উপবৃত্তি মূল গাইড ও লগইন,Pillar Page,সমন্বিত উপবৃত্তি কর্মসূচি,/somonnito-upobritti-kormosuchi/,"সমন্বিত উপবৃত্তি কর্মসূচি {YEAR} - লগইন, পোর্টাল লিংক ও পূর্ণাঙ্গ গাইড",Informational / Navigational,"14,800",৬ষ্ঠ - ১২শ শ্রেণি,"CL-02, CL-03, CL-04, CL-05",Pending
+CL-02,উপবৃত্তি আবেদন ও ফরম পূরণের নিয়ম,Cluster Page,উপবৃত্তি আবেদন ফরম,/upobritti-abedon-form-puron/,উপবৃত্তি আবেদন ফরম {YEAR} PDF ডাউনলোড ও পূরণ করার নিয়ম (৬ষ্ঠ-১২শ),Transactional / Action,"3,800",৬ষ্ঠ ও একাদশ (নতুন),"CL-01, CL-04",Pending
+CL-03,উপবৃত্তির টাকা কবে দিবে ও পেমেন্ট চেক,Cluster Page,উপবৃত্তির টাকা কবে দিবে,/upobritti-taka-kobe-dibe/,উপবৃত্তির টাকা কবে দিবে {YEAR}? পেমেন্ট স্ট্যাটাস ও তালিকা চেক করার নিয়ম,Informational / Status,"4,700",৬ষ্ঠ - ১২শ শ্রেণি,"CL-01, CL-04",Pending
+CL-04,মাধ্যমিক ও উচ্চ মাধ্যমিক উপবৃত্তি নোটিশ,Cluster Page (Dynamic),উপবৃত্তি সংক্রান্ত নোটিশ,/upobritti-songkranto-notice/,উপবৃত্তি সংক্রান্ত নোটিশ {YEAR} - আবেদনের শেষ তারিখ ও সর্বশেষ বিজ্ঞপ্তি,News / Update,"4,000",৬ষ্ঠ - ১২শ শ্রেণি,"CL-01, CL-02",Pending
+CL-05,প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্ট (ভর্তি সহায়তা),Cluster Page,প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্ট উপবৃত্তি,/pmeat-upobritti-vorti-sohayota/,প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্ট উপবৃত্তি ও ভর্তি সহায়তা আবেদন {YEAR},Transactional / Grant,"1,200",৬ষ্ঠ - ১২শ শ্রেণি,"CL-01, CL-02",Pending
+TOTAL,,,,,,Total Monthly Search Potential:,"28,500",,,
