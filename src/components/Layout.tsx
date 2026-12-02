@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Search, Menu, X } from 'lucide-react';
 import { CATEGORIES, getPublishedTools } from '../data/toolRegistry';
+import { getPublishedForms } from '../data/formRegistry';
+import { VIBEDESK_ICON_PATH } from '../utils/analytics';
 
 interface LayoutProps {
   currentPath: string;
@@ -33,19 +35,27 @@ export function Layout({
   ];
 
   const publishedCount = getPublishedTools().length;
+  const publishedFormsCount = getPublishedForms().length;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* Top Bar Contract: 1-row, 3-zone header separated by gap-8 */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#E2E8F0]">
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 h-16">
-          {/* Zone 1: Brand wordmark (single text element, whitespace-nowrap shrink-0) */}
+        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 h-16">
+          {/* Zone 1: Brand icon + wordmark (single anchor element, whitespace-nowrap shrink-0) */}
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="font-display text-lg font-bold tracking-tight text-[#0F172A] hover:text-[#4F46E5] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[#0F172A] hover:text-[#4F46E5] transition-colors whitespace-nowrap shrink-0"
           >
-            VibeDesk
+            <img
+              src={VIBEDESK_ICON_PATH}
+              alt="VibeDesk logo"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain shrink-0"
+            />
+            <span>VibeDesk</span>
           </a>
 
           {/* Zone 2: 5 concise single-line text navigation links */}
@@ -140,15 +150,22 @@ export function Layout({
               <a
                 href="/"
                 onClick={(e) => handleLinkClick(e, '/')}
-                className="font-display text-lg font-bold tracking-tight text-[#0F172A]"
+                className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[#0F172A]"
               >
-                VibeDesk
+                <img
+                  src={VIBEDESK_ICON_PATH}
+                  alt="VibeDesk logo"
+                  width={26}
+                  height={26}
+                  className="w-6.5 h-6.5 object-contain shrink-0"
+                />
+                <span>VibeDesk</span>
               </a>
               <p className="text-sm text-[#64748B] mt-2.5 max-w-sm leading-relaxed">
-                Free, fast, and privacy-first browser utilities. Find it instantly, use it effortlessly, and finish your everyday tasks privately on your own device.
+                Practical browser utilities built for real work. Merge PDFs, optimize photos, run calculations, and complete official forms locally on your device without uploading private files.
               </p>
               <p className="text-xs text-[#64748B] mt-4">
-                Domain: <span className="font-mono text-[#0F172A]">vibedesk.si</span> · {publishedCount} Verified Local Utilities
+                Domain: <span className="font-mono text-[#0F172A]">vibedesk.si</span> · {publishedCount} Local Utilities &amp; {publishedFormsCount} Official Forms
               </p>
             </div>
 
@@ -257,7 +274,7 @@ export function Layout({
               </a>
             </div>
             <div>
-              © {new Date().getFullYear()} VibeDesk (vibedesk.si). Local browser processing by architecture.
+              © {new Date().getFullYear()} VibeDesk (vibedesk.si). Private, browser-first tools built by SoftDows.
             </div>
           </div>
         </div>

@@ -8,8 +8,8 @@ interface AdSlotProps {
 }
 
 /**
- * Controlled AdSense-compatible AdSlot component (Section 13).
- * Disabled by default until a verified publisher account and site approval are active.
+ * Controlled AdSense-compatible AdSlot component.
+ * Renders an explicit unit only when enabled with a live verified ad slot ID.
  * Never renders inside file drop zones, calculators, or adjacent to primary download controls.
  */
 export function AdSlot({
@@ -18,9 +18,7 @@ export function AdSlot({
   enabled = false,
   className = '',
 }: AdSlotProps) {
-  // Per Section 13: Keep actual ads disabled until the real AdSense account and site are approved.
-  // Do not fabricate publisher IDs or display placeholder ads as live advertisements.
-  if (!enabled) {
+  if (!enabled || !slotId) {
     return null;
   }
 

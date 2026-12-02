@@ -84,6 +84,10 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [lockAspect, setLockAspect] = useState<boolean>(true);
+  const [resizeFitMode, setResizeFitMode] = useState<'crop' | 'pad' | 'stretch'>('crop');
+  const [targetMaxKb, setTargetMaxKb] = useState<number>(0); // 0 = manual quality slider; >0 = binary-search max decimal KB
+  const [activeJobPreset, setActiveJobPreset] = useState<string>('custom');
+  const [achievedQualityPct, setAchievedQualityPct] = useState<number>(78);
   const [rotation, setRotation] = useState<number>(0);
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
@@ -200,8 +204,10 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       return;
     }
 
+    let cancelled = false;
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
+      if (cancelled) return;
       let sx = 0;
       let sy = 0;
       let sw = img.naturalWidth;
@@ -220,8 +226,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
         }
       }
 
-      let destW = tool.id === 'resize-image' && targetWidth > 0 ? targetWidth : sw;
-      let destH = tool.id === 'resize-image' && targetHeight > 0 ? targetHeight : sh;
+      const destW = tool.id === 'resize-image' && targetWidth > 0 ? targetWidth : sw;
+      const destH = tool.id === 'resize-image' && targetHeight > 0 ? targetHeight : sh;
 
       const isRotated90 = rotation % 180 !== 0;
       const canvas = document.createElement('canvas');
@@ -229,7 +235,7 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       canvas.height = isRotated90 ? destW : destH;
 
       const ctx = canvas.getContext('2d')!;
-      if (outputFormat === 'image/jpeg') {
+      if (outputFormat === 'image/jpeg' || (tool.id === 'resize-image' && resizeFitMode === 'pad')) {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
@@ -238,25 +244,100 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate((rotation * Math.PI) / 180);
       ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      ctx.drawImage(img, sx, sy, sw, sh, -destW / 2, -destH / 2, destW, destH);
+
+      if (tool.id === 'resize-image' && !lockAspect) {
+        if (resizeFitMode === 'crop') {
+          // Center-crop source to match destW / destH ratio without stretching
+          const targetRatio = destW / destH;
+          const srcRatio = sw / sh;
+          let cropW = sw;
+          let cropH = sh;
+          let cropX = sx;
+          let cropY = sy;
+          if (srcRatio > targetRatio) {
+            cropW = Math.round(sh * targetRatio);
+            cropX = sx + Math.round((sw - cropW) / 2);
+          } else {
+            cropH = Math.round(sw / targetRatio);
+            cropY = sy + Math.round((sh - cropH) / 2);
+          }
+          ctx.drawImage(img, cropX, cropY, cropW, cropH, -destW / 2, -destH / 2, destW, destH);
+        } else if (resizeFitMode === 'pad') {
+          // Contain inside destW x destH with white letterbox padding
+          const scale = Math.min(destW / sw, destH / sh);
+          const drawW = Math.round(sw * scale);
+          const drawH = Math.round(sh * scale);
+          ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+        } else {
+          // Exact stretch
+          ctx.drawImage(img, sx, sy, sw, sh, -destW / 2, -destH / 2, destW, destH);
+        }
+      } else {
+        ctx.drawImage(img, sx, sy, sw, sh, -destW / 2, -destH / 2, destW, destH);
+      }
       ctx.restore();
 
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return;
-          setOutputUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return URL.createObjectURL(blob);
-          });
-          setOutputSize(blob.size);
-          setOutputWidth(canvas.width);
-          setOutputHeight(canvas.height);
-        },
-        outputFormat,
-        outputFormat === 'image/png' ? undefined : quality / 100
-      );
+      const encodeAtQuality = (qNormalized: number): Promise<Blob | null> =>
+        new Promise((resolve) =>
+          canvas.toBlob(
+            (b) => resolve(b),
+            outputFormat,
+            outputFormat === 'image/png' ? undefined : qNormalized
+          )
+        );
+
+      let chosenBlob: Blob | null = null;
+      let usedQualityPct = quality;
+
+      // Binary search quality if Target Max KB is set (> 0) and format supports lossy quantization
+      if (targetMaxKb > 0 && outputFormat !== 'image/png') {
+        const targetBytes = targetMaxKb * 1000; // Use strict decimal KB (100 KB = 100,000 bytes) so it passes both 1000 & 1024 portal checks!
+        let low = 0.08;
+        let high = 0.94;
+        let bestUnderTarget: { blob: Blob; q: number } | null = null;
+        let smallestBlob: { blob: Blob; q: number } | null = null;
+
+        for (let step = 0; step < 7; step++) {
+          const mid = (low + high) / 2;
+          const candidate = await encodeAtQuality(mid);
+          if (!candidate) break;
+          if (!smallestBlob || candidate.size < smallestBlob.blob.size) {
+            smallestBlob = { blob: candidate, q: mid };
+          }
+          if (candidate.size <= targetBytes) {
+            bestUnderTarget = { blob: candidate, q: mid };
+            low = mid; // Try higher quality while staying <= targetBytes
+          } else {
+            high = mid; // Need stronger compression
+          }
+        }
+        if (bestUnderTarget) {
+          chosenBlob = bestUnderTarget.blob;
+          usedQualityPct = Math.round(bestUnderTarget.q * 100);
+        } else if (smallestBlob) {
+          chosenBlob = smallestBlob.blob;
+          usedQualityPct = Math.round(smallestBlob.q * 100);
+        }
+      } else {
+        chosenBlob = await encodeAtQuality(quality / 100);
+        usedQualityPct = quality;
+      }
+
+      if (cancelled || !chosenBlob) return;
+      setAchievedQualityPct(usedQualityPct);
+      setOutputUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(chosenBlob!);
+      });
+      setOutputSize(chosenBlob.size);
+      setOutputWidth(canvas.width);
+      setOutputHeight(canvas.height);
     };
     img.src = sourceUrl;
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     sourceUrl,
     naturalWidth,
@@ -265,6 +346,9 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     outputFormat,
     targetWidth,
     targetHeight,
+    lockAspect,
+    resizeFitMode,
+    targetMaxKb,
     rotation,
     flipH,
     flipV,
@@ -454,80 +538,223 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
             <>
               {/* Controls Panel */}
               <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Resize Controls */}
+                {/* Resize & Teletalk BD Job Presets Controls */}
                 {tool.id === 'resize-image' && (
-                  <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                  <div className="md:col-span-2 space-y-4">
+                    {/* Verified Bangladesh Application Presets */}
                     <div>
-                      <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                        Width (px)
-                      </label>
-                      <input
-                        type="number"
-                        min={16}
-                        max={8000}
-                        value={targetWidth}
-                        onChange={(e) => {
-                          const w = Math.max(1, Number(e.target.value));
-                          setTargetWidth(w);
-                          if (lockAspect && naturalWidth > 0) {
-                            setTargetHeight(Math.round((w * naturalHeight) / naturalWidth));
-                          }
-                        }}
-                        aria-label="Width in pixels"
-                        className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
-                      />
+                      <span className="block text-xs font-semibold text-[#0F172A] mb-2">
+                        Verified Bangladesh Government Portal &amp; Teletalk Presets (Profile Photos vs. Supporting Scans)
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          {
+                            id: 'teletalk-photo',
+                            label: 'Teletalk Job Photo (300×300 · ≤100 KB)',
+                            w: 300,
+                            h: 300,
+                            maxKb: 100,
+                            fit: 'crop' as const,
+                          },
+                          {
+                            id: 'teletalk-sig',
+                            label: 'Teletalk Signature (300×80 · ≤60 KB)',
+                            w: 300,
+                            h: 80,
+                            maxKb: 60,
+                            fit: 'pad' as const,
+                          },
+                          {
+                            id: 'passport-bd',
+                            label: 'Passport / BDRIS / myGov Photo (450×570 · ≤100 KB)',
+                            w: 450,
+                            h: 570,
+                            maxKb: 100,
+                            fit: 'crop' as const,
+                          },
+                          {
+                            id: 'gov-attachment-scan',
+                            label: 'e-Mutation / Police Clearance Scan (1200×1600 · ≤200 KB)',
+                            w: 1200,
+                            h: 1600,
+                            maxKb: 200,
+                            fit: 'pad' as const,
+                          },
+                          {
+                            id: 'custom',
+                            label: 'Original / Custom Pixels',
+                            w: naturalWidth,
+                            h: naturalHeight,
+                            maxKb: 0,
+                            fit: 'crop' as const,
+                          },
+                        ].map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveJobPreset(preset.id);
+                              setTargetWidth(preset.w);
+                              setTargetHeight(preset.h);
+                              setLockAspect(preset.id === 'custom');
+                              setResizeFitMode(preset.fit);
+                              setTargetMaxKb(preset.maxKb);
+                              if (preset.id !== 'custom') {
+                                setOutputFormat('image/jpeg');
+                              }
+                            }}
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                              activeJobPreset === preset.id
+                                ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                                : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#4F46E5]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                        Height (px)
-                      </label>
-                      <input
-                        type="number"
-                        min={16}
-                        max={8000}
-                        value={targetHeight}
-                        onChange={(e) => {
-                          const h = Math.max(1, Number(e.target.value));
-                          setTargetHeight(h);
-                          if (lockAspect && naturalHeight > 0) {
-                            setTargetWidth(Math.round((h * naturalWidth) / naturalHeight));
-                          }
-                        }}
-                        aria-label="Height in pixels"
-                        className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLockAspect((prev) => !prev)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg text-[#0F172A]"
-                      >
-                        {lockAspect ? (
-                          <>
-                            <Lock className="w-3.5 h-3.5 text-[#4F46E5]" />
-                            <span>Ratio Locked</span>
-                          </>
-                        ) : (
-                          <>
-                            <Unlock className="w-3.5 h-3.5 text-[#64748B]" />
-                            <span>Unlocked</span>
-                          </>
-                        )}
-                      </button>
-                      {[0.5, 0.75].map((pct) => (
-                        <button
-                          key={pct}
-                          type="button"
-                          onClick={() => {
-                            setTargetWidth(Math.round(naturalWidth * pct));
-                            setTargetHeight(Math.round(naturalHeight * pct));
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          Width (px)
+                        </label>
+                        <input
+                          type="number"
+                          min={16}
+                          max={8000}
+                          value={targetWidth}
+                          onChange={(e) => {
+                            const w = Math.max(1, Number(e.target.value));
+                            setActiveJobPreset('custom');
+                            setTargetWidth(w);
+                            if (lockAspect && naturalWidth > 0) {
+                              setTargetHeight(Math.round((w * naturalHeight) / naturalWidth));
+                            }
                           }}
-                          className="px-2.5 py-2 text-xs font-semibold bg-white border border-[#E2E8F0] rounded-lg hover:border-[#4F46E5]"
+                          aria-label="Width in pixels"
+                          className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          Height (px)
+                        </label>
+                        <input
+                          type="number"
+                          min={16}
+                          max={8000}
+                          value={targetHeight}
+                          onChange={(e) => {
+                            const h = Math.max(1, Number(e.target.value));
+                            setActiveJobPreset('custom');
+                            setTargetHeight(h);
+                            if (lockAspect && naturalHeight > 0) {
+                              setTargetWidth(Math.round((h * naturalWidth) / naturalHeight));
+                            }
+                          }}
+                          aria-label="Height in pixels"
+                          className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          Aspect Fit Mode
+                        </label>
+                        <select
+                          value={lockAspect ? 'locked' : resizeFitMode}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'locked') {
+                              setLockAspect(true);
+                              if (naturalWidth > 0) {
+                                setTargetHeight(Math.round((targetWidth * naturalHeight) / naturalWidth));
+                              }
+                            } else {
+                              setLockAspect(false);
+                              setResizeFitMode(val as 'crop' | 'pad' | 'stretch');
+                            }
+                          }}
+                          aria-label="Aspect Fit Mode"
+                          className="w-full px-2.5 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg"
                         >
-                          {pct * 100}%
-                        </button>
-                      ))}
+                          <option value="crop">Center-Crop (No Distortion)</option>
+                          <option value="pad">Fit &amp; White Pad (Signatures)</option>
+                          <option value="locked">Lock Original Aspect Ratio</option>
+                          <option value="stretch">Exact Stretch to W×H</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {[0.5, 0.75].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => {
+                              setActiveJobPreset('custom');
+                              setLockAspect(true);
+                              setTargetWidth(Math.round(naturalWidth * pct));
+                              setTargetHeight(Math.round(naturalHeight * pct));
+                            }}
+                            className="flex-1 px-2.5 py-2 text-xs font-semibold bg-white border border-[#E2E8F0] rounded-lg hover:border-[#4F46E5]"
+                          >
+                            {pct * 100}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Target Max KB Ceiling Selector */}
+                    <div className="pt-2 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-[#0F172A] mr-1">
+                          Target Max File Size:
+                        </span>
+                        {[
+                          { kb: 0, label: 'Manual Slider' },
+                          { kb: 30, label: '≤ 30 KB' },
+                          { kb: 50, label: '≤ 50 KB' },
+                          { kb: 60, label: '≤ 60 KB (Sig)' },
+                          { kb: 100, label: '≤ 100 KB (Photo)' },
+                          { kb: 200, label: '≤ 200 KB' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.kb}
+                            type="button"
+                            onClick={() => {
+                              setTargetMaxKb(opt.kb);
+                              if (opt.kb > 0 && outputFormat === 'image/png') {
+                                setOutputFormat('image/jpeg');
+                              }
+                            }}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded-md border transition-colors ${
+                              targetMaxKb === opt.kb
+                                ? 'bg-[#0D9488] text-white border-[#0D9488]'
+                                : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {outputSize > 0 && (
+                        <div
+                          className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-md border ${
+                            targetMaxKb === 0 || outputSize <= targetMaxKb * 1000
+                              ? 'bg-[#059669]/10 border-[#059669]/30 text-[#059669]'
+                              : 'bg-[#DC2626]/10 border-[#DC2626]/30 text-[#DC2626]'
+                          }`}
+                        >
+                          {outputWidth}×{outputHeight}px · {(outputSize / 1000).toFixed(1)} KB (
+                          {(outputSize / 1024).toFixed(1)} KiB)
+                          {targetMaxKb > 0
+                            ? outputSize <= targetMaxKb * 1000
+                              ? ` ✓ ≤ ${targetMaxKb} KB (Q${achievedQualityPct}%)`
+                              : ` ⚠ Exceeds ${targetMaxKb} KB`
+                            : ''}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

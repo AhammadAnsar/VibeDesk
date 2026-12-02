@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>এমপিও স্যালারি কার্ড — আনসার আহাম্মেদ</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for Refined Bengali Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ivory: '#FBF8F1',
+                        paper: '#F6F1E5',
+                        navy: '#0B2840',
+                        navyMuted: '#2C4961',
+                        emeraldAccent: '#127A4E',
+                        crimsonAccent: '#C93B2B',
+                        tealSoft: '#E3F1F4',
+                        tealBorder: '#B9DCE3',
+                        goldWarm: '#C9963B',
+                        goldLight: '#F3E5C2',
+                    },
+                    fontFamily: {
+                        sans: ['"Hind Siliguri"', '"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Noto Serif Bengali"', 'serif'],
+                        brand: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Official financial security-paper texture and subtle guilloche pattern */
+        body {
+            background-color: #E7E1D3;
+            font-family: 'Hind Siliguri', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .paper-card {
+            background-color: #FBF8F1;
+            background-image: 
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(11, 40, 64, 0.014) 0px,
+                    rgba(11, 40, 64, 0.014) 1px,
+                    transparent 1px,
+                    transparent 10px
+                ),
+                radial-gradient(at 92% 10%, rgba(201, 150, 59, 0.13) 0px, transparent 48%),
+                radial-gradient(at 8% 92%, rgba(18, 122, 78, 0.08) 0px, transparent 50%);
+            box-shadow: 
+                0 24px 60px -15px rgba(11, 40, 64, 0.16),
+                0 4px 16px -2px rgba(11, 40, 64, 0.07),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+        }
+
+        /* Subtle editable hover feedback when edit mode is toggled */
+        .edit-active [contenteditable="true"] {
+            outline: 1.5px dashed #2B8A9E;
+            background-color: rgba(227, 241, 244, 0.65);
+            border-radius: 6px;
+            padding: 0 4px;
+            transition: all 0.2s ease;
+        }
+
+        .edit-active [contenteditable="true"]:focus {
+            outline: 2px solid #0B2840;
+            background-color: #FFFFFF;
+        }
+
+        /* Print optimization for single-page A4/Letter output */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .paper-card {
+                box-shadow: none !important;
+                border: 1.5px solid #C8BFA8 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 auto !important;
+                border-radius: 16px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-5 px-3 sm:py-10 sm:px-6 flex flex-col items-center justify-start text-navy">
+
+    <!-- Floating Action Toolbar (Hidden on Print) -->
+    <div class="no-print w-full max-w-[820px] mb-5 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-sm border border-stone-200/90">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emeraldAccent animate-pulse"></span>
+            <span class="text-sm font-semibold text-navyMuted">অফিসিয়াল ডিজিটাল পে-স্লিপ</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Toggle Quick Edit Mode -->
+            <button id="toggleEditBtn" type="button" onclick="toggleEditMode()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-xl border border-stone-300 bg-stone-50 text-navy hover:bg-tealSoft/60 hover:border-tealBorder transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-navyMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
+                </svg>
+                <span id="editBtnLabel">তথ্য সম্পাদনা</span>
+            </button>
+
+            <!-- Custom Authority / School Logo Upload -->
+            <label for="logoUploadInput"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-xl border border-stone-300 bg-stone-50 text-navy hover:bg-goldLight/50 hover:border-goldWarm/60 transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-goldWarm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+                <span>লোগো পরিবর্তন</span>
+            </label>
+            <input id="logoUploadInput" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+
+            <!-- Copy Summary Button -->
+            <button type="button" onclick="copySummary()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-xl border border-stone-300 bg-stone-50 text-navy hover:bg-tealSoft/60 hover:border-tealBorder transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-navyMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>কপি করুন</span>
+            </button>
+
+            <!-- Print / Save PDF Button -->
+            <button type="button" onclick="window.print()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-navy text-white hover:bg-[#133b5c] shadow-sm transition-all cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                </svg>
+                <span>প্রিন্ট / PDF ডাউনলোড</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner (Hidden by default) -->
+    <div id="toastBanner" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-navy text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium transition-all">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toastMessage">তথ্য ক্লিপবোর্ডে কপি করা হয়েছে!</span>
+    </div>
+
+    <!-- MAIN SALARY CARD CONTAINER -->
+    <main id="salaryCard" class="paper-card relative w-full max-w-[820px] rounded-[26px] overflow-hidden border border-[#DCD2BC] p-2 sm:p-3">
+        
+        <!-- Inner Fine Double-Line Official Security Frame -->
+        <div class="relative rounded-[20px] border border-[#C9963B]/45 overflow-hidden">
+
+            <!-- Top Official Accent Strip -->
+            <div class="h-1.5 w-full bg-gradient-to-r from-navy via-emeraldAccent to-goldWarm"></div>
+
+            <!-- Subtle Background Financial Guilloche & Giant Taka Watermark -->
+            <div class="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+                <!-- Giant Subtle Taka Watermark on Right -->
+                <svg class="absolute -right-6 top-36 w-[310px] h-[310px] text-navy/[0.035]" viewBox="0 0 200 200" fill="currentColor">
+                    <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+                    <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <text x="100" y="138" text-anchor="middle" font-family="'Noto Serif Bengali', serif" font-size="125" font-weight="800">৳</text>
+                </svg>
+            </div>
+
+            <!-- HEADER & OFFICIAL AUTHORITY CREST SECTION -->
+            <section class="relative pt-6 sm:pt-9 px-5 sm:px-10 pb-4">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-6">
+                    
+                    <!-- Left Header Identity Content -->
+                    <div class="relative z-10 flex-1 max-w-[470px]">
+                        <!-- Top Category Tag -->
+                        <div class="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-navyMuted mb-2">
+                            <span contenteditable="false" class="editable-field">এমপিও শিক্ষক ও কর্মচারী</span>
+                            <span class="text-goldWarm font-bold">·</span>
+                            <span contenteditable="false" class="editable-field">জাতীয় বেতনস্কেল ২০২৬</span>
+                        </div>
+
+                        <!-- Main Title -->
+                        <h1 contenteditable="false" class="editable-field font-serif text-3xl sm:text-[42px] font-extrabold text-navy leading-[1.15] tracking-tight">
+                            এমপিও স্যালারি কার্ড
+                        </h1>
+
+                        <!-- Grade & Step Badge -->
+                        <div class="mt-2.5 inline-flex items-center gap-2 bg-navy/[0.06] border border-navy/15 px-3.5 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-emeraldAccent"></span>
+                            <span contenteditable="false" class="editable-field text-sm sm:text-base font-bold text-navy">
+                                গ্রেড-১৫ · ধাপ-৭
+                            </span>
+                        </div>
+
+                        <!-- Gold & Navy Official Divider Bar -->
+                        <div class="flex items-center gap-1.5 mt-4 mb-5">
+                            <div class="w-16 h-[3px] rounded-full bg-navy"></div>
+                            <div class="w-6 h-[3px] rounded-full bg-goldWarm"></div>
+                        </div>
+
+                        <!-- Employee Name & Designation -->
+                        <div class="space-y-1">
+                            <h2 id="empName" contenteditable="false" class="editable-field font-serif text-2xl sm:text-[34px] font-bold text-navy leading-tight">
+                                আনসার আহাম্মদ
+                            </h2>
+                            <p id="empRole" contenteditable="false" class="editable-field text-base sm:text-[18px] font-semibold text-navy/90 pt-0.5">
+                                অফিস সহকারী কাম কম্পিউটার অপারেটর
+                            </p>
+                            <p id="empSchool" contenteditable="false" class="editable-field text-base sm:text-[18px] font-medium text-navyMuted">
+                                আজিয়ারা উচ্চ বিদ্যালয়
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Right Top: Official Authority Crest & Currency Accent -->
+                    <div class="relative z-10 flex flex-row sm:flex-col items-center justify-between sm:justify-start sm:items-end gap-3 shrink-0">
+                        
+                        <!-- Authority Emblem / Crest Box -->
+                        <div class="flex flex-col items-center text-center bg-white/75 backdrop-blur-xs border border-goldWarm/40 rounded-2xl p-3.5 sm:p-4 shadow-[0_8px_24px_-8px_rgba(11,40,64,0.12)] max-w-[235px]">
+                            
+                            <!-- Custom Uploaded Logo Container (Hidden until uploaded) -->
+                            <div id="customLogoWrapper" class="hidden w-20 h-20 rounded-full overflow-hidden border-2 border-goldWarm bg-white shadow-inner mb-2 flex items-center justify-center">
+                                <img id="customLogoPreview" src="" alt="প্রতিষ্ঠানের লোগো" class="w-full h-full object-contain p-1" />
+                            </div>
+
+                            <!-- Default Official Education / Govt Authority SVG Crest -->
+                            <div id="defaultCrestWrapper" class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                                <svg viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-xs">
+                                    <defs>
+                                        <linearGradient id="crestGold" x1="20" y1="15" x2="140" y2="145" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#DFB15B"/>
+                                            <stop offset="50%" stop-color="#B98328"/>
+                                            <stop offset="100%" stop-color="#E5BE6B"/>
+                                        </linearGradient>
+                                        <linearGradient id="crestNavy" x1="40" y1="30" x2="120" y2="130" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#133D60"/>
+                                            <stop offset="100%" stop-color="#081E32"/>
+                                        </linearGradient>
+                                    </defs>
+
+                                    <!-- Outer Security Scalloped / Double Ring -->
+                                    <circle cx="80" cy="80" r="74" fill="#FBF8F1" stroke="url(#crestGold)" stroke-width="2.5"/>
+                                    <circle cx="80" cy="80" r="68" fill="none" stroke="#0B2840" stroke-width="1" stroke-dasharray="2.5 2.5" opacity="0.45"/>
+
+                                    <!-- Inner Navy Medallion -->
+                                    <circle cx="80" cy="80" r="50" fill="url(#crestNavy)" stroke="url(#crestGold)" stroke-width="2"/>
+
+                                    <!-- Circular Bengali Authority Text Path -->
+                                    <path id="topArc" d="M 22,80 A 58,58 0 1,1 138,80" fill="none"/>
+                                    <path id="bottomArc" d="M 138,80 A 58,58 0 1,1 22,80" fill="none"/>
+                                    <text fill="#0B2840" font-size="8.4" font-weight="700" font-family="'Hind Siliguri', sans-serif" letter-spacing="0.4">
+                                        <textPath href="#topArc" startOffset="50%" text-anchor="middle">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</textPath>
+                                    </text>
+                                    <text fill="#127A4E" font-size="7.8" font-weight="700" font-family="'Hind Siliguri', sans-serif" letter-spacing="0.3">
+                                        <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">মাধ্যমিক ও উচ্চ শিক্ষা অধিদপ্তর</textPath>
+                                    </text>
+
+                                    <!-- Decorative Paddy / Wheat Wreath inside Medallion -->
+                                    <path d="M46 98C39 87 38 72 44 60M114 98C121 87 122 72 116 60" stroke="url(#crestGold)" stroke-width="2" stroke-linecap="round"/>
+                                    <g fill="url(#crestGold)">
+                                        <ellipse cx="42" cy="88" rx="2" ry="4" transform="rotate(-35 42 88)"/>
+                                        <ellipse cx="40" cy="78" rx="2" ry="4" transform="rotate(-15 40 78)"/>
+                                        <ellipse cx="42" cy="68" rx="2" ry="4" transform="rotate(10 42 68)"/>
+                                        <ellipse cx="118" cy="88" rx="2" ry="4" transform="rotate(35 118 88)"/>
+                                        <ellipse cx="120" cy="78" rx="2" ry="4" transform="rotate(15 120 78)"/>
+                                        <ellipse cx="118" cy="68" rx="2" ry="4" transform="rotate(-10 118 68)"/>
+                                    </g>
+
+                                    <!-- Four Five-Pointed Stars -->
+                                    <g fill="#E5BE6B">
+                                        <polygon points="80,36 81.5,40 85.5,40 82.2,42.5 83.5,46.5 80,44 76.5,46.5 77.8,42.5 74.5,40 78.5,40"/>
+                                        <polygon points="62,43 63.2,46 66.2,46 63.8,48 64.7,51 62,49.2 59.3,51 60.2,48 57.8,46 60.8,46"/>
+                                        <polygon points="98,43 99.2,46 102.2,46 99.8,48 100.7,51 98,49.2 95.3,51 96.2,48 93.8,46 96.8,46"/>
+                                    </g>
+
+                                    <!-- Torch of Knowledge / Education Flame -->
+                                    <path d="M80 49C83 54 84 58 80 62C76 58 77 54 80 49Z" fill="#F2994A"/>
+                                    <rect x="78.3" y="62" width="3.4" height="10" rx="1" fill="url(#crestGold)"/>
+
+                                    <!-- Open Book of Education -->
+                                    <path d="M55 75C63 72 72 73 80 78C88 73 97 72 105 75V94C97 91 88 92 80 97C72 92 63 91 55 94V75Z" fill="#FBF8F1" stroke="url(#crestGold)" stroke-width="1.8"/>
+                                    <line x1="80" y1="78" x2="80" y2="97" stroke="#0B2840" stroke-width="1.5"/>
+                                    <!-- Book Page Lines -->
+                                    <path d="M60 80C66 78.5 71 79 76 81.5M60 85C66 83.5 71 84 76 86.5M100 80C94 78.5 89 79 84 81.5M100 85C94 83.5 89 84 84 86.5" stroke="#0B2840" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+
+                                    <!-- Bottom Ribbon Banner with Taka Symbol -->
+                                    <path d="M54 106H106L102 114L106 120H54L58 114L54 106Z" fill="url(#crestGold)"/>
+                                    <text x="80" y="116" text-anchor="middle" fill="#0B2840" font-size="9.5" font-weight="800" font-family="'Hind Siliguri', sans-serif">এমপিও • ৳</text>
+                                </svg>
+                            </div>
+
+                            <!-- Editable Authority Caption -->
+                            <p contenteditable="false" class="editable-field text-[11.5px] sm:text-xs font-bold text-navy leading-snug mt-1">
+                                মাধ্যমিক ও উচ্চ শিক্ষা অধিদপ্তর
+                            </p>
+                            <span contenteditable="false" class="editable-field text-[10.5px] font-semibold text-emeraldAccent">
+                                এমপিও বেতন-ভাতা বিবরণী
+                            </span>
+                        </div>
+
+                        <!-- Subtle Currency Coin Stack & Verified Seal Badge -->
+                        <div class="flex items-center gap-2 bg-emeraldAccent/10 border border-emeraldAccent/30 px-3 py-1.5 rounded-xl">
+                            <!-- Taka Coin Stack SVG Icon -->
+                            <svg class="w-6 h-6 shrink-0" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="14" cy="14" r="12" fill="#E6B85C" stroke="#9A6B19" stroke-width="1.5"/>
+                                <circle cx="14" cy="14" r="9" fill="none" stroke="#9A6B19" stroke-width="0.8" stroke-dasharray="2 2"/>
+                                <text x="14" y="18.5" text-anchor="middle" fill="#0B2840" font-family="'Noto Serif Bengali', serif" font-size="14" font-weight="800">৳</text>
+                            </svg>
+                            <div class="text-left leading-tight">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-emeraldAccent">MPO VERIFIED</span>
+                                <span contenteditable="false" class="editable-field block text-xs font-bold text-navy">অনুমোদিত স্কেল</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- HERO NET PAYABLE CALLOUT BOX (Currency-Styled Security Slip) -->
+                <div class="relative z-10 mt-6 sm:mt-7 rounded-2xl bg-gradient-to-br from-white/90 via-[#F7F3E8] to-[#EFE8D5] border border-goldWarm/45 px-5 sm:px-7 py-5 shadow-[0_10px_28px_-12px_rgba(11,40,64,0.12)] overflow-hidden">
+                    
+                    <!-- Decorative Currency Corner Graphic inside Net Pay Box -->
+                    <div class="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 pointer-events-none select-none opacity-90 hidden xs:flex sm:flex items-center gap-3">
+                        <!-- Stylized Taka Currency Note / Coin Emblem -->
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-dashed border-goldWarm/50 bg-goldLight/35 flex items-center justify-center">
+                            <div class="w-12 h-12 sm:w-15 sm:h-15 rounded-full border border-navy/20 bg-white/70 flex items-center justify-center shadow-inner">
+                                <span class="font-serif text-3xl sm:text-4xl font-extrabold text-navy/75">৳</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10">
+                        <div class="flex flex-wrap items-center gap-2 text-sm sm:text-base font-bold text-navy">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emeraldAccent text-white text-xs font-serif font-bold">৳</span>
+                            <span contenteditable="false" class="editable-field">মাসিক নিট ব্যাংক প্রাপ্য</span>
+                            <span class="text-navy/30 font-normal">|</span>
+                            <span contenteditable="false" class="editable-field font-semibold text-navyMuted">১০% কর্তন বাদে</span>
+                        </div>
+
+                        <!-- Giant Taka Amount -->
+                        <div class="mt-1.5 flex items-baseline gap-1">
+                            <span id="netPayAmount" contenteditable="false" class="editable-field font-serif text-5xl sm:text-[64px] font-extrabold text-navy leading-[1.06] tracking-tight">
+                                ৳৩২,৬৩০
+                            </span>
+                        </div>
+
+                        <!-- Amount in Words -->
+                        <p id="netPayWords" contenteditable="false" class="editable-field mt-1.5 text-base sm:text-[18px] font-semibold text-navyMuted">
+                            বত্রিশ হাজার ছয় শত ত্রিশ টাকা মাত্র
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TWO-COLUMN BREAKDOWN SECTION: মূল বেতন & ভাতা ও কর্তন -->
+            <section class="relative z-10 px-5 sm:px-10 pt-3 pb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-0">
+                    
+                    <!-- LEFT COLUMN: মূল বেতন -->
+                    <div class="md:pr-8 md:border-r md:border-[#C9DFD6]">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-serif text-xl sm:text-[23px] font-bold text-navy">
+                                মূল বেতন
+                            </h3>
+                            <span class="text-xs font-semibold tracking-wide text-navyMuted bg-paper px-2.5 py-0.5 rounded-full border border-[#E2D9C4]">
+                                তুলনামূলক স্কেল
+                            </span>
+                        </div>
+
+                        <div class="divide-y divide-[#DFD8C8]">
+                            <!-- Row 1 -->
+                            <div class="py-2.5 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">২০১৫ (ধাপ-১০)</span>
+                                <span contenteditable="false" class="editable-field font-bold text-navy">৳১৫,১১০</span>
+                            </div>
+                            <!-- Row 2 -->
+                            <div class="py-2.5 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">২০২৬ (ধাপ-৭)</span>
+                                <span contenteditable="false" class="editable-field font-bold text-navy">৳৩০,৬০০</span>
+                            </div>
+                            <!-- Row 3 -->
+                            <div class="pt-2.5 pb-1 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy font-semibold">বেতন বৃদ্ধি</span>
+                                <span contenteditable="false" class="editable-field font-bold text-emeraldAccent text-lg sm:text-[19px]">+৳১৫,৪৯০</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: ভাতা ও কর্তন -->
+                    <div class="md:pl-8">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-serif text-xl sm:text-[23px] font-bold text-navy">
+                                ভাতা ও কর্তন
+                            </h3>
+                            <span class="text-xs font-semibold tracking-wide text-navyMuted bg-paper px-2.5 py-0.5 rounded-full border border-[#E2D9C4]">
+                                মাসিক ও উৎসব
+                            </span>
+                        </div>
+
+                        <div class="divide-y divide-[#DFD8C8]">
+                            <!-- Row 1 -->
+                            <div class="py-2.5 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">বাড়ি ভাড়া ভাতা</span>
+                                <span contenteditable="false" class="editable-field font-bold text-navy">৳৪,৫৯০</span>
+                            </div>
+                            <!-- Row 2 -->
+                            <div class="py-2.5 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">চিকিৎসা ভাতা</span>
+                                <span contenteditable="false" class="editable-field font-bold text-navy">৳৫০০</span>
+                            </div>
+                            <!-- Row 3 -->
+                            <div class="py-2.5 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">অবসর ও কল্যাণ (১০%)</span>
+                                <span contenteditable="false" class="editable-field font-bold text-crimsonAccent">-৳৩,০৬০</span>
+                            </div>
+                            <!-- Row 4 -->
+                            <div class="pt-2.5 pb-1 flex items-center justify-between text-base sm:text-[17px]">
+                                <span contenteditable="false" class="editable-field text-navy/90 font-medium">উৎসব ভাতা (প্রতিটি)</span>
+                                <span contenteditable="false" class="editable-field font-bold text-navy">৳১৫,৩০০</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- PHASED SALARY BANNER BOX: ধাপভিত্তিক বেতন -->
+            <section class="relative z-10 px-5 sm:px-10 pb-5">
+                <div class="bg-tealSoft/85 border border-tealBorder/90 rounded-2xl px-5 sm:px-7 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <h3 class="font-serif text-lg sm:text-[21px] font-bold text-navy">
+                            ধাপভিত্তিক বেতন
+                        </h3>
+                        <span class="text-xs font-semibold text-navyMuted/80">বাস্তবায়ন পর্যায়</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0">
+                        <!-- Phase 1 -->
+                        <div class="sm:pr-5 sm:border-r sm:border-[#B6D4DC]">
+                            <p contenteditable="false" class="editable-field text-sm sm:text-[15px] font-medium text-navyMuted">
+                                জুলাই ২০২৬ (৫০%)
+                            </p>
+                            <p contenteditable="false" class="editable-field font-serif text-2xl sm:text-[28px] font-extrabold text-navy mt-0.5">
+                                ৳২২,৮৫৫
+                            </p>
+                        </div>
+
+                        <!-- Phase 2 -->
+                        <div class="sm:px-6 sm:border-r sm:border-[#B6D4DC] pt-3 sm:pt-0 border-t sm:border-t-0 border-[#C6E0E6]">
+                            <p contenteditable="false" class="editable-field text-sm sm:text-[15px] font-medium text-navyMuted">
+                                জানুয়ারি ২০২৭ (৭৫%)
+                            </p>
+                            <p contenteditable="false" class="editable-field font-serif text-2xl sm:text-[28px] font-extrabold text-navy mt-0.5">
+                                ৳২৬,৭২৮
+                            </p>
+                        </div>
+
+                        <!-- Phase 3 -->
+                        <div class="sm:pl-6 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#C6E0E6]">
+                            <p contenteditable="false" class="editable-field text-sm sm:text-[15px] font-medium text-navyMuted">
+                                জুলাই ২০২৭ (১০০%)
+                            </p>
+                            <p contenteditable="false" class="editable-field font-serif text-2xl sm:text-[28px] font-extrabold text-emeraldAccent mt-0.5">
+                                ৳৩২,১০০
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RETIREMENT & LAST BASIC SUMMARY STRIP -->
+            <section class="relative z-10 px-5 sm:px-10 pb-5">
+                <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-center text-sm sm:text-[16.5px] font-semibold text-navy bg-paper/80 border border-[#E5DEC9] rounded-xl py-2.5 px-4">
+                    <div>
+                        <span class="text-navyMuted font-medium">অবসর:</span>
+                        <span contenteditable="false" class="editable-field font-bold text-navy ml-1">২০ নভেম্বর ২০৫৩</span>
+                    </div>
+                    <span class="text-goldWarm font-bold">•</span>
+                    <div>
+                        <span class="text-navyMuted font-medium">শেষ মূল বেতন:</span>
+                        <span contenteditable="false" class="editable-field font-bold text-navy ml-1">৳৫৫,২০০</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FOOTER BRANDING BAR -->
+            <footer class="relative z-10 mx-5 sm:mx-10 pt-4 pb-6 border-t border-[#9AC5D0] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-sm">
+                <!-- Left: VibeDesk Brand -->
+                <div class="flex items-center gap-2">
+                    <!-- Clean Geometric VibeDesk V-Spark Icon -->
+                    <svg class="w-6 h-6 shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M5 7L14.5 26.5C14.8 27.1 15.6 27.1 15.9 26.5L23.5 11H18.5L15.2 18L10.3 7H5Z" fill="#0B5ED7"/>
+                        <path d="M25.5 3.5L26.5 6.2L29.2 7.2L26.5 8.2L25.5 10.9L24.5 8.2L21.8 7.2L24.5 6.2L25.5 3.5Z" fill="#17B890"/>
+                    </svg>
+                    <span class="font-brand font-bold text-base text-navy tracking-tight">VibeDesk</span>
+                    <span class="text-navy/40">•</span>
+                    <span class="font-brand font-medium text-navyMuted">vibedesk.si</span>
+                </div>
+
+                <!-- Right: Scope Tag -->
+                <div class="font-semibold text-navyMuted">
+                    সারা বাংলাদেশ (এমপিও হার)
+                </div>
+            </footer>
+
+        </div>
+    </main>
+
+    <!-- Interactive Script for Quick Editing, Logo Upload & Clipboard Summary -->
+    <script>
+        let isEditing = false;
+
+        // Handle custom school or authority logo upload
+        function handleLogoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewImg = document.getElementById('customLogoPreview');
+                const customWrapper = document.getElementById('customLogoWrapper');
+                const defaultWrapper = document.getElementById('defaultCrestWrapper');
+
+                previewImg.src = e.target.result;
+                defaultWrapper.classList.add('hidden');
+                customWrapper.classList.remove('hidden');
+                showToast('প্রতিষ্ঠান/কর্তৃপক্ষের লোগো সফলভাবে যুক্ত হয়েছে!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Toggle inline editing for all fields on the salary card
+        function toggleEditMode() {
+            isEditing = !isEditing;
+            const card = document.getElementById('salaryCard');
+            const fields = document.querySelectorAll('.editable-field');
+            const label = document.getElementById('editBtnLabel');
+            const btn = document.getElementById('toggleEditBtn');
+
+            fields.forEach(el => {
+                el.setAttribute('contenteditable', isEditing ? 'true' : 'false');
+            });
+
+            if (isEditing) {
+                card.classList.add('edit-active');
+                label.textContent = 'সম্পাদনা সম্পন্ন';
+                btn.classList.remove('bg-stone-50', 'text-navy');
+                btn.classList.add('bg-emeraldAccent', 'text-white', 'border-emeraldAccent');
+                showToast('এখন কার্ডের যেকোনো লেখা বা সংখ্যায় ক্লিক করে পরিবর্তন করতে পারবেন।');
+            } else {
+                card.classList.remove('edit-active');
+                label.textContent = 'তথ্য সম্পাদনা';
+                btn.classList.add('bg-stone-50', 'text-navy');
+                btn.classList.remove('bg-emeraldAccent', 'text-white', 'border-emeraldAccent');
+                showToast('পরিবর্তনগুলো সংরক্ষিত হয়েছে।');
+            }
+        }
+
+        // Copy clean formatted Bengali summary to clipboard using execCommand fallback
+        function copySummary() {
+            const name = document.getElementById('empName').innerText.trim();
+            const role = document.getElementById('empRole').innerText.trim();
+            const school = document.getElementById('empSchool').innerText.trim();
+            const netPay = document.getElementById('netPayAmount').innerText.trim();
+            const words = document.getElementById('netPayWords').innerText.trim();
+
+            const summaryText = 
+`এমপিও স্যালারি কার্ড (জাতীয় বেতনস্কেল ২০২৬)
+নাম: ${name}
+পদবি: ${role}
+প্রতিষ্ঠান: ${school}
+গ্রেড-১৫ · ধাপ-৭
+মাসিক নিট ব্যাংক প্রাপ্য (১০% কর্তন বাদে): ${netPay} (${words})
+---
+মূল বেতন (২০২৬, ধাপ-৭): ৳৩০,৬০০ | বাড়ি ভাড়া: ৳৪,৫৯০ | চিকিৎসা: ৳৫০০ | অবসর ও কল্যাণ (১০%): -৳৩,০৬০ | উৎসব ভাতা: ৳১৫,৩০০
+ধাপভিত্তিক বেতন: জুলাই ২০২৬ (৫০%): ৳২২,৮৫৫ | জানুয়ারি ২০২৭ (৭৫%): ৳২৬,৭২৮ | জুলাই ২০২৭ (১০০%): ৳৩২,১০০
+অবসর: ২০ নভেম্বর ২০৫৩ | শেষ মূল বেতন: ৳৫৫,২০০`;
+
+            const textArea = document.createElement('textarea');
+            textArea.value = summaryText;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('স্যালারি কার্ডের সারসংক্ষেপ ক্লিপবোর্ডে কপি হয়েছে!');
+            } catch (err) {
+                showToast('কপি করা সম্ভব হয়নি, অনুগ্রহ করে ম্যানুয়ালি কপি করুন।');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Subtle non-intrusive toast message
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>

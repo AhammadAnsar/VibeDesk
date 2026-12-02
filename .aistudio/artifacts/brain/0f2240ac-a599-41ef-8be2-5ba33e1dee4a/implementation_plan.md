@@ -1,96 +1,122 @@
-# HSP-MIS Upobritti Vector Form Typography, Full-A4 Spacing & Institution Blank-Field Plan
+# সরকারি ও এমপিও বেতন ক্যালকুলেটর ২০২৬ — অফিশিয়াল মানোন্নয়ন পরিকল্পনা
 
-This plan refines the 5-page pure-vector HSP-MIS Upobritti Application Form so that top headers align along the true A4 centerline, every page fills the full A4 sheet cleanly without awkward bottom whitespace, boxed and tabular entries print in large high-contrast type for effortless online HSP-MIS data entry, and institution-only fields remain blank by default with an optional toggle for school staff.
+জন্ম তারিখ থেকে স্বয়ংক্রিয় বয়স ও অবসরের তারিখ নির্ণয়, সর্বশেষ সরকারি প্রজ্ঞাপন অনুযায়ী শতভাগ নির্ভুল এমপিও বেতন-ভাতা হিসাব, এবং বড় ফন্ট ও কম লেখায় পরিচ্ছন্ন সাদা ও গাঢ় নেভি অফিশিয়াল স্যালারি কার্ড ও স্টেটমেন্ট তৈরির পূর্ণাঙ্গ কর্মপরিকল্পনা।
 
 ---
 
-## User Review & Critical Decisions
+## ব্যবহারকারীর অনুমোদিত সিদ্ধান্তসমূহ
 
 > [!IMPORTANT]
-> All refinements below follow your confirmed preferences from the design questions and preserve the existing pure-vector 300-DPI PDF export, native print support, `"Form Filled by VibeDesk.si"` footer on Pages 1–5, and all 5 Bengali SEO cluster pages.
+> আপনার প্রদত্ত নির্দেশনা ও উত্তর অনুযায়ী নিচের চারটি মূল সিদ্ধান্ত চূড়ান্ত করে এই পরিকল্পনা তৈরি করা হয়েছে।
 
-- **Confirmed Decision 1 — Institution Office Section Default Blank + Toggle**: Institution verification fields on Page 4 (`শিক্ষা প্রতিষ্ঠানের নাম`, `EIIN নম্বর`, and `যাচাই-বাছাই কমিটির সুপারিশ`) will remain blank by default (`includeInstitutionOfficeSection: false`) so students can print clean applications, with an interactive toggle in Step 4 for school administrators to unlock and fill them when needed.
-- **Confirmed Decision 2 — Large, Bold Print-Grade Data Typography**: Data values inside input boxes and table cells will be enlarged and weighted cleanly (`15px–15.5px` bold Bengali and tabular monospace numerals) inside taller boxes (`36px–44px`), making printed sheets crisp and error-free for operators entering records into HSP-MIS.
-- **Confirmed Decision 3 — Full-A4 Balanced Vertical Rhythm (Pages 1–5)**: Top-to-bottom line spacing, section gaps, table row heights, and survey leading will be calibrated across all 5 pages so content reaches naturally toward each page's signature/footer zone without large blank voids or clipping.
-
----
-
-## 1. Overview & Core Concept
-
-- **What It Delivers**:
-  1. True full-width center alignment for the official top header block on Page 1 through `"উপবৃত্তির আবেদন ফরম"`.
-  2. Print-calibrated typography and box/row dimensions across Pages 1–5 in both the live interactive preview and the 300-DPI vector PDF exporter.
-  3. Student-safe blank defaults for institution verification fields on Page 4 with an explicit workspace toggle and deselectable recommendation controls.
-- **Target Users**: Students and guardians filling out their Upobritti application on mobile or desktop for submission to schools/madrasahs, as well as school HSP-MIS operators verifying and transcribing printed forms into the national portal.
-- **Key Value**: Eliminates squinting over cramped printouts, removes excess blank paper gaps at the bottom of pages, and prevents students from accidentally submitting pre-filled school committee verdicts.
+- **জন্ম তারিখ ইনপুট**: বর্তমান বয়স জিজ্ঞেস করার বদলে স্ট্যান্ডার্ড ক্যালেন্ডার ডেট পিকার যুক্ত করা হবে, যেখান থেকে সিস্টেম স্বয়ংক্রিয়ভাবে বর্তমান বয়স ও সঠিক অবসরের তারিখ বের করবে।
+- **এমপিও ভাতার কাঠামো**: সর্বশেষ প্রজ্ঞাপন অনুযায়ী ডিফল্ট হিসেবে **১৫% বাড়ি ভাড়া (সর্বনিম্ন ২,০০০ টাকা), ৫০০ টাকা চিকিৎসা ভাতা ও ৫০% উৎসব ভাতা** রাখা হবে, পাশাপাশি **সরকারি গেজেট ২০২৬ হারের সাথে তুলনা** করার বিকল্প থাকবে।
+- **অফিশিয়াল নামকরণ**: "রাজকীয় স্যালারি কার্ড" বাদ দিয়ে সর্বত্র সহজ ও প্রাতিষ্ঠানিক নাম **"স্যালারি কার্ড"** এবং **"স্যালারি স্টেটমেন্ট"** ব্যবহার করা হবে।
+- **অফিশিয়াল ভিজ্যুয়াল স্টাইল**: পরিচ্ছন্ন সাদা ও গাঢ় নেভি রঙের অফিশিয়াল নথি স্টাইলে বড় ফন্ট, কম লেখা এবং স্পষ্ট সংখ্যাভিত্তিক উপস্থাপনা তৈরি করা হবে।
 
 ---
 
-## 2. User Experience & Visual Design
+## ১. সারসংক্ষেপ ও মূল লক্ষ্য
 
-### Key User Flows
-
-1. **Student Applicant Flow (Default Blank Institution Section)**:
-   - Student opens the Form Filler and enters personal, parent, guardian, payment, address, academic, and socioeconomic details (Steps 1–4) plus photo and signatures (Step 5).
-   - Even when clicking `"Load Sample"` to preview layout density, the Page 4 institution verification table and committee recommendation checkboxes stay blank unless the user enables the Institution Office toggle.
-   - Student previews Pages 1–5, verifies all boxes and ticks are large and legible, and exports the 300-DPI PDF or prints directly.
-2. **School / Institution Operator Flow (Optional Toggle Enabled)**:
-   - In Step 4, toggling ON `"প্রতিষ্ঠানের পূরণীয় অংশ যুক্ত করুন"` reveals and unlocks Institution Office Name, EIIN Number, and deselectable Committee Recommendation buttons (`সুপারিশ যোগ্য` / `সুপারিশের অযোগ্য`), immediately updating Page 4 in live preview and PDF export.
-
-### Visual Identity, Typography & Full-A4 Spatial Calibration
-
-- **True Centerline Header (Page 1)**:
-  - The 4 official government header lines plus `"উপবৃত্তির আবেদন ফরম"` (underlined) and `"শিক্ষার্থীর ব্যক্তিগত তথ্য"` are centered across the full printable A4 width (`698px` inner span on `794px` A4 sheet), while the `98 × 114` passport photo frame sits anchored cleanly to the upper-right margin without pushing titles off-center.
-- **Print-Grade Typographic Hierarchy**:
-  - **Sheet Header Lines**: `15.5px` Bengali SemiBold/Bold (`গণপ্রজাতন্ত্রী বাংলাদেশ সরকার`, `প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্ট`), `18.5px` document title (`উপবৃত্তির আবেদন ফরম`).
-  - **Form Field Labels**: `13px–13.5px` Medium/SemiBold (`#0F172A`) for clear hierarchy without crowding input values.
-  - **Boxed & Table Cell Data Values**: `15px–15.5px` Bold (`Noto Sans Bengali` for Bengali names/addresses, `JetBrains Mono` with `tabular-nums` for 17-digit Birth Cert, 10/17-digit NID, DOB, Mobile, Account Number, Roll, and EIIN), with automatic graceful shrink-to-fit only for unusually long strings.
-  - **Survey Rows (Q01–Q30) & Guidelines (Page 5)**: `12.6px` (`leading-[1.52]`) on Page 3 (`01–10`), `12.2px` (`leading-[1.42]`) on Page 4 (`11–30`), and `15px` (`leading-[1.92]`) on Page 5 guidelines so every page reads effortlessly on paper.
-- **Box, Tick & Table Geometry Across Pages 1–5**:
-  - **Page 1**: Box heights expanded to `36px–40px`, tick boxes to `19 × 19px`, and section rhythm balanced so the Guardian declaration and Signatures sit comfortably above `পৃষ্ঠা ১ (৫)` + `Form Filled by VibeDesk.si` with minimal empty void and zero bottom clipping (`scrollHeight <= 1123px`).
-  - **Page 2**: Guardian info rows (`46px / 40px / 40px / 40px`) and Online Bank / Agent Bank / Mobile Bank table rows (`40px–46px`) enlarged so the three banking tables fill the vertical canvas naturally above the Page 2 signatures and footer.
-  - **Page 3**: Address and Academic table rows (`36px–42px`) paired with expanded Q01–Q10 survey spacing so Page 3 achieves balanced top-to-bottom density.
-  - **Page 4**: Q11–Q30 expanded proportionally, followed by Guardian/Student signatures, taller `44px` Institution Name & EIIN rows, larger `19 × 19px` committee checkboxes, and well-spaced 3-column Committee Signatures above the Page 4 footer.
-  - **Page 5**: Larger `18px` underlined title, generous spacing across rules `১`–`৫`, and a larger framed HSP-MIS notice box filling the sheet evenly above `পৃষ্ঠা ৫ (৫)`.
+- **কী পরিবর্তন হচ্ছে**:
+  ১. বর্তমান বয়সের ড্রপডাউন সরিয়ে **জন্ম তারিখ (ক্যালেন্ডার পিকার)** যুক্ত করা হবে। জন্ম তারিখ দিলে সিস্টেম স্বয়ংক্রিয়ভাবে নির্ভুল বয়স (বছর ও মাস), সরকারি চিকিৎসা ভাতার ৫০+ বয়সসীমা এবং অবসরের সঠিক তারিখ হিসাব করবে।
+  ২. এমপিওভুক্ত শিক্ষক-কর্মচারীদের হিসাবকে সর্বশেষ সরকারি প্রজ্ঞাপনের সাথে শতভাগ মিলিয়ে সংশোধন করা হবে যাতে ব্যবহারকারীরা কোনো তথ্যগত বা গাণিতিক ভুল না পান।
+  ৩. পপ-আপ প্রিভিউ, ডাউনলোডযোগ্য বর্গাকার স্যালারি কার্ড ও এ৪ স্যালারি স্টেটমেন্টকে অপ্রয়োজনীয় লেখা বাদ দিয়ে বড় ফন্ট ও পরিচ্ছন্ন অফিশিয়াল নথির রূপ দেওয়া হবে।
+- **লক্ষ্য ব্যবহারকারী**: বাংলাদেশের সরকারি চাকরিজীবী এবং বেসরকারি এমপিওভুক্ত স্কুল, কলেজ, মাদ্রাসা ও কারিগরি প্রতিষ্ঠানের শিক্ষক-কর্মচারীগণ।
+- **মূল উপকারিতা**: নির্ভুল এমপিও হিসাবের ওপর শতভাগ আস্থা, জন্ম তারিখ দিয়ে দ্রুত ও সঠিক অবসর টাইমলাইন দেখা, এবং মোবাইল ও প্রিন্ট উভয় ক্ষেত্রেই সহজে পড়ার মতো স্পষ্ট অফিশিয়াল স্যালারি কার্ড ও স্টেটমেন্ট পাওয়া।
 
 ---
 
-## 3. Key Product Decisions & Trade-Offs
+## ২. যাচাইকৃত এমপিও বেতন-ভাতা নীতিমালা (নির্ভুলতা নিশ্চিতকরণ)
 
-- **Decision 1 — Synchronized Dual-Renderer Geometry (Live Preview + 300-DPI Canvas PDF)**:
-  - *Chosen Approach*: Apply matching proportional typography, padding, row heights, and header positioning across both the React vector sheet preview and the 300-DPI Canvas-to-PDF renderer.
-  - *Why*: Guarantees what students inspect on screen matches the downloaded 300-DPI PDF and native `window.print()` sheet line-for-line, while preserving crisp `oklch`-free export reliability.
-  - *Alternatives Considered*: Capturing DOM via screenshots (rejected because raster DOM capture degrades Bengali shaping sharpness and fails with modern Tailwind color functions).
-- **Decision 2 — Non-Destructive Institution Blank Toggle**:
-  - *Chosen Approach*: Keep `includeInstitutionOfficeSection` (`false` by default) separate from user-typed institution fields (`schoolOfficeName`, `schoolEiin`, `committeeRecommendation`) in persisted state.
-  - *Why*: Turning the toggle off guarantees a 100% blank office-use section on Page 4 without erasing previously entered school data if an operator toggles back on, and prevents accidental pre-filling when loading sample data.
+সর্বশেষ অর্থ মন্ত্রণালয় ও শিক্ষা মন্ত্রণালয়ের প্রজ্ঞাপন যাচাই করে এমপিও হিসাবের নিম্নলিখিত নিয়মগুলো নিশ্চিত করা হচ্ছে:
+
+| ভাতা বা কর্তনের খাত | বর্তমান প্রজ্ঞাপন (ডিফল্ট) | সরকারি গেজেট ২০২৬ তুলনা মোড |
+| :--- | :--- | :--- |
+| **মূল বেতন** | জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী নির্ধারিত ধাপ (১০০%) | জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী নির্ধারিত ধাপ (১০০%) |
+| **বাড়ি ভাড়া ভাতা** | মূল বেতনের **১৫%** (সর্বনিম্ন **২,০০০ টাকা**) — ১ জুলাই ২০২৬ হতে কার্যকর *(১ নভেম্বর ২০২৫ হতে ছিল ৭.৫%)* | এলাকা ও গ্রেডভেদে **২৫% থেকে ৬০%** (গেজেট অনুচ্ছেদ ১৫(৬)) |
+| **চিকিৎসা ভাতা** | মাসিক নির্ধারিত **৫০০ টাকা** | বয়স ৫০ পর্যন্ত **৩,০০০ টাকা**, ৫০+ বয়সে **৪,০০০ টাকা** |
+| **উৎসব ভাতা** | শিক্ষক ও কর্মচারী উভয়ের জন্য মূল বেতনের **৫০%** (বছরে ২টি) | মূল বেতনের **১০০%** (বছরে ২টি) |
+| **বৈশাখী ভাতা** | মূল বেতনের **২০%** | মূল বেতনের **১৫%** (গেজেট অনুচ্ছেদ ১৪) |
+| **বাধ্যতামূলক কর্তন** | অবসর সুবিধা বোর্ড **৬%** + কল্যাণ ট্রাস্ট **৪%** = মোট **১০%** | অবসর সুবিধা বোর্ড **৬%** + কল্যাণ ট্রাস্ট **৪%** = মোট **১০%** |
+| **অবসরের বয়স ও তথ্য** | **৬০ বছর** *(এমপিওভুক্তরা সরকারি মাসিক পেনশন পান না; তাই টাইমলাইনে ভুলভাবে মাসিক পেনশন না দেখিয়ে সঠিক অবসরের তারিখ, শেষ মূল বেতন ও চাকরিকালীন মোট প্রাপ্য দেখানো হবে)* | একই নিয়ম প্রযোজ্য |
 
 ---
 
-## 4. Technical Architecture & Data Strategy
+## ৩. ব্যবহারকারীর অভিজ্ঞতা ও অফিশিয়াল ভিজ্যুয়াল ডিজাইন
+
+### মূল ব্যবহারকারীর ধাপসমূহ
+
+১. **তথ্য নির্বাচন**: ব্যবহারকারী গ্রেড, ২০১৫ স্কেলের ধাপ, কর্মস্থলের এলাকা এবং ক্যালেন্ডার পিকার থেকে **জন্ম তারিখ** নির্বাচন করবেন। জন্ম তারিখ দেওয়ার সাথে সাথেই নিচে এক লাইনে বর্তমান বয়স ও অবসরের সাল শান্তভাবে ভেসে উঠবে।
+২. **তাৎক্ষণিক হিসাব**: **"হিসাব দেখুন"** বাটনে ক্লিক করলে পরিচ্ছন্ন সাদা ও গাঢ় নেভি রঙের **স্যালারি কার্ড** পপ-আপ খুলবে।
+৩. **স্পষ্ট পাঠযোগ্যতা (কম লেখা, বড় ফন্ট)**: কার্ডের কেন্দ্রে বিশাল ও স্পষ্ট অঙ্কে **মাসিক মোট বেতন / নিট ব্যাংক প্রাপ্য** থাকবে। তার নিচেই মূল বেতন, মোট ভাতা, কর্তন এবং ৩ ধাপের মূল বেতন সংক্ষিপ্ত ছকে দেখানো হবে — কোনো দীর্ঘ ব্যাখ্যা বা জটিল অনুচ্ছেদ থাকবে না।
+৪. **অবসর টাইমলাইন ট্যাব**: জন্ম তারিখ থেকে নির্ণীত প্রকৃত বয়স ও অবসরের তারিখ অনুযায়ী প্রতি অর্থবছরের ইনক্রিমেন্ট সারণি দেখা যাবে।
+৫. **ফেসবুক শেয়ার ও ডাউনলোড**: ফেসবুকে শেয়ার বাটনে ক্লিক করার সাথে সাথেই **স্যালারি কার্ড ডাউনলোড** (বর্গাকার ছবি) এবং **স্যালারি স্টেটমেন্ট ডাউনলোড** (এ৪ পিডিএফ) আনলক হয়ে যাবে।
+
+### অফিশিয়াল ডিজাইন ও রঙের নির্দেশিকা
+
+- **নান্দনিক ধারা**: আধুনিক সরকারি ও আর্থিক নথির মতো পরিচ্ছন্ন, ভারসাম্যপূর্ণ ও বিশ্বাসযোগ্য অফিশিয়াল ডিজাইন — কোনো অপ্রয়োজনীয় অলংকরণ, রঙ্গিন পিল ব্যাজ বা চকচকে প্রভাব থাকবে না।
+- **রঙের বিন্যাস (৬০-৩০-১০ নীতি)**:
+  - **মূল পটভূমি (৬০%)**: নির্মল সাদা (`#FFFFFF`) এবং সূক্ষ্ম কুল স্লেট পৃষ্ঠ (`#F8FAFC`)।
+  - **কাঠামোগত রঙ ও লেখা (৩০%)**: গভীর অফিশিয়াল নেভি (`#0F172A`), মাধ্যমিক স্লেট লেখা (`#475569`) এবং সরু বিভাজক রেখা (`#E2E8F0`)।
+  - **প্রধান অ্যাকসেন্ট (১০%)**: প্রাতিষ্ঠানিক নেভি অ্যাকশন বাটন (`#0F172A`), নিট বেতন/বৃদ্ধির জন্য সংযত পান্না সবুজ (`#0F6E52`), এবং কর্তনের জন্য স্পষ্ট লালচে অঙ্ক (`#B91C1C`)।
+- **ফন্ট সাইজ ও টাইপোগ্রাফি মানোন্নয়ন**:
+  - **স্যালারি কার্ড (বর্গাকার ১০৮০×১০৮০ ছবি)**:
+    - শিরোনাম: বড় ও স্পষ্ট বোল্ড (`৪০–৪৪ পিক্সেল`)।
+    - মূল বেতন / নিট প্রাপ্য অঙ্ক: বিশাল কেন্দ্রীয় ফোকাল সাইজ (`৮৬–৯৬ পিক্সেল`), যাতে মোবাইল স্ক্রিনে বা ফেসবুক ফিডে এক নজরেই পড়া যায়।
+    - মূল বিবরণ ও ভাতার সারি: কম আইটেম, বড় ফন্ট (`২৬–৩০ পিক্সেল`), পর্যাপ্ত শ্বাস নেওয়ার ফাঁকা জায়গা।
+    - নিচে পরিচ্ছন্ন **VibeDesk** লোগো ও ওয়েবসাইট ক্রেডিট।
+  - **স্যালারি স্টেটমেন্ট (এ৪ পিডিএফ — ২ পৃষ্ঠা)**:
+    - পৃষ্ঠা ১: প্রাতিষ্ঠানিক লেটারহেড শিরোনাম, কর্মচারী ও গ্রেডের সংক্ষিপ্ত পরিচয়, বড় অঙ্কের মাসিক সারসংক্ষেপ, পরিচ্ছন্ন আয়-কর্তন লেজার এবং তিন ধাপের বাস্তবায়ন ছক।
+    - পৃষ্ঠা ২: জন্ম তারিখভিত্তিক অবসর সারসংক্ষেপ ও বড় ফন্টের অর্থবছরভিত্তিক ইনক্রিমেন্ট সারণি, উভয় পৃষ্ঠার নিচে **VibeDesk** ক্রেডিট।
+- **একক ভাষার শতভাগ শুদ্ধতা**: বাংলা মোডে সম্পূর্ণ শুদ্ধ বাংলা (কোনো মিশ্র ইংরেজি শব্দ নয়) এবং ইংরেজি মোডে সম্পূর্ণ শুদ্ধ ইংরেজি বজায় থাকবে।
+
+---
+
+## ৪. গুরুত্বপূর্ণ প্রোডাক্ট সিদ্ধান্ত ও যুক্তি
+
+- **সিদ্ধান্ত ১ — জন্ম তারিখ থেকে নির্ভুল বয়স ও পিআরএল/অবসর হিসাব**:
+  - *গৃহীত পদ্ধতি*: স্ট্যান্ডার্ড ডেট পিকার থেকে পাওয়া জন্ম তারিখের ভিত্তিতে ১ জুলাই ২০২৬ এবং বর্তমান তারিখ অনুযায়ী প্রকৃত পূর্ণ বয়স ও অবসরের তারিখ হিসাব করা।
+  - *কেন*: সরকারি কর্মচারীদের চিকিৎসা ভাতা ৫০ বছর ১ দিন পূর্ণ হলেই ৩,০০০ থেকে ৪,০০০ টাকায় উন্নীত হয় এবং অবসরের অর্থবছর নির্ভর করে জন্ম তারিখের ওপর। জন্ম তারিখ নেওয়ায় এই হিসাব শতভাগ নির্ভুল হবে।
+- **সিদ্ধান্ত ২ — এমপিও পেনশন বিভ্রান্তি সম্পূর্ণ দূর করা**:
+  - *গৃহীত পদ্ধতি*: সরকারি মোডে অবসর টাইমলাইনে আনুমানিক মাসিক পেনশন ও এককালীন আনুতোষিক দেখানো হবে; কিন্তু এমপিও মোডে মাসিক পেনশন না দেখিয়ে **অবসরের তারিখ, শেষ মূল বেতন ও চাকরিকালীন মোট প্রাপ্য** দেখানো হবে।
+  - *কেন*: এমপিওভুক্ত শিক্ষক-কর্মচারীরা সরকারি পেনশন পান না; তাঁরা অবসর সুবিধা বোর্ড ও কল্যাণ ট্রাস্টের এককালীন সুবিধা পান। এটি আলাদা করায় কোনো বিভ্রান্তি তৈরি হবে না।
+- **সিদ্ধান্ত ৩ — স্যালারি কার্ডে "কম লেখা, বড় অঙ্ক" নীতি**:
+  - *গৃহীত পদ্ধতি*: কার্ড থেকে অতিরিক্ত অনুচ্ছেদ, অপ্রয়োজনীয় নোট ও ছোট ছোট খণ্ডিত বাক্স বাদ দিয়ে মাত্র ৪টি স্পষ্ট স্তর রাখা হবে — (১) পরিচয় ও গ্রেড, (২) বড় ফোকাল মাসিক অঙ্ক, (৩) মূল বেতন + ভাতা + কর্তনের মূল সারি, এবং (৪) ৩ ধাপের মূল বেতন ও VibeDesk ক্রেডিট।
+  - *কেন*: সামাজিক মাধ্যমে বা মোবাইলে ছবি দেখার সময় ছোট লেখা ঝাপসা হয়ে যায়; বড় অঙ্ক ও পরিচ্ছন্ন বিন্যাস কার্ডটিকে সত্যিকারের অফিশিয়াল ও শেয়ারযোগ্য করে তোলে।
+
+---
+
+## ৫. কারিগরি স্থাপত্য ও ডেটা প্রবাহ
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│                   Form State (localStorage + Defaults)               │
-│  • EMPTY_UPOBRITTI_DATA / SAMPLE_UPOBRITTI_DATA                      │
-│  • includeInstitutionOfficeSection: false (blank office use default) │
-└───────────────────────────────┬──────────────────────────────────────┘
-                                │
-             ┌──────────────────┴──────────────────┐
-             ▼                                     ▼
-┌────────────────────────────┐      ┌──────────────────────────────────┐
-│ Step 1–5 Guided Editor     │      │ Dual Vector Output Engines       │
-│ • Step 4 Office Toggle:    │      │ 1. Live A4 Preview + Native Print│
-│   OFF -> Page 4 Office     │      │    • Full-width centered headers │
-│          cells & ticks stay│      │    • 15-15.5px bold cell values  │
-│          blank on sheet    │      │    • Full-height A4 vertical fill │
-│   ON  -> Unlocks School    │      │ 2. 300-DPI Canvas -> pdf-lib PDF │
-│          Name, EIIN &      │      │    • Identical centerline, box   │
-│          deselectable verdict      │      heights & blank-office mask   │
-└────────────────────────────┘      └──────────────────────────────────┘
+│                   বেতন ক্যালকুলেটর ওয়ার্কস্পেস                        │
+│  [সরকারি / এমপিও মোড]   [বাংলা / ইংরেজি]   [গ্রেড, ধাপ, জন্ম তারিখ]  │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │ জন্ম তারিখ ও স্কেল ইনপুট
+                                   ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│                   বেতন ও নীতিমালা গণনা ইঞ্জিন                         │
+│  • জন্ম তারিখ → প্রকৃত বয়স, ৫০+ চিকিৎসা ভাতা ও অবসরের তারিখ          │
+│  • সরকারি গেজেট ২০২৬ ফিক্সেশন ও ৩ ধাপ                                 │
+│  • যাচাইকৃত এমপিও নীতি (১৫% বাড়ি ভাড়া ন্যূনতম ২,০০০, ৫০০ চিকিৎসা,   │
+│    ৫০% উৎসব, ২০% বৈশাখী, ১০% কর্তন, ৬০ বছর অবসর)                     │
+│  • অর্থবছরভিত্তিক অবসর টাইমলাইন (সরকারি বনাম এমপিও পৃথক সারসংক্ষেপ) │
+└──────────────────┬───────────────────────────────┬───────────────────┘
+                   │ গণনাকৃত ফলাফল                 │
+                   ▼                               ▼
+┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+│     অফিশিয়াল স্যালারি কার্ড      │  │   অফিশিয়াল এক্সপোর্ট ইঞ্জিন     │
+│          পপ-আপ মোডাল            │  │  • ১০৮০×১০৮০ স্যালারি কার্ড ছবি │
+│  • ট্যাব ১: স্যালারি কার্ড       │  │    (সাদা + গাঢ় নেভি, বড় ফন্ট)   │
+│  • ট্যাব ২: অবসর টাইমলাইন       │  │  • ২ পৃষ্ঠার এ৪ স্টেটমেন্ট      │
+│  • ফেসবুক শেয়ার → ডাউনলোড আনলক  │  │    পিডিএফ + VibeDesk ক্রেডিট    │
+└─────────────────────────────────┘  └─────────────────────────────────┘
 ```
 
-- **State & Rendering Rules**:
-  - When `data.includeInstitutionOfficeSection` is `false`, both the React A4 sheet and the Canvas PDF renderer treat `schoolOfficeName`, `schoolEiin`, and `committeeRecommendation` as empty strings, rendering clean blank white table cells and unticked checkboxes ready for manual school stamp/pen verification.
-  - Clicking an already-selected committee recommendation (`eligible` or `ineligible`) deselects it back to `''`.
-  - Every page (`0..4`) undergoes automated DOM height (`scrollHeight <= 1123`) and footer-visibility checks across both empty and sample states so enlarged fonts and taller rows never clip any signature or `"Form Filled by VibeDesk.si"` footer.
+### ইন্টারেক্টিভ স্টেট ও যাচাইকরণ প্রবাহ
+
+- **জন্ম তারিখ যাচাইকরণ**: যুক্তিসঙ্গত সীমা (যেমন ১৮ থেকে ৬৬ বছর বয়সের মধ্যে) যাচাই করে তাৎক্ষণিকভাবে বয়স ও অবসরের বছর হিসাব করা হবে; অবৈধ তারিখ দিলে স্বয়ংক্রিয়ভাবে স্পষ্ট সতর্কবার্তা দেখাবে।
+- **এমপিও নীতিমালা টেস্ট**: নতুন ১৫% বাড়ি ভাড়া (ন্যূনতম ২,০০০ টাকা ফ্লোরসহ — যেমন ২০তম গ্রেড বা ছোট স্কেলে ১৫% যদি ২,০০০ টাকার কম হয় তবে ২,০০০ টাকাই ধরবে), ৫০০ টাকা চিকিৎসা, ৫০% উৎসব, ২০% বৈশাখী ও ১০% কর্তনের প্রতিটি শর্ত ইউনিট টেস্ট দিয়ে যাচাই করা হবে।
+- **ভিজ্যুয়াল যাচাইকরণ**: রিয়েল ব্রাউজারে সরকারি ও এমপিও উভয় মোডের পপ-আপ, ডাউনলোডকৃত বর্গাকার স্যালারি কার্ড এবং এ৪ স্টেটমেন্টের ফন্ট সাইজ, পরিচ্ছন্নতা ও একক ভাষার শুদ্ধতা চাক্ষুষ যাচাই করা হবে।

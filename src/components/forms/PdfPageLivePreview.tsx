@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ZoomIn, ZoomOut, Printer } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { UpobrittiFormData } from '../../data/upobrittiSchema';
 import {
   UpobrittiVectorPage,
@@ -11,14 +11,12 @@ interface PdfPageLivePreviewProps {
   pageIndex: number; // 0..4
   onChangePage: (pageIndex: number) => void;
   data: UpobrittiFormData;
-  onPrint?: () => void;
 }
 
 export function PdfPageLivePreview({
   pageIndex,
   onChangePage,
   data,
-  onPrint,
 }: PdfPageLivePreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(560);
@@ -51,56 +49,50 @@ export function PdfPageLivePreview({
 
   return (
     <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden flex flex-col">
-      {/* Preview Toolbar (>= 44px hitboxes on mobile) */}
-      <div className="px-3 sm:px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto max-w-full">
-          {[0, 1, 2, 3, 4].map((idx) => (
+      {/* Preview Toolbar: Single row, zero horizontal scrollbar on mobile */}
+      <div className="px-3 sm:px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-1.5">
+        <div className="grid grid-cols-5 gap-1 flex-1 max-w-[320px] font-bengali">
+          {[
+            { idx: 0, bn: '১', full: 'পৃষ্ঠা ১' },
+            { idx: 1, bn: '২', full: 'পৃষ্ঠা ২' },
+            { idx: 2, bn: '৩', full: 'পৃষ্ঠা ৩' },
+            { idx: 3, bn: '৪', full: 'পৃষ্ঠা ৪' },
+            { idx: 4, bn: '৫', full: 'পৃষ্ঠা ৫' },
+          ].map((p) => (
             <button
-              key={idx}
+              key={p.idx}
               type="button"
-              onClick={() => onChangePage(idx)}
-              className={`min-h-[38px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                pageIndex === idx
+              onClick={() => onChangePage(p.idx)}
+              className={`min-h-[38px] sm:min-h-[32px] px-1.5 sm:px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors text-center whitespace-nowrap ${
+                pageIndex === p.idx
                   ? 'bg-[#4F46E5] text-white'
-                  : 'text-[#64748B] hover:text-[#0F172A] hover:bg-white'
+                  : 'text-[#64748B] hover:text-[#0F172A] bg-white/80 hover:bg-white border border-[#E2E8F0]/70'
               }`}
             >
-              Page {idx + 1}
+              <span className="sm:hidden">পৃ. {p.bn}</span>
+              <span className="hidden sm:inline">{p.full}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {onPrint && (
-            <button
-              type="button"
-              onClick={onPrint}
-              className="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold bg-white text-[#0F172A] hover:bg-[#E2E8F0]/40 border border-[#E2E8F0] rounded-lg transition-colors"
-            >
-              <Printer className="w-3.5 h-3.5 text-[#4F46E5]" />
-              <span>Print</span>
-            </button>
+        <button
+          type="button"
+          onClick={() => setZoom((z) => (z === 'fit' ? 'zoom' : 'fit'))}
+          aria-label={zoom === 'fit' ? 'Zoom in preview' : 'Fit preview to width'}
+          className="inline-flex items-center justify-center gap-1 min-h-[38px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold bg-white text-[#0F172A] border border-[#E2E8F0] rounded-lg whitespace-nowrap shrink-0"
+        >
+          {zoom === 'fit' ? (
+            <>
+              <ZoomIn className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <span>Zoom</span>
+            </>
+          ) : (
+            <>
+              <ZoomOut className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <span>Fit</span>
+            </>
           )}
-
-          <button
-            type="button"
-            onClick={() => setZoom((z) => (z === 'fit' ? 'zoom' : 'fit'))}
-            aria-label={zoom === 'fit' ? 'Zoom in preview' : 'Fit preview to width'}
-            className="inline-flex items-center gap-1 min-h-[38px] sm:min-h-[32px] px-2.5 py-1 text-xs font-medium bg-white text-[#0F172A] border border-[#E2E8F0] rounded-lg"
-          >
-            {zoom === 'fit' ? (
-              <>
-                <ZoomIn className="w-3.5 h-3.5" />
-                <span>Zoom</span>
-              </>
-            ) : (
-              <>
-                <ZoomOut className="w-3.5 h-3.5" />
-                <span>Fit</span>
-              </>
-            )}
-          </button>
-        </div>
+        </button>
       </div>
 
       {/* Crisp Pure-Vector A4 Preview Viewport */}
@@ -136,10 +128,10 @@ export function PdfPageLivePreview({
       <div className="px-4 py-2 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between text-[11px] text-[#64748B]">
         <span>
           {pageIndex === 4
-            ? 'Page 5 (Official Mandatory Guidelines) · Vector A4'
-            : `Crisp Vector Form Replica · Page ${pageIndex + 1} of 5`}
+            ? 'পৃষ্ঠা ৫ (৫) · নির্দেশনাবলী'
+            : `পৃষ্ঠা ${pageIndex + 1} / ৫ · প্রিভিউ`}
         </span>
-        <span className="font-mono tabular-nums">300-DPI Print Ready</span>
+        <span>A4 Print Ready</span>
       </div>
     </div>
   );

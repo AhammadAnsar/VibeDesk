@@ -266,12 +266,22 @@ export interface AverageStatsResult {
   min: number;
   max: number;
   range: number;
+  standardDeviation: number;
 }
 
 export function calculateAverageStats(numbers: number[]): AverageStatsResult {
   const valid = numbers.filter((n) => Number.isFinite(n));
   if (valid.length === 0) {
-    return { count: 0, sum: 0, mean: 0, median: 0, min: 0, max: 0, range: 0 };
+    return {
+      count: 0,
+      sum: 0,
+      mean: 0,
+      median: 0,
+      min: 0,
+      max: 0,
+      range: 0,
+      standardDeviation: 0,
+    };
   }
   const sorted = [...valid].sort((a, b) => a - b);
   const sum = valid.reduce((acc, v) => acc + v, 0);
@@ -281,6 +291,9 @@ export function calculateAverageStats(numbers: number[]): AverageStatsResult {
     sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   const min = sorted[0];
   const max = sorted[sorted.length - 1];
+  const variance =
+    valid.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / valid.length;
+  const standardDeviation = Math.sqrt(variance);
 
   return {
     count: valid.length,
@@ -290,6 +303,7 @@ export function calculateAverageStats(numbers: number[]): AverageStatsResult {
     min,
     max,
     range: Number((max - min).toFixed(4)),
+    standardDeviation: Number(standardDeviation.toFixed(4)),
   };
 }
 

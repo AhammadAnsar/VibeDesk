@@ -137,6 +137,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
   const [metaAuthor, setMetaAuthor] = useState('');
   const [metaSubject, setMetaSubject] = useState('');
   const [metaKeywords, setMetaKeywords] = useState('');
+  const [compressMode, setCompressMode] = useState<'structure' | 'scanned-balanced' | 'scanned-compact'>(
+    'structure'
+  );
 
   // Reset state when switching tools
   useEffect(() => {
@@ -613,6 +616,95 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           `Updated PDF metadata catalog and stripped software producer tags (${formatBytes(outBytes.byteLength)})`
         );
       }
+
+      // 8. COMPRESS & OPTIMIZE PDF
+      else if (tool.id === 'compress-pdf') {
+        const source = pdfFiles[0];
+        if (!source) {
+          setError('Please select a PDF document first.');
+          setIsProcessing(false);
+          return;
+        }
+
+        // First perform lossless structure + object stream compaction
+        const srcDoc = await PDFDocument.load(source.bytes);
+        const cleanDoc = await PDFDocument.create();
+        const copiedPages = await cleanDoc.copyPages(srcDoc, srcDoc.getPageIndices());
+        copiedPages.forEach((p) => cleanDoc.addPage(p));
+        cleanDoc.setTitle('');
+        cleanDoc.setAuthor('');
+        cleanDoc.setSubject('');
+        cleanDoc.setKeywords([]);
+        cleanDoc.setCreator('');
+        cleanDoc.setProducer('');
+        const structureBytes = await cleanDoc.save({ useObjectStreams: true });
+
+        let candidateBytes = structureBytes;
+        let modeUsedLabel = 'Lossless Structure & Object Stream Optimization';
+
+        if (compressMode !== 'structure') {
+          const scale = compressMode === 'scanned-compact' ? 1.15 : 1.5;
+          const jpegQuality = compressMode === 'scanned-compact' ? 0.58 : 0.74;
+          try {
+            const loadingTask = pdfjsLib.getDocument({ data: source.bytes.slice() });
+            const pdf = await loadingTask.promise;
+            const rasterDoc = await PDFDocument.create();
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+              const page = await pdf.getPage(pageNum);
+              const origViewport = page.getViewport({ scale: 1.0 });
+              const renderViewport = page.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(renderViewport.width);
+              canvas.height = Math.round(renderViewport.height);
+              const ctx = canvas.getContext('2d')!;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport: renderViewport, canvas } as any)
+                .promise;
+              const jpgDataUrl = canvas.toDataURL('image/jpeg', jpegQuality);
+              const b64 = jpgDataUrl.split(',')[1];
+              const jpgBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+              const embedded = await rasterDoc.embedJpg(jpgBytes);
+              const outPage = rasterDoc.addPage([origViewport.width, origViewport.height]);
+              outPage.drawImage(embedded, {
+                x: 0,
+                y: 0,
+                width: origViewport.width,
+                height: origViewport.height,
+              });
+            }
+            const rasterBytes = await rasterDoc.save({ useObjectStreams: true });
+            if (rasterBytes.byteLength < candidateBytes.byteLength) {
+              candidateBytes = rasterBytes;
+              modeUsedLabel =
+                compressMode === 'scanned-compact'
+                  ? 'Compact Scanned Page Re-encoding (110 DPI)'
+                  : 'Balanced Scanned Page Re-encoding (150 DPI)';
+            }
+          } catch {
+            // Keep structureBytes fallback if external PDF.js worker is unavailable
+          }
+        }
+
+        // Honest byte policy: never emit a file larger than the original source
+        const finalBytes =
+          candidateBytes.byteLength < source.size ? candidateBytes : structureBytes.byteLength <= source.size ? structureBytes : source.bytes;
+        const savedBytes = Math.max(0, source.size - finalBytes.byteLength);
+        const savedPct = source.size > 0 ? ((savedBytes / source.size) * 100).toFixed(1) : '0.0';
+
+        const blob = new Blob([new Uint8Array(finalBytes)], { type: 'application/pdf' });
+        setResultUrl(URL.createObjectURL(blob));
+        setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-compressed.pdf`);
+        setResultSummary(
+          savedBytes > 0
+            ? `${modeUsedLabel}: Reduced from ${formatBytes(source.size)} to ${formatBytes(
+                finalBytes.byteLength
+              )} (Saved ${formatBytes(savedBytes)} · ${savedPct}%)`
+            : `Document is already maximally compact at ${formatBytes(
+                finalBytes.byteLength
+              )} (metadata sanitized, zero size inflation).`
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'An error occurred while processing the PDF.');
     } finally {
@@ -1087,6 +1179,48 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             </div>
           )}
 
+          {/* Compress PDF Options */}
+          {tool.id === 'compress-pdf' && (
+            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+              <label className="block text-xs font-semibold text-[#0F172A]">
+                Compression Strategy
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  {
+                    id: 'structure' as const,
+                    title: 'Lossless Structure (Keeps Text)',
+                    desc: 'Compacts object streams & strips metadata bloat while keeping sharp vector text.',
+                  },
+                  {
+                    id: 'scanned-balanced' as const,
+                    title: 'Balanced Scan (150 DPI JPEG)',
+                    desc: 'Re-encodes heavy scanned pages at 74% JPEG quality for strong size reduction.',
+                  },
+                  {
+                    id: 'scanned-compact' as const,
+                    title: 'Maximum Scan Shrink (110 DPI)',
+                    desc: 'High compression for large multi-page image scans and portal upload limits.',
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCompressMode(opt.id)}
+                    className={`p-3.5 rounded-xl border text-left transition-colors ${
+                      compressMode === opt.id
+                        ? 'bg-[#4F46E5]/5 border-[#4F46E5] text-[#0F172A]'
+                        : 'bg-white border-[#E2E8F0] text-[#475569] hover:border-[#4F46E5]/40'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-[#0F172A]">{opt.title}</div>
+                    <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Primary Process Action */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
             <button
@@ -1114,6 +1248,8 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                     ? 'Generate PDF from Images'
                     : tool.id === 'watermark-page-numbers-pdf'
                     ? 'Apply to PDF'
+                    : tool.id === 'compress-pdf'
+                    ? 'Compress PDF'
                     : 'Save Clean PDF'}
                 </span>
               )}

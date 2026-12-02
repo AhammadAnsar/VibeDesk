@@ -1,21 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronRight,
   Download,
   RotateCcw,
   Sparkles,
-  ShieldCheck,
-  CheckCircle2,
   Upload,
   Trash2,
   Copy,
-  AlertTriangle,
-  FileCheck2,
   Eye,
   Edit3,
   Printer,
   ChevronLeft,
-  BookOpen,
   ArrowRight,
 } from 'lucide-react';
 import {
@@ -39,7 +34,11 @@ import { exportUpobrittiVectorPdf } from '../utils/formVectorPdfExporter';
 import { PdfPageLivePreview } from '../components/forms/PdfPageLivePreview';
 import { UpobrittiPrintSheets } from '../components/forms/UpobrittiVectorDocument';
 import { SignatureInput } from '../components/forms/SignatureInput';
-import { AdSlot } from '../components/AdSlot';
+import {
+  ExportProgressOverlay,
+  ExportOverlayState,
+  INITIAL_EXPORT_OVERLAY,
+} from '../components/forms/ExportProgressOverlay';
 
 interface UpobrittiFormViewProps {
   form: FormDefinition;
@@ -47,11 +46,11 @@ interface UpobrittiFormViewProps {
 }
 
 const STEPS = [
-  { id: 0, label: '1. Student & Parents', pageIndex: 0 },
-  { id: 1, label: '2. Guardian & Bank', pageIndex: 1 },
-  { id: 2, label: '3. Address & Academic', pageIndex: 2 },
-  { id: 3, label: '4. Survey 01–30', pageIndex: 3 },
-  { id: 4, label: '5. Photo & Sign', pageIndex: 0 },
+  { id: 0, shortLabel: '1. শিক্ষার্থী', desktopLabel: '1. শিক্ষার্থী ও পিতা-মাতা', pageIndex: 0 },
+  { id: 1, shortLabel: '2. ব্যাংক', desktopLabel: '2. অভিভাবক ও ব্যাংক', pageIndex: 1 },
+  { id: 2, shortLabel: '3. ঠিকানা', desktopLabel: '3. ঠিকানা ও শিক্ষা', pageIndex: 2 },
+  { id: 3, shortLabel: '4. জরিপ', desktopLabel: '4. জরিপ ০১–৩০', pageIndex: 3 },
+  { id: 4, shortLabel: '5. ছবি', desktopLabel: '5. ছবি ও স্বাক্ষর', pageIndex: 0 },
 ];
 
 export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) {
@@ -76,9 +75,16 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
   const [previewPageIndex, setPreviewPageIndex] = useState(0);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportMessage, setExportMessage] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportOverlay, setExportOverlay] = useState<ExportOverlayState>(INITIAL_EXPORT_OVERLAY);
+  const activePdfRef = useRef<{ url: string; filename: string } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (activePdfRef.current?.url) {
+        URL.revokeObjectURL(activePdfRef.current.url);
+      }
+    };
+  }, []);
 
   // Debounced auto-save draft to localStorage
   useEffect(() => {
@@ -160,7 +166,6 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
       studentSignatureDataUrl: prev.studentSignatureDataUrl,
     }));
     setConfirmReset(false);
-    setExportMessage(null);
   };
 
   const handleResetConfirmed = () => {
@@ -168,36 +173,77 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
     setData(EMPTY_UPOBRITTI_DATA);
     setSavedAt(null);
     setConfirmReset(false);
-    setExportMessage(null);
-    setExportError(null);
   };
 
   const handleDownloadPdf = async () => {
-    setExporting(true);
-    setExportError(null);
-    setExportMessage(null);
+    if (activePdfRef.current?.url) {
+      URL.revokeObjectURL(activePdfRef.current.url);
+      activePdfRef.current = null;
+    }
+
+    setExportOverlay({
+      status: 'generating',
+      format: 'pdf',
+      title: form.bengaliTitle,
+      currentPage: 1,
+      totalPages: 5,
+      stageLabel: 'পৃষ্ঠা ১ / ৫ তৈরি হচ্ছে...',
+    });
+
     try {
-      const result = await exportUpobrittiVectorPdf(data);
+      const result = await exportUpobrittiVectorPdf(data, (cur, tot, stage) => {
+        setExportOverlay((prev) => ({
+          ...prev,
+          currentPage: cur,
+          totalPages: tot,
+          stageLabel: stage,
+        }));
+      });
+
       const url = URL.createObjectURL(result.blob);
+      activePdfRef.current = { url, filename: result.filename };
+
       const link = document.createElement('a');
       link.href = url;
       link.download = result.filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-      const kb = Math.round(result.sizeBytes / 1024);
-      setExportMessage(
-        `Downloaded ${result.filename} (${kb} KB, 5 A4 300-DPI vector pages) — generated locally in your browser.`
-      );
+      setExportOverlay({
+        status: 'ready',
+        format: 'pdf',
+        title: form.bengaliTitle,
+        currentPage: result.pageCount,
+        totalPages: result.pageCount,
+        stageLabel: 'সম্পন্ন',
+        filename: result.filename,
+        sizeBytes: result.sizeBytes,
+        blobUrl: url,
+      });
     } catch (err) {
-      setExportError(
-        err instanceof Error ? err.message : 'Failed to generate filled PDF.'
-      );
-    } finally {
-      setExporting(false);
+      setExportOverlay({
+        status: 'error',
+        format: 'pdf',
+        title: form.bengaliTitle,
+        currentPage: 0,
+        totalPages: 5,
+        stageLabel: '',
+        errorMessage:
+          err instanceof Error ? err.message : 'PDF ফাইল তৈরি করা যায়নি।',
+      });
     }
+  };
+
+  const handleSavePdfAgain = () => {
+    const active = activePdfRef.current;
+    if (!active) return;
+    const link = document.createElement('a');
+    link.href = active.url;
+    link.download = active.filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const handlePrintForm = () => {
@@ -212,9 +258,9 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
 
   return (
     <>
-      <div className="no-print max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-10 space-y-8">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+      <div className="no-print max-w-[1280px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-10 space-y-4 sm:space-y-5">
+      {/* Compact Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
         <a
           href="/"
           onClick={(e) => {
@@ -240,57 +286,64 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
         <span className="font-medium text-[#0F172A]">{form.title}</span>
       </nav>
 
-      {/* Form Title & Action Toolbar */}
-      <header className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-medium text-[#64748B]">
-              {form.authority} · {form.pageCount} Pages
+      {/* Focused Single-Row Form Toolbar */}
+      <header className="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 sm:p-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs text-[#64748B] flex flex-wrap items-center gap-x-2">
+              <span>{form.authority}</span>
+              <span aria-hidden="true">·</span>
+              <span>{form.pageCount} Pages</span>
+              {savedAt && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#059669]">Saved {savedAt}</span>
+                </>
+              )}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+            <h1 className="font-display text-lg sm:text-2xl font-bold text-[#0F172A]">
               {form.title}
             </h1>
-            <p className="text-sm font-bengali font-medium text-[#4F46E5]">
+            <p className="text-xs sm:text-sm font-bengali font-medium text-[#4F46E5]">
               {form.bengaliTitle}
             </p>
           </div>
 
-          {/* Primary Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Primary Actions: Single compact row on both mobile and desktop */}
+          <div className="grid grid-cols-3 lg:flex items-center gap-1.5 sm:gap-2 shrink-0 font-bengali">
             <button
               type="button"
               onClick={handleLoadSample}
-              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
-              <span>Load Sample</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+              <span>নমুনা</span>
             </button>
 
             {!confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#64748B] hover:text-[#DC2626] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#64748B] hover:text-[#DC2626] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Clear</span>
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>মুছুন</span>
               </button>
             ) : (
-              <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 bg-[#DC2626]/5 border border-[#DC2626]/30 rounded-xl text-xs">
-                <span className="font-medium text-[#DC2626]">Reset?</span>
+              <div className="inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-[38px] px-2 py-1 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs font-sans">
                 <button
                   type="button"
                   onClick={handleResetConfirmed}
-                  className="px-2.5 py-1 font-semibold text-white bg-[#DC2626] rounded-md"
+                  className="px-2 py-1 font-semibold text-white bg-[#DC2626] rounded-md"
                 >
                   Confirm
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="px-2 py-1 font-medium text-[#64748B]"
+                  className="px-1.5 py-1 font-medium text-[#64748B]"
                 >
-                  Cancel
+                  No
                 </button>
               </div>
             )}
@@ -298,101 +351,47 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
             <button
               type="button"
               onClick={handlePrintForm}
-              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
             >
-              <Printer className="w-4 h-4 text-[#4F46E5]" />
-              <span>Print Form</span>
+              <Printer className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+              <span>প্রিন্ট</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={exporting}
-              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap"
+              disabled={exportOverlay.status === 'generating'}
+              className="hidden lg:inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
             >
-              <Download className="w-4 h-4" />
-              <span>{exporting ? 'Generating 300-DPI PDF...' : 'Download 300-DPI PDF'}</span>
+              <Download className="w-4 h-4 shrink-0" />
+              <span>PDF ডাউনলোড</span>
             </button>
           </div>
         </div>
-
-        {/* Auto-save + Feedback Bar */}
-        <div className="pt-3 border-t border-[#E2E8F0]/70 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3 text-[#64748B]">
-            <span className="inline-flex items-center gap-1.5 text-[#059669] font-medium">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Local Browser Processing</span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {savedAt
-                ? `Draft auto-saved locally at ${savedAt}`
-                : 'Auto-saves locally as you type'}
-            </span>
-          </div>
-
-          {exportMessage && (
-            <div className="inline-flex items-center gap-1.5 text-[#059669] font-medium">
-              <FileCheck2 className="w-4 h-4 shrink-0" />
-              <span>{exportMessage}</span>
-            </div>
-          )}
-
-          {exportError && (
-            <div className="inline-flex items-center gap-1.5 text-[#DC2626] font-medium">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{exportError}</span>
-            </div>
-          )}
-        </div>
       </header>
 
-      {/* Mobile View Switcher (>= 44px hitboxes) */}
-      <div className="lg:hidden flex p-1 bg-white border border-[#E2E8F0] rounded-xl">
-        <button
-          type="button"
-          onClick={() => setMobileTab('edit')}
-          className={`flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
-            mobileTab === 'edit' ? 'bg-[#4F46E5] text-white' : 'text-[#64748B]'
-          }`}
-        >
-          <Edit3 className="w-4 h-4" />
-          <span>Edit Form Fields</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileTab('preview')}
-          className={`flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
-            mobileTab === 'preview' ? 'bg-[#4F46E5] text-white' : 'text-[#64748B]'
-          }`}
-        >
-          <Eye className="w-4 h-4" />
-          <span>Preview Page {previewPageIndex + 1}</span>
-        </button>
-      </div>
-
       {/* Main Split Workspace */}
-      <section aria-label="Form filler workspace" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section aria-label="Form filler workspace" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* LEFT COLUMN: 5-Step Guided Bengali Form Editor */}
         <div
-          className={`lg:col-span-6 space-y-4 ${
+          className={`lg:col-span-6 space-y-3.5 ${
             mobileTab === 'edit' ? 'block' : 'hidden lg:block'
           }`}
         >
-          {/* Step Tabs (Horizontally scrollable on narrow mobile screens) */}
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2 flex overflow-x-auto sm:flex-wrap gap-1.5">
+          {/* Step Tabs: Strict 5-column equal grid on one row — ZERO horizontal scrollbar */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-1.5 grid grid-cols-5 gap-1 font-bengali">
             {STEPS.map((step) => (
               <button
                 key={step.id}
                 type="button"
                 onClick={() => handleStepSelect(step.id)}
-                className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[42px] sm:min-h-[38px] px-1 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl transition-colors text-center whitespace-nowrap truncate ${
                   activeStep === step.id
-                    ? 'bg-[#4F46E5] text-white'
+                    ? 'bg-[#4F46E5] text-white shadow-2xs'
                     : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
                 }`}
               >
-                {step.label}
+                {step.shortLabel}
               </button>
             ))}
           </div>
@@ -687,11 +686,11 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                     <label className="block text-xs font-bold text-[#0F172A] mb-2">
                       একাউন্টটি কার নামে নিবন্ধিত?
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       {[
                         { val: 'father', lbl: 'পিতা' },
                         { val: 'mother', lbl: 'মাতা' },
-                        { val: 'student_school_bank', lbl: 'শিক্ষার্থীর স্কুল ব্যাংকিং' },
+                        { val: 'student_school_bank', lbl: 'স্কুল ব্যাংকিং' },
                       ].map((opt) => (
                         <button
                           key={opt.val}
@@ -702,7 +701,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                               opt.val as UpobrittiFormData['accountHolderType']
                             )
                           }
-                          className={`min-h-[44px] sm:min-h-[38px] py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
+                          className={`min-h-[42px] sm:min-h-[38px] py-2 px-1.5 sm:px-3 text-xs font-semibold rounded-lg border transition-colors text-center whitespace-nowrap truncate ${
                             data.accountHolderType === opt.val
                               ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
                               : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
@@ -718,11 +717,11 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                     <label className="block text-xs font-bold text-[#0F172A] mb-2">
                       আর্থিক সেবার ধরন (Payment Channel)
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       {[
-                        { val: 'bank', lbl: 'ব্যাংক / স্কুল ব্যাংকিং' },
-                        { val: 'agent_bank', lbl: 'এজেন্ট ব্যাংকিং' },
-                        { val: 'mobile_bank', lbl: 'মোবাইল ব্যাংকিং' },
+                        { val: 'bank', lbl: 'ব্যাংক' },
+                        { val: 'agent_bank', lbl: 'এজেন্ট ব্যাংক' },
+                        { val: 'mobile_bank', lbl: 'মোবাইল ব্যাংক' },
                       ].map((opt) => (
                         <button
                           key={opt.val}
@@ -733,7 +732,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                               opt.val as UpobrittiFormData['financialServiceType']
                             )
                           }
-                          className={`min-h-[44px] sm:min-h-[38px] py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
+                          className={`min-h-[42px] sm:min-h-[38px] py-2 px-1.5 sm:px-3 text-xs font-semibold rounded-lg border transition-colors text-center whitespace-nowrap truncate ${
                             data.financialServiceType === opt.val
                               ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
                               : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
@@ -1274,13 +1273,13 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               </div>
             )}
 
-            {/* Step Footer Navigation */}
+            {/* Step Footer Navigation (clean single-flow, zero duplicate Download buttons) */}
             <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={activeStep === 0}
                 onClick={() => handleStepSelect(Math.max(0, activeStep - 1))}
-                className="px-4 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 disabled:opacity-40 border border-[#E2E8F0] rounded-xl transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 disabled:opacity-40 border border-[#E2E8F0] rounded-xl transition-colors"
               >
                 Previous Step
               </button>
@@ -1289,19 +1288,21 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 <button
                   type="button"
                   onClick={() => handleStepSelect(Math.min(STEPS.length - 1, activeStep + 1))}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
                 >
                   Next Step
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={exporting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#059669] hover:bg-[#047857] rounded-xl transition-colors"
+                  onClick={() => {
+                    setPreviewPageIndex(0);
+                    setMobileTab('preview');
+                  }}
+                  className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#4F46E5] bg-[#EEF2FF] rounded-xl transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{exporting ? 'Generating...' : 'Download Filled PDF'}</span>
+                  <Eye className="w-4 h-4" />
+                  <span>Preview Form</span>
                 </button>
               )}
             </div>
@@ -1318,55 +1319,16 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
             pageIndex={previewPageIndex}
             onChangePage={setPreviewPageIndex}
             data={data}
-            onPrint={handlePrintForm}
           />
         </div>
       </section>
 
-      <AdSlot slotId={`form-below-${form.id}`} format="horizontal" enabled={false} />
-
-      {/* Instructions & Capabilities */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
-          <h2 className="font-display text-base font-bold text-[#0F172A]">
-            How to Fill & Export
-          </h2>
-          <ol className="space-y-2.5 text-xs text-[#64748B] leading-relaxed">
-            {form.instructions.map((step, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="font-mono font-bold text-[#4F46E5] shrink-0">
-                  0{idx + 1}.
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3 md:col-span-2">
-          <h2 className="font-display text-base font-bold text-[#0F172A]">
-            Verified Form Filler Capabilities
-          </h2>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#64748B] leading-relaxed">
-            {form.verifiedCapabilities.map((cap, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
-                <span>{cap}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* Related Bengali Evergreen Upobritti Guides (Internal Linking Hub) */}
-      <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4 font-bengali">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-[#4F46E5]" />
-          <h2 className="text-lg font-bold text-[#0F172A]">
-            সমন্বিত উপবৃত্তি সংক্রান্ত প্রয়োজনীয় গাইড ও নোটিশ
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* Compact Bengali Upobritti Guides Strip */}
+      <section className="pt-6 border-t border-[#E2E8F0] space-y-3 font-bengali">
+        <h2 className="text-base font-bold text-[#0F172A]">
+          উপবৃত্তি সংক্রান্ত প্রয়োজনীয় গাইড ও নোটিশ
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {UPOBRITTI_SEO_CLUSTERS.map((cluster) => (
             <a
               key={cluster.id}
@@ -1375,44 +1337,72 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 e.preventDefault();
                 onNavigate(cluster.path);
               }}
-              className="group p-4 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-[#F8FAFC] hover:bg-white transition-colors flex flex-col justify-between gap-2"
+              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors flex flex-col justify-between gap-2"
             >
-              <div>
-                <div className="text-xs font-semibold text-[#4F46E5]">
-                  {cluster.targetKeyword}
-                </div>
-                <div className="text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] mt-1 leading-snug">
-                  {applyYearTemplate(cluster.h1Template)}
-                </div>
+              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
+                {applyYearTemplate(cluster.h1Template)}
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] group-hover:text-[#4F46E5]">
-                <span>বিস্তারিত পড়ুন</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] group-hover:text-[#4F46E5]">
+                <span>বিস্তারিত</span>
+                <ArrowRight className="w-3 h-3" />
               </span>
             </a>
           ))}
         </div>
       </section>
 
-      {/* FAQs */}
-      {form.faqs.length > 0 && (
-        <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4">
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">
-            Frequently Asked Questions
+      {/* Contextual Form Guidance & Checklist */}
+      <section
+        aria-label="উপবৃত্তি ফরম জমা দেওয়ার নির্দেশিকা"
+        className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-7 space-y-4 font-bengali"
+      >
+        <div className="space-y-1.5">
+          <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
+            সমন্বিত উপবৃত্তি ফরম পূরণ ও জমা দেওয়ার নিয়মাবলি
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {form.faqs.map((faq) => (
-              <div key={faq.question}>
-                <h3 className="text-sm font-semibold text-[#0F172A]">{faq.question}</h3>
-                <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">{faq.answer}</p>
-              </div>
-            ))}
+          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+            {form.guidance.overviewBn}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#E2E8F0]/70">
+          <div className="space-y-2">
+            <h3 className="text-xs sm:text-sm font-bold text-[#0F172A]">
+              সংযুক্তির জন্য প্রয়োজনীয় কাগজপত্র
+            </h3>
+            <ul className="space-y-1.5 text-xs sm:text-sm text-[#475569] list-disc pl-4 leading-relaxed">
+              {form.guidance.requiredDocsBn.map((doc) => (
+                <li key={doc}>{doc}</li>
+              ))}
+            </ul>
           </div>
+          <div className="space-y-2">
+            <h3 className="text-xs sm:text-sm font-bold text-[#0F172A]">
+              আবেদন জমা ও যাচাই প্রক্রিয়া
+            </h3>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              {form.guidance.submissionChannelBn}
+            </p>
+            <p className="text-[11px] sm:text-xs text-[#64748B] pt-1 leading-relaxed">
+              {form.guidance.disclaimerBn}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Concise FAQs */}
+      {form.faqs.length > 0 && (
+        <section className="pt-6 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-3 gap-6 font-bengali">
+          {form.faqs.map((faq) => (
+            <div key={faq.question}>
+              <h2 className="text-sm font-bold text-[#0F172A]">{faq.question}</h2>
+              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{faq.answer}</p>
+            </div>
+          ))}
         </section>
       )}
     </div>
 
-      {/* Compact Fixed Mobile Thumb Action Bar (h-14: keeps combined fixed chrome < 15% of 844px mobile viewport) */}
+      {/* Single Clean Mobile Sticky Thumb Action Bar (h-14) */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 backdrop-blur-xs border-t border-[#E2E8F0] px-3 flex items-center justify-between gap-2 no-print">
         <button
           type="button"
@@ -1422,7 +1412,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
             handleStepSelect(Math.max(0, activeStep - 1));
           }}
           aria-label="Previous step"
-          className="inline-flex items-center justify-center gap-1 min-h-[44px] px-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] disabled:opacity-40 border border-[#E2E8F0] rounded-lg"
+          className="inline-flex items-center justify-center gap-1 min-h-[44px] px-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] disabled:opacity-40 border border-[#E2E8F0] rounded-lg whitespace-nowrap"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Prev</span>
@@ -1431,7 +1421,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
         <button
           type="button"
           onClick={() => setMobileTab((t) => (t === 'edit' ? 'preview' : 'edit'))}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg whitespace-nowrap"
         >
           {mobileTab === 'edit' ? (
             <>
@@ -1453,7 +1443,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               setMobileTab('edit');
               handleStepSelect(Math.min(STEPS.length - 1, activeStep + 1));
             }}
-            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#4F46E5] rounded-lg"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#4F46E5] rounded-lg whitespace-nowrap"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4" />
@@ -1463,16 +1453,25 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
         <button
           type="button"
           onClick={handleDownloadPdf}
-          disabled={exporting}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#059669] disabled:opacity-60 rounded-lg whitespace-nowrap"
+          disabled={exportOverlay.status === 'generating'}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#059669] disabled:opacity-60 rounded-lg whitespace-nowrap font-bengali"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{exporting ? 'Saving...' : 'PDF'}</span>
+          <span>PDF ডাউনলোড</span>
         </button>
       </div>
 
-      {/* Hidden Vector Print Sheets (All 5 Crisp A4 Pages rendered cleanly only when printing) */}
+      {/* Hidden Vector Print Sheets */}
       <UpobrittiPrintSheets data={data} />
+
+      {/* Friendly Non-Technical PDF Progress & Save Overlay */}
+      <ExportProgressOverlay
+        state={exportOverlay}
+        onSaveAgain={handleSavePdfAgain}
+        onPrint={handlePrintForm}
+        onRetry={handleDownloadPdf}
+        onClose={() => setExportOverlay(INITIAL_EXPORT_OVERLAY)}
+      />
     </>
   );
 }

@@ -1583,8 +1583,45 @@ export async function generateVectorUpobrittiThumbnailDataUrl(
   return canvas.toDataURL('image/png');
 }
 
+export type PdfExportProgressCallback = (
+  currentPage: number,
+  totalPages: number,
+  stageLabel: string
+) => void;
+
+function yieldToUiFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => setTimeout(resolve, 12));
+    } else {
+      setTimeout(resolve, 16);
+    }
+  });
+}
+
+async function canvasToJpegUint8Array(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  if (typeof canvas.toBlob === 'function') {
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.94)
+    );
+    if (blob) {
+      const buf = await blob.arrayBuffer();
+      return new Uint8Array(buf);
+    }
+  }
+  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+  const base64 = jpgDataUrl.split(',')[1] || '';
+  const binaryStr = atob(base64);
+  const jpgBytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    jpgBytes[i] = binaryStr.charCodeAt(i);
+  }
+  return jpgBytes;
+}
+
 export async function exportUpobrittiVectorPdf(
-  data: UpobrittiFormData
+  data: UpobrittiFormData,
+  onProgress?: PdfExportProgressCallback
 ): Promise<VectorPdfExportResult> {
   const outDoc = await PDFDocument.create();
   outDoc.setTitle('HSP-MIS Upobritti Application Form');
@@ -1594,25 +1631,31 @@ export async function exportUpobrittiVectorPdf(
   // Standard A4 size in PDF points (595.28 x 841.89)
   const A4_PT_W = 595.28;
   const A4_PT_H = 841.89;
+  const totalPages = 5;
+  const bnDigits = ['১', '২', '৩', '৪', '৫'];
 
-  for (let pageIdx = 0; pageIdx < 5; pageIdx++) {
+  for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+    onProgress?.(
+      pageIdx + 1,
+      totalPages,
+      `পৃষ্ঠা ${bnDigits[pageIdx]} / ৫ তৈরি হচ্ছে...`
+    );
+    await yieldToUiFrame();
+
     const canvas = await renderUpobrittiVectorPageCanvas(pageIdx, data, EXPORT_SCALE);
-    const pngDataUrl = canvas.toDataURL('image/png');
-    const base64 = pngDataUrl.split(',')[1];
-    const binaryStr = atob(base64);
-    const pngBytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i++) {
-      pngBytes[i] = binaryStr.charCodeAt(i);
-    }
-    const embeddedPng = await outDoc.embedPng(pngBytes);
+    const jpgBytes = await canvasToJpegUint8Array(canvas);
+    const embeddedJpg = await outDoc.embedJpg(jpgBytes);
     const page = outDoc.addPage([A4_PT_W, A4_PT_H]);
-    page.drawImage(embeddedPng, {
+    page.drawImage(embeddedJpg, {
       x: 0,
       y: 0,
       width: A4_PT_W,
       height: A4_PT_H,
     });
   }
+
+  onProgress?.(totalPages, totalPages, 'PDF ফাইল চূড়ান্ত করা হচ্ছে...');
+  await yieldToUiFrame();
 
   const outBytes = await outDoc.save();
   const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
@@ -1628,6 +1671,6 @@ export async function exportUpobrittiVectorPdf(
     blob,
     filename,
     sizeBytes: outBytes.byteLength,
-    pageCount: 5,
+    pageCount: totalPages,
   };
 }

@@ -6,7 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   getCategoryBySlug,
-  getToolBySlug,
+  getPublishedTools,
+  resolveToolRouteOrAlias,
 } from './data/toolRegistry';
 import { getFormBySlug } from './data/formRegistry';
 import {
@@ -14,6 +15,7 @@ import {
   applyYearTemplate,
   getActiveSeoYear,
 } from './data/upobrittiSeoClusters';
+import { trackVirtualPageView, VIBEDESK_ICON_PATH } from './utils/analytics';
 import { Layout } from './components/Layout';
 import { SearchModal } from './components/SearchModal';
 import { HomeView } from './views/HomeView';
@@ -22,9 +24,27 @@ import { ToolPageView } from './views/ToolPageView';
 import { StaticPagesView } from './views/StaticPagesView';
 import { FormsDirectoryView } from './views/FormsDirectoryView';
 import { UpobrittiFormView } from './views/UpobrittiFormView';
+import { UniversalFormView } from './views/UniversalFormView';
 import { UpobrittiSeoPageView } from './views/UpobrittiSeoPageView';
 
 const SITE_ORIGIN = 'https://vibedesk.si';
+const BRAND_LOGO_URL = `${SITE_ORIGIN}${VIBEDESK_ICON_PATH}`;
+
+const ORGANIZATION_SCHEMA: Record<string, unknown> = {
+  '@type': 'Organization',
+  '@id': `${SITE_ORIGIN}/#organization`,
+  name: 'VibeDesk',
+  url: SITE_ORIGIN,
+  logo: {
+    '@type': 'ImageObject',
+    url: BRAND_LOGO_URL,
+  },
+  parentOrganization: {
+    '@type': 'Organization',
+    name: 'SoftDows',
+    url: 'https://softdows.com',
+  },
+};
 
 function normalizePath(rawPath: string): string {
   if (!rawPath || rawPath === '/') return '/';
@@ -70,7 +90,7 @@ function setRouteJsonLd(graph: Array<Record<string, unknown>> | null) {
 
   scriptEl.textContent = JSON.stringify({
     '@context': 'https://schema.org',
-    '@graph': graph,
+    '@graph': [ORGANIZATION_SCHEMA, ...graph],
   });
 }
 
@@ -119,14 +139,24 @@ export default function App() {
 
   const segments = currentPath.split('/').filter(Boolean);
 
-  // Dynamic SEO Title, Meta Tags, Canonical URL & Schema.org JSON-LD Graph
+  // Dynamic SEO Title, Meta Tags, Robots Directive, Canonical URL, Schema.org JSON-LD Graph & GA4/GTM Pageview
   useEffect(() => {
     let pageTitle = 'VibeDesk – Everyday Digital Tools, Beautifully Simple';
     let pageDesc =
-      'Edit, convert, calculate and get things done with free, privacy-first browser utilities. Merge PDFs, compress images, convert units, and format code locally.';
+      'Edit, convert, calculate and get things done with free, privacy-first browser utilities. Merge PDFs, compress images, fill official forms, and format data locally.';
     let pageLang = 'en';
-    let jsonLdGraph: Array<Record<string, unknown>> | null = null;
-    const canonicalUrl = `${SITE_ORIGIN}${currentPath}`;
+    let isNotFound = false;
+    let jsonLdGraph: Array<Record<string, unknown>> | null = [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_ORIGIN}/#website`,
+        url: `${SITE_ORIGIN}/`,
+        name: 'VibeDesk',
+        description: pageDesc,
+        publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      },
+    ];
+    let canonicalUrl = `${SITE_ORIGIN}${currentPath}`;
 
     if (segments.length === 1) {
       const seg = segments[0];
@@ -144,12 +174,9 @@ export default function App() {
           description: pageDesc,
           inLanguage: 'bn',
           mainEntityOfPage: canonicalUrl,
-          author: { '@type': 'Organization', name: 'VibeDesk' },
-          publisher: {
-            '@type': 'Organization',
-            name: 'VibeDesk — SoftDows',
-            url: SITE_ORIGIN,
-          },
+          image: BRAND_LOGO_URL,
+          author: { '@id': `${SITE_ORIGIN}/#organization` },
+          publisher: { '@id': `${SITE_ORIGIN}/#organization` },
           dateModified: `${year}-01-15`,
         };
 
@@ -192,27 +219,94 @@ export default function App() {
           }
         }
       } else if (seg === 'tools') {
+        const totalTools = getPublishedTools().length;
         pageTitle = 'All Published Online Tools – VibeDesk Directory';
-        pageDesc = 'Browse all 27 free, local browser-based utilities on VibeDesk.';
+        pageDesc = `Browse all ${totalTools} free, local browser-based utilities on VibeDesk across PDF management, image optimization, calculators, converters, and developer tools.`;
+        jsonLdGraph = [
+          {
+            '@type': 'CollectionPage',
+            name: pageTitle,
+            description: pageDesc,
+            url: canonicalUrl,
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'All Tools', item: canonicalUrl },
+            ],
+          },
+        ];
       } else if (seg === 'forms') {
-        pageTitle = 'Form Filler – Fill Official PDF Forms Online Free | VibeDesk';
+        pageTitle = 'Form Filler – Bangladesh Official Forms (PDF & Word) | VibeDesk';
         pageDesc =
-          'Fill multi-page official PDF forms directly in your browser with Bengali & English text, student photo, signatures, live preview, and 300-DPI PDF export.';
+          'Browse 68 Bangladeshi official forms across 10 categories. Fill online in Bengali & English and download Filled PDF, Blank PDF, or editable Word (.docx).';
+        jsonLdGraph = [
+          {
+            '@type': 'CollectionPage',
+            name: 'Bangladesh Official Form Filler Directory',
+            alternateName: 'বাংলাদেশ সরকারি ও দাপ্তরিক ফরম ডিরেক্টরি',
+            description: pageDesc,
+            url: canonicalUrl,
+            inLanguage: ['en', 'bn'],
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'Form Filler', item: canonicalUrl },
+            ],
+          },
+        ];
       } else if (seg === 'about') {
         pageTitle = 'About VibeDesk – A SoftDows Venture';
+        pageDesc =
+          'Learn how VibeDesk builds fast, privacy-first browser tools and official form fillers that run locally on your device.';
       } else if (seg === 'contact') {
-        pageTitle = 'Contact VibeDesk';
+        pageTitle = 'Contact VibeDesk – Editorial & Technical Support';
+        pageDesc = 'Contact the VibeDesk engineering and editorial team for tool feedback, form requests, or support.';
       } else if (seg === 'privacy') {
-        pageTitle = 'Privacy Policy – Local Browser Processing | VibeDesk';
+        pageTitle = 'Privacy Policy – Local Browser Processing & AdSense Disclosure | VibeDesk';
+        pageDesc =
+          'Read how VibeDesk protects your files with client-side browser processing, local storage controls, Google Analytics 4, and Google AdSense compliance.';
       } else if (seg === 'cookies') {
         pageTitle = 'Cookie & Local Storage Preferences | VibeDesk';
+        pageDesc = 'Manage your local browser storage preferences and advertising consent on VibeDesk.';
       } else if (seg === 'terms') {
         pageTitle = 'Terms of Use | VibeDesk';
+        pageDesc = 'Terms of service and usage guidelines for VibeDesk browser utilities and official form fillers.';
       } else {
         const cat = getCategoryBySlug(seg);
         if (cat) {
           pageTitle = `${cat.name} – Free Local Browser Utilities | VibeDesk`;
           pageDesc = cat.description;
+          jsonLdGraph = [
+            {
+              '@type': 'CollectionPage',
+              name: cat.name,
+              description: cat.description,
+              url: canonicalUrl,
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+                { '@type': 'ListItem', position: 2, name: cat.name, item: canonicalUrl },
+              ],
+            },
+          ];
+          if (cat.faqs.length > 0) {
+            jsonLdGraph.push({
+              '@type': 'FAQPage',
+              mainEntity: cat.faqs.map((f) => ({
+                '@type': 'Question',
+                name: f.question,
+                acceptedAnswer: { '@type': 'Answer', text: f.answer },
+              })),
+            });
+          }
+        } else {
+          isNotFound = true;
         }
       }
     } else if (segments.length === 2) {
@@ -229,7 +323,9 @@ export default function App() {
               url: canonicalUrl,
               applicationCategory: 'UtilitiesApplication',
               operatingSystem: 'All',
+              inLanguage: ['bn', 'en'],
               description: form.seoMetadata.description,
+              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
             },
             {
@@ -249,14 +345,83 @@ export default function App() {
               })),
             },
           ];
+        } else {
+          isNotFound = true;
         }
       } else {
-        const tool = getToolBySlug(segments[0], segments[1]);
-        if (tool) {
+        const resolved = resolveToolRouteOrAlias(segments[0], segments[1]);
+        if (resolved) {
+          const { tool, canonicalPath } = resolved;
+          canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
           pageTitle = tool.seoMetadata.title;
           pageDesc = tool.seoMetadata.description;
+          const cat = getCategoryBySlug(tool.category);
+          jsonLdGraph = [
+            {
+              '@type': 'SoftwareApplication',
+              name: tool.name,
+              url: canonicalUrl,
+              applicationCategory: 'UtilitiesApplication',
+              operatingSystem: 'All',
+              description: tool.seoMetadata.description,
+              featureList: tool.verifiedCapabilities,
+              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            },
+            {
+              '@type': 'HowTo',
+              name: `How to Use ${tool.name}`,
+              description: tool.introduction,
+              step: tool.instructions.map((stepText, idx) => ({
+                '@type': 'HowToStep',
+                position: idx + 1,
+                text: stepText,
+              })),
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: cat?.name || tool.category,
+                  item: `${SITE_ORIGIN}/${tool.category}/`,
+                },
+                { '@type': 'ListItem', position: 3, name: tool.name, item: canonicalUrl },
+              ],
+            },
+          ];
+          if (tool.faqs.length > 0) {
+            jsonLdGraph.push({
+              '@type': 'FAQPage',
+              mainEntity: tool.faqs.map((f) => ({
+                '@type': 'Question',
+                name: f.question,
+                acceptedAnswer: { '@type': 'Answer', text: f.answer },
+              })),
+            });
+          }
+        } else {
+          isNotFound = true;
         }
       }
+    } else if (segments.length > 2) {
+      isNotFound = true;
+    }
+
+    if (isNotFound) {
+      pageTitle = '404 – Page Not Found | VibeDesk';
+      pageDesc = 'The requested utility or form route does not exist on VibeDesk.';
+      canonicalUrl = `${SITE_ORIGIN}/`;
+      jsonLdGraph = null;
+      upsertMetaTag('name', 'robots', 'noindex, nofollow');
+    } else {
+      upsertMetaTag(
+        'name',
+        'robots',
+        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      );
     }
 
     document.documentElement.lang = pageLang;
@@ -265,10 +430,13 @@ export default function App() {
     upsertMetaTag('property', 'og:title', pageTitle);
     upsertMetaTag('property', 'og:description', pageDesc);
     upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('property', 'og:image', BRAND_LOGO_URL);
     upsertMetaTag('name', 'twitter:title', pageTitle);
     upsertMetaTag('name', 'twitter:description', pageDesc);
+    upsertMetaTag('name', 'twitter:image', BRAND_LOGO_URL);
     upsertCanonical(canonicalUrl);
     setRouteJsonLd(jsonLdGraph);
+    trackVirtualPageView(currentPath, pageTitle, canonicalUrl, pageLang);
   }, [currentPath, segments]);
 
   const renderRouteContent = () => {
@@ -305,14 +473,17 @@ export default function App() {
     if (segments.length === 2) {
       if (segments[0] === 'forms') {
         const form = getFormBySlug(segments[1]);
-        if (form && form.slug === 'hsp-mis-upobritti') {
-          return <UpobrittiFormView form={form} onNavigate={handleNavigate} />;
+        if (form) {
+          if (form.slug === 'hsp-mis-upobritti') {
+            return <UpobrittiFormView form={form} onNavigate={handleNavigate} />;
+          }
+          return <UniversalFormView form={form} onNavigate={handleNavigate} />;
         }
         return <StaticPagesView page="404" onNavigate={handleNavigate} />;
       }
-      const tool = getToolBySlug(segments[0], segments[1]);
-      if (tool) {
-        return <ToolPageView tool={tool} onNavigate={handleNavigate} />;
+      const resolved = resolveToolRouteOrAlias(segments[0], segments[1]);
+      if (resolved) {
+        return <ToolPageView tool={resolved.tool} onNavigate={handleNavigate} />;
       }
       return <StaticPagesView page="404" onNavigate={handleNavigate} />;
     }

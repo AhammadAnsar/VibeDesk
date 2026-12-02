@@ -8,6 +8,7 @@ import {
   ChevronDown,
   RotateCcw,
   FileText,
+  BookOpen,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -17,11 +18,20 @@ import {
   getToolById,
   searchPublishedTools,
 } from '../data/toolRegistry';
-import { getPublishedForms, searchPublishedForms } from '../data/formRegistry';
+import {
+  getPriorityForms,
+  getPublishedForms,
+  searchPublishedForms,
+} from '../data/formRegistry';
+import {
+  UPOBRITTI_SEO_CLUSTERS,
+  applyYearTemplate,
+} from '../data/upobrittiSeoClusters';
 import { getFrequentToolRecords, clearLocalToolHistory } from '../utils/localUsage';
 import { ToolCard } from '../components/ToolCard';
 import { ToolIcon } from '../components/ToolIcon';
 import { AdSlot } from '../components/AdSlot';
+import { VIBEDESK_ICON_PATH } from '../utils/analytics';
 
 interface HomeViewProps {
   onNavigate: (path: string) => void;
@@ -31,27 +41,32 @@ const HOME_FAQS = [
   {
     question: 'Is VibeDesk free to use?',
     answer:
-      'Yes. Every published utility on VibeDesk is completely free to use without accounts, subscriptions, or paywalls.',
+      'Yes. Every published utility and official form filler on VibeDesk is completely free to use without accounts, subscriptions, or paywalls.',
   },
   {
-    question: 'Are my files uploaded to a remote server when I use PDF or Image tools?',
+    question: 'Are my files uploaded to a remote server when I use PDF, Image, or Form tools?',
     answer:
-      'No. VibeDesk is engineered around local browser processing. When you merge a PDF, compress an image, or compute a file checksum, the operation executes directly inside your device memory using WebAssembly, HTML5 Canvas, and Web Crypto APIs.',
+      'No. VibeDesk is built around client-side browser execution. When you merge a PDF, compress a photo, fill an official application form, or verify a SHA-256 checksum, the work runs directly inside your browser tab using WebAssembly, HTML5 Canvas, and Web Crypto APIs.',
+  },
+  {
+    question: 'How does VibeDesk support English and regional languages like Bengali?',
+    answer:
+      'English is the main language across VibeDesk for global utilities (PDF, Image, Calculators, Converters, and Developer tools). For country-specific public documents—such as the 68 official Bangladeshi government, scholarship, NID, and birth registration forms—we provide native bilingual Bengali and English interfaces and print-ready A4 templates.',
   },
   {
     question: 'Which web browsers and devices are supported?',
     answer:
-      'VibeDesk works across modern desktop and mobile browsers including Chrome, Firefox, Safari, and Edge on Windows, macOS, Linux, iOS, and Android.',
+      'VibeDesk runs smoothly on modern desktop and mobile browsers including Chrome, Firefox, Safari, and Edge across Windows, macOS, Linux, Android, and iOS.',
   },
   {
     question: 'Are there file-size limitations?',
     answer:
-      'Because files are processed using your device RAM rather than a cloud server, individual files up to 100 MB (or archives up to 150 MB) run smoothly on standard laptops and smartphones.',
+      'Because files are processed in your device memory rather than uploaded to a remote queue, individual files up to 100 MB (or archives up to 150 MB) process in seconds on standard laptops and smartphones.',
   },
   {
     question: 'How does "Your Frequently Used Tools" work privately?',
     answer:
-      'When enabled in your browser, VibeDesk stores only anonymous tool identifiers and visit counts in your local browser storage (`localStorage`). It never stores filenames or file contents, never transmits usage history, and can be cleared with a single click.',
+      'When enabled in your browser, VibeDesk stores only anonymous tool identifiers and visit counts in your local browser storage (localStorage). It never records filenames or document contents, never transmits your history, and can be cleared with a single click.',
   },
 ];
 
@@ -63,6 +78,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
   const liveToolResults = heroQuery.trim() ? searchPublishedTools(heroQuery).slice(0, 5) : [];
   const liveFormResults = heroQuery.trim() ? searchPublishedForms(heroQuery).slice(0, 3) : [];
   const publishedForms = getPublishedForms();
+  const priorityForms = getPriorityForms();
   const featuredTools = getFeaturedTools(8);
   const recentTools = getRecentlyAddedTools(4);
 
@@ -75,7 +91,6 @@ export function HomeView({ onNavigate }: HomeViewProps) {
       Boolean(item)
     );
 
-  // Quick Picks fallback when visitor has no local history yet (Section 5.3)
   const quickPickIds = [
     'merge-pdf',
     'compress-image',
@@ -87,11 +102,11 @@ export function HomeView({ onNavigate }: HomeViewProps) {
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
   const heroShortcuts = [
-    { label: 'Form Filler', path: '/forms/' },
+    { label: `Form Filler (${publishedForms.length})`, path: '/forms/' },
     { label: 'Upobritti Form', path: '/forms/hsp-mis-upobritti/' },
     { label: 'Merge PDF', path: '/pdf/merge-pdf/' },
     { label: 'Compress Image', path: '/images/compress-image/' },
-    { label: 'Percentage Calculator', path: '/calculators/percentage/' },
+    { label: 'Salary Calculator 2026', path: '/calculators/salary-calculator/' },
   ];
 
   const handleHeroSearchSubmit = (e: React.FormEvent) => {
@@ -106,17 +121,32 @@ export function HomeView({ onNavigate }: HomeViewProps) {
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-8">
-      {/* SECTION 2: HERO */}
-      <section className="bg-white border-b border-[#E2E8F0] py-10 sm:py-14 px-4 sm:px-6">
-        <div className="max-w-3xl mx-auto text-center">
+      {/* SECTION 2: ARCHITECTURAL HERO */}
+      <section className="relative bg-white border-b border-[#E2E8F0] py-10 sm:py-16 px-4 sm:px-6 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.06),_transparent_58%)]"
+        />
+        <div className="relative max-w-3xl mx-auto text-center">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4F46E5] mb-3">
+            <img
+              src={VIBEDESK_ICON_PATH}
+              alt=""
+              width={18}
+              height={18}
+              className="w-4.5 h-4.5 object-contain"
+            />
+            <span>Client-Side Browser Workspace · Zero File Uploads</span>
+          </div>
+
           <h1
             className="font-display text-3xl sm:text-5xl font-bold text-[#0F172A] tracking-tight"
             style={{ textWrap: 'balance' }}
           >
             Everyday tools. Beautifully simple.
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#64748B] max-w-2xl mx-auto leading-relaxed">
-            Edit, convert, calculate and get things done with free tools that work right in your browser.
+          <p className="mt-4 text-base sm:text-lg text-[#475569] max-w-2xl mx-auto leading-relaxed">
+            Edit PDFs, optimize images, run practical calculations, and fill official print-ready forms directly in your browser—fast, free, and private by design.
           </p>
 
           {/* Working Search Field */}
@@ -127,7 +157,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
                 type="search"
                 value={heroQuery}
                 onChange={(e) => setHeroQuery(e.target.value)}
-                placeholder="Search for a tool or task..."
+                placeholder="Search tools or official forms (e.g., merge pdf, compress image, upobritti, family card)..."
                 aria-label="Search for a tool or task"
                 className="w-full pl-12 pr-28 py-4 text-base text-[#0F172A] bg-[#F8FAFC] hover:bg-white focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-2xl transition-colors focus:outline-none shadow-2xs"
               />
@@ -204,7 +234,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
 
           {/* Shortcut Action Buttons below search */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="text-[#64748B] mr-1">Quick access:</span>
+            <span className="text-[#64748B] mr-1">Quick launch:</span>
             {heroShortcuts.map((item) => (
               <button
                 key={item.path}
@@ -230,7 +260,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
               <p className="text-xs text-[#64748B] mt-0.5">
                 {frequentTools.length > 0
                   ? 'Stored privately in your local browser — never transmitted.'
-                  : 'Curated essentials for everyday documents, images, and calculations.'}
+                  : 'Everyday essentials for PDF documents, image compression, and quick calculations.'}
               </p>
             </div>
             {frequentTools.length > 0 && (
@@ -265,36 +295,71 @@ export function HomeView({ onNavigate }: HomeViewProps) {
           </div>
         </section>
 
-        {/* SECTION 3.5: FORM FILLER SPOTLIGHT */}
+        {/* SECTION 3.5: COUNTRY-AWARE FORM FILLER HUB SPOTLIGHT (EN + BN) */}
         {publishedForms.length > 0 && (
-          <section aria-labelledby="form-filler-heading" className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="text-xs font-medium text-[#4F46E5]">
-                Form Filler · {publishedForms.length} Official Form Available
+          <section
+            aria-labelledby="form-filler-heading"
+            className="bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-[#E2E8F0]">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="text-xs font-semibold text-[#4F46E5]">
+                  Official Document Workspace · 10 Categories · {publishedForms.length} Bangladeshi Forms (বাংলা ও English)
+                </div>
+                <h2 id="form-filler-heading" className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
+                  Fill &amp; Download Official Government Forms in Your Browser
+                </h2>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  Skip the computer shop queue. Type directly in Bengali or English with live A4 print preview, attach passport photos or signatures locally, and download print-ready PDFs or editable Word (.docx) files.
+                </p>
               </div>
-              <h2 id="form-filler-heading" className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
-                Fill Official PDF Forms Directly in Your Browser
-              </h2>
-              <p className="text-sm text-[#64748B] leading-relaxed">
-                Complete multi-page government & scholarship forms like the <span className="font-medium text-[#0F172A]">HSP-MIS Upobritti Application Form</span> with Bengali fields, student photo, digital signatures, and live PDF preview.
-              </p>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/forms/hsp-mis-upobritti/')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
+                >
+                  <span>Open Upobritti Form</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/forms/')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
+                >
+                  <span>Explore All {publishedForms.length} Forms</span>
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('/forms/hsp-mis-upobritti/')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
-              >
-                <span>Open Upobritti Form</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/forms/')}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
-              >
-                <span>Browse All Forms</span>
-              </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {priorityForms.map((form) => (
+                <a
+                  key={form.id}
+                  href={`/forms/${form.slug}/`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/forms/${form.slug}/`);
+                  }}
+                  className="group p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 transition-colors flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1">
+                    <div className="text-[11px] text-[#64748B] font-bengali truncate">
+                      {form.categoryBn}
+                    </div>
+                    <div className="font-bengali text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
+                      {form.bengaliTitle}
+                    </div>
+                    <div className="text-xs text-[#64748B] line-clamp-1">
+                      {form.title}
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] font-bengali">
+                    <span>অনলাইনে পূরণ</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              ))}
             </div>
           </section>
         )}
@@ -307,7 +372,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
                 Popular Picks
               </h2>
               <p className="text-sm text-[#64748B] mt-1">
-                High-priority browser utilities for documents, images, and quick math.
+                High-reliability browser utilities for documents, images, and everyday math.
               </p>
             </div>
             <button
@@ -327,7 +392,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
           </div>
         </section>
 
-        {/* Controlled AdSlot (disabled until approved) */}
+        {/* Auto Ads managed via site-wide script in <head> */}
         <AdSlot slotId="home-mid-leaderboard" format="horizontal" enabled={false} />
 
         {/* SECTION 5: EXPLORE CATEGORIES */}
@@ -337,7 +402,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
               Explore Tools by Category
             </h2>
             <p className="text-sm text-[#64748B] mt-1">
-              Six focused workspaces with a unified, distraction-free interface.
+              Six focused utility suites engineered for zero-upload local performance.
             </p>
           </div>
 
@@ -466,44 +531,95 @@ export function HomeView({ onNavigate }: HomeViewProps) {
           </section>
         )}
 
-        {/* SECTION 8: SHORT TRUST STATEMENT */}
+        {/* SECTION 8: EDITORIAL OVERVIEW */}
         <section
-          aria-label="Core product guarantees"
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6"
+          aria-label="Why local browser processing matters"
+          className="bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 space-y-6"
         >
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+          <div className="max-w-3xl space-y-2">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
+              Why Local Browser Utilities Are Faster and Safer Than Cloud Upload Sites
+            </h2>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Most online PDF editors, image compressors, and form generators upload your private documents to a remote server, make you wait in a queue, and then download the output. VibeDesk takes a cleaner, browser-native approach.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">Private by Design</h3>
+                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                  Your contracts, ID cards, tax forms, and personal photos stay inside your device RAM. Nothing is uploaded to external cloud buckets.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#0F172A]">Private by Design</h3>
-              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                Your files stay on your device when using local processing tools.
-              </p>
+
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#14B8A6]/10 text-[#0D9488] flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">Fast &amp; Convenient</h3>
+                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                  Because files never travel over your internet connection to a remote server, merging PDFs or exporting 300-DPI forms finishes in seconds—even on slow mobile networks.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">Free to Use</h3>
+                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                  No daily task limits, no watermarks on your exported PDFs or images, and no forced account sign-ups.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#14B8A6]/10 text-[#0D9488] flex items-center justify-center shrink-0">
-              <Zap className="w-5 h-5" />
+          {/* Regional Editorial Guides Highlight */}
+          <div className="pt-5 border-t border-[#E2E8F0] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+                <BookOpen className="w-4 h-4 text-[#4F46E5]" />
+                <span>Featured Public Guides · Bangladesh Scholarship &amp; Application Handbooks (বাংলা)</span>
+              </div>
+              <a
+                href="/forms/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/forms/');
+                }}
+                className="text-xs font-semibold text-[#4F46E5] hover:underline"
+              >
+                All Forms &amp; Guides →
+              </a>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#0F172A]">Fast & Convenient</h3>
-              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                Get results without unnecessary steps.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#0F172A]">Free to Use</h3>
-              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                Useful everyday tools, accessible without subscriptions.
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-bengali">
+              {UPOBRITTI_SEO_CLUSTERS.map((cluster) => (
+                <a
+                  key={cluster.id}
+                  href={cluster.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(cluster.path);
+                  }}
+                  className="p-3.5 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 transition-colors flex flex-col justify-between gap-1.5"
+                >
+                  <div className="text-xs font-bold text-[#0F172A] leading-snug">
+                    {applyYearTemplate(cluster.h1Template)}
+                  </div>
+                  <span className="text-[11px] font-medium text-[#4F46E5]">
+                    বিস্তারিত গাইড →
+                  </span>
+                </a>
+              ))}
             </div>
           </div>
         </section>
@@ -515,7 +631,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
               Frequently Asked Questions
             </h2>
             <p className="text-sm text-[#64748B] mt-1">
-              Clear answers about local processing, browser support, and privacy.
+              Clear answers about local processing, browser support, regional forms, and privacy.
             </p>
           </div>
 

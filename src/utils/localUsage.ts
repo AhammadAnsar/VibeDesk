@@ -51,6 +51,14 @@ export function savePrivacyPreferences(prefs: Partial<PrivacyPreferences>): Priv
     if (!next.localHistoryEnabled) {
       localStorage.removeItem(USAGE_STORAGE_KEY);
     }
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      const adState = next.advertisingConsent ? 'granted' : 'denied';
+      window.gtag('consent', 'update', {
+        ad_storage: adState,
+        ad_user_data: adState,
+        ad_personalization: adState,
+      });
+    }
   } catch {
     // Ignore storage errors in restricted environments
   }

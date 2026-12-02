@@ -1,0 +1,22 @@
+# VibeDesk — Bangladesh Government Service SEO & Intent Map
+
+**Generated:** 2026-12-01  
+**Domain:** `https://vibedesk.si/`
+
+Every Bangladesh Government Service utility is mapped to a single canonical URL with strict deduplication, route aliases for secondary search intents, bilingual Bangla/English/Banglish search keywords, and JSON-LD structured data (`SoftwareApplication`, `BreadcrumbList`, and `FAQPage`).
+
+---
+
+## Canonical Route & Search Intent Matrix
+
+| Tool ID | Canonical URL | Alias Routes (`resolveToolRouteOrAlias`) | Primary English / Banglish Intent | Primary Bangla (বাংলা) Intent | Official Portal Handoff |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `epassport-fee-calculator` | `/calculators/epassport-fee-calculator/` | `/calculators/passport-fee-calculator-bd/`, `/calculators/passport-document-planner/`, `/calculators/epassport-fee-bd/` | epassport fee calculator bd, 48 pages 10 years passport fee, passport required documents bd | ই-পাসপোর্ট ফি ক্যালকুলেটর, পাসপোর্ট করতে কি কি লাগে | `https://www.epassport.gov.bd/instructions/passport-fees` |
+| `mutation-khatian-fee-calculator` | `/calculators/mutation-fee-calculator/` | `/calculators/namjari-fee-calculator/`, `/calculators/khatian-fee-calculator/`, `/calculators/mouza-map-fee-calculator/`, `/calculators/emutation-fee-bd/` | mutation fee calculator bd, namjari khoroch koto, e-mutation fee 1170, khatian & mouza map fee | ই-নামজারি ফি কত, খতিয়ান ও মৌজা ম্যাপ ফি | `https://mutation.land.gov.bd/` & `https://eporcha.gov.bd/` |
+| `electricity-bill-calculator` | `/calculators/electricity-bill-calculator/` | `/calculators/bidyut-bill-calculator/`, `/calculators/desco-dpdc-bill-calculator/`, `/calculators/palli-bidyut-bill-calculator/`, `/calculators/electricity-connection-cost-bd/` | electricity bill calculator bangladesh, bidyut bill calculator bd, desco dpdc palli bidyut bill | বিদ্যুৎ বিল ক্যালকুলেটর, পল্লী বিদ্যুৎ বিল হিসাব | `https://berc.org.bd/` & `https://www.desco.org.bd/` |
+| `brta-rjsc-fee-calculator` | `/calculators/brta-driving-licence-fee/` | `/calculators/driving-licence-fee-bd/`, `/calculators/brta-fee-calculator/`, `/calculators/rjsc-registration-fee-calculator/`, `/calculators/company-registration-cost-bd/` | brta driving licence fee calculator, smart card driving licence fee 4542, rjsc registration fee calculator | বিআরটিএ ড্রাইভিং লাইসেন্স ফি, কোম্পানি রেজিস্ট্রেশন খরচ | `https://bsp.brta.gov.bd/` & `https://roc.gov.bd/` |
+| `govt-service-readiness-checker` | `/calculators/government-service-readiness/` | `/calculators/police-clearance-checklist-bd/`, `/calculators/birth-certificate-correction-guide/`, `/calculators/old-age-allowance-eligibility/`, `/calculators/document-attestation-guide-bd/`, `/calculators/fire-licence-checklist-bd/`, `/calculators/govt-service-deadline-calculator/` | police clearance fee 500 challan code, bdris correction fee, old age allowance eligibility bd, bangladesh working days calculator | পুলিশ ক্লিয়ারেন্স করার নিয়ম ও চালান কোড, জন্ম নিবন্ধন সংশোধন ফি, বয়স্ক ভাতার যোগ্যতা | `https://pcc.police.gov.bd/`, `https://bdris.gov.bd/`, `https://dss.gov.bd/`, `https://mofa.gov.bd/` |
+| `resize-image` | `/images/resize-image/` | `/images/teletalk-photo-resizer/`, `/images/bd-job-photo-resizer/`, `/images/signature-resizer/`, `/images/passport-photo-resizer/`, `/images/government-file-optimizer/`, `/images/mygov-attachment-validator/` | teletalk photo resizer 300x300, signature resizer 300x80, mygov attachment validator 200kb | টেলিটক ছবি রিসাইজার ৩০০x৩০০, স্বাক্ষর রিসাইজার | `https://alljobs.teletalk.com.bd/` & `https://www.mygov.bd/` |
+| `age-calculator` | `/calculators/age-calculator/` | `/calculators/govt-job-age-calculator/`, `/calculators/bd-job-age-calculator/` | govt job age calculator bd 32 years, job circular age calculator | সরকারি চাকরির বয়স ক্যালকুলেটর ৩২ বছর | Ministry of Public Administration (`mopa.gov.bd`) |
+| `bd-land-calculator` | `/calculators/land-calculator/` | `/calculators/land-area-calculator/`, `/calculators/katha-to-decimal/`, `/calculators/shotok-to-katha/` | land calculator bd, shotok to katha, 720 sq ft katha | জমি মাপার ক্যালকুলেটর, শতাংশ ও কাঠার হিসাব | `https://dlrs.gov.bd/` |
+| `bd-salary-calculator` | `/calculators/salary-calculator/` | `/calculators/pay-scale-calculator/`, `/calculators/govt-salary-calculator/`, `/calculators/bd-pay-scale-2015/` | national pay scale 2015 calculator, bd govt salary calculator | সরকারি বেতন ও পে স্কেল ক্যালকুলেটর | Finance Division (`mof.gov.bd`) |

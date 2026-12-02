@@ -25,6 +25,7 @@ export interface ToolDefinition {
   id: string;
   name: string;
   slug: string;
+  aliases?: string[]; // Additional slugs or 'category/slug' aliases that resolve to this canonical tool
   category: ToolCategorySlug;
   subcategory: string;
   icon: string;
@@ -35,6 +36,9 @@ export interface ToolDefinition {
   supportedOutputs: string[];
   workspaceType: WorkspaceType;
   processingEngine: string;
+  engineId?: string;
+  policyVersion?: string;
+  localeSupport?: Array<'en' | 'bn'>;
   status: ToolStatus;
   publishedAt: string; // YYYY-MM-DD
   featuredPriority?: number; // Lower number = higher priority in Featured/Popular Picks
@@ -117,7 +121,7 @@ export const CATEGORIES: CategoryDefinition[] = [
       'Practical, high-precision calculators for everyday arithmetic, percentages, financial loans, tax rates, and calendar date durations.',
     icon: 'Calculator',
     accentColor: '#4F46E5',
-    subcategories: ['Everyday', 'Financial', 'Date & Time'],
+    subcategories: ['Everyday', 'Financial', 'Date & Time', 'Government Services & Fees'],
     faqs: [
       {
         question: 'Do VibeDesk calculators store my financial inputs?',
@@ -464,6 +468,58 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
       description: 'View, edit, or completely strip hidden author, creator, and title metadata from PDF files locally.',
     },
   },
+  {
+    id: 'compress-pdf',
+    name: 'Compress & Optimize PDF',
+    slug: 'compress-pdf',
+    aliases: ['reduce-pdf-size', 'shrink-pdf'],
+    category: 'pdf',
+    subcategory: 'Organize PDF',
+    icon: 'Minimize2',
+    shortDescription: 'Reduce PDF file size locally by stripping metadata bloat or re-encoding scanned pages.',
+    introduction:
+      'Shrink oversized PDF documents for email attachments, government e-filing portals, or job applications with honest before-and-after byte comparison.',
+    searchKeywords: [
+      'compress pdf',
+      'reduce pdf size',
+      'shrink pdf below 500kb',
+      'optimize pdf online',
+      'pdf size reducer',
+    ],
+    supportedInputs: ['application/pdf (.pdf)'],
+    supportedOutputs: ['Optimized PDF Document (.pdf) with exact byte comparison'],
+    workspaceType: 'file',
+    processingEngine: 'pdf-lib object stream compactor & PDF.js canvas re-encoder',
+    engineId: 'pdf-compressor-v1',
+    status: 'published',
+    publishedAt: '2026-11-10',
+    featuredPriority: 4,
+    verifiedCapabilities: [
+      'Lossless Structure Mode: Strips redundant metadata catalogs and compacts PDF object streams while keeping selectable vector text',
+      'Scanned Page Compression Mode: Re-encodes heavy scanned PDF pages at Balanced (150 DPI) or Compact (110 DPI) JPEG quality',
+      'Honest byte comparison: Never replaces a file if the re-encoded size would exceed the original input size',
+    ],
+    limitations: [
+      'Scanned Page Compression Mode rasterizes pages to compressed images (best for image-heavy scans; use Structure Mode to preserve selectable text)',
+    ],
+    instructions: [
+      'Select your PDF document (or load the built-in sample PDF).',
+      'Choose Lossless Structure Optimization (keeps selectable text) or Scanned Page Re-encoding (maximum size reduction for scanned PDFs).',
+      'Click "Compress PDF" to inspect the exact before/after KB size and download the smaller file.',
+    ],
+    faqs: [
+      {
+        question: 'Why do some text-only PDFs shrink by only a few kilobytes?',
+        answer:
+          'Pure vector text PDFs are already tightly Flate-compressed. The largest reductions (40–80%) occur on scanned documents or PDFs containing uncompressed camera photos.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Compress PDF Online – Local PDF Size Reducer | VibeDesk',
+      description:
+        'Reduce PDF file size locally in your browser with structure optimization and scanned-page JPEG compression. Zero server uploads.',
+    },
+  },
 
   // ==========================================
   // 2. IMAGE TOOLS
@@ -510,41 +566,69 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   },
   {
     id: 'resize-image',
-    name: 'Resize Image',
+    name: 'Resize Image & Govt Job Photo / Attachment Optimizer',
     slug: 'resize-image',
+    aliases: [
+      'teletalk-photo-resizer',
+      'bd-job-photo-resizer',
+      'signature-resizer',
+      'passport-photo-resizer',
+      'government-file-optimizer',
+      'mygov-attachment-validator',
+    ],
     category: 'images',
     subcategory: 'Optimize',
     icon: 'Scaling',
-    shortDescription: 'Change image pixel dimensions by exact width, height, or percentage scale.',
+    shortDescription: 'Resize images by pixels, percentage, target KB size (50KB/100KB), or Teletalk BD Job Photo & Signature presets.',
     introduction:
-      'Resize images to exact pixel dimensions or percentage presets while locking aspect ratio to prevent distortion.',
-    searchKeywords: ['change image resolution', 'scale image', 'image dimensions', 'shrink resolution'],
+      'Resize images to exact pixel dimensions, compress to a strict maximum KB target (such as ≤100 KB or ≤50 KB), or apply verified Bangladesh Teletalk Government Job Photo (300×300 px) and Signature (300×80 px) presets with Fit, Center-Crop, or White-Pad modes.',
+    searchKeywords: [
+      'resize image',
+      'teletalk photo resizer',
+      '300x300 photo converter',
+      '300x80 signature resizer',
+      'reduce image to 100kb',
+      'reduce image to 50kb',
+      'bcs photo resizer',
+      'passport photo size bd',
+    ],
     supportedInputs: ['image/jpeg', 'image/png', 'image/webp'],
-    supportedOutputs: ['Resized JPG, PNG, or WebP'],
+    supportedOutputs: ['Resized JPG, PNG, or WebP validated against pixel & KB limits'],
     workspaceType: 'file',
-    processingEngine: 'High-quality HTML5 Canvas interpolation',
+    processingEngine: 'HTML5 Canvas interpolation + Binary-Search Target-KB Encoder',
+    engineId: 'image-resize-kb-v2',
+    policyVersion: 'Teletalk BD Standard Circular Spec (300x300 ≤100KB Photo, 300x80 ≤60KB Signature)',
+    localeSupport: ['en', 'bn'],
     status: 'published',
     publishedAt: '2026-09-19',
-    featuredPriority: 7,
+    featuredPriority: 5,
     verifiedCapabilities: [
-      'Aspect-ratio lock toggle for proportional scaling',
-      'Quick percentage presets (25%, 50%, 75%) and social/web resolution presets',
+      'Verified Bangladesh Job Presets: Teletalk Photo (300×300 px, JPG, ≤100 KB), Teletalk Signature (300×80 px, JPG, ≤60 KB), and Passport / BDRIS (450×570 px)',
+      'Target Max File Size (KB) binary-search encoder (30 KB, 50 KB, 60 KB, 100 KB, 200 KB) reporting exact decimal KB & binary KiB',
+      'Explicit Fit Mode selector: Center-Crop (no stretching), Pad with White Background, or Exact Stretch',
     ],
-    limitations: ['Upscaling images beyond original dimensions cannot invent new optical detail'],
+    limitations: ['Upscaling low-resolution images beyond original dimensions cannot invent new optical detail'],
     instructions: [
-      'Select an image from your device.',
-      'Enter target width or height in pixels, or pick a percentage scale.',
-      'Preview the output dimensions and file size, then download.',
+      'Select a photo or signature image from your device (or click a Teletalk / Target-KB preset).',
+      'Choose your dimension mode (Teletalk Photo 300×300, Signature 300×80, Custom Pixels, or Percentage) and Fit/Crop mode.',
+      'Optionally enable a strict Target Max KB limit (e.g., 100 KB or 60 KB), verify the green compliance badge, and download.',
     ],
     faqs: [
       {
-        question: 'Does resizing preserve the original aspect ratio?',
-        answer: 'Yes, by default the aspect ratio lock is active so changing width automatically updates height proportionally.',
+        question: 'What are the official Teletalk job application photo and signature specifications in Bangladesh?',
+        answer:
+          'Standard Teletalk Bangladesh government job circulars require a color photo of exactly 300 × 300 pixels (JPG, maximum 100 KB) and a signature of 300 × 80 pixels (JPG, maximum 60 KB).',
+      },
+      {
+        question: 'How does Target KB mode prevent my photo from exceeding 100 KB or 50 KB?',
+        answer:
+          'VibeDesk runs an in-browser binary search across JPEG/WebP quantization levels (and optional gentle downscaling if needed) until the actual encoded Blob byte size is strictly below your target KB ceiling.',
       },
     ],
     seoMetadata: {
-      title: 'Resize Images by Pixels or Percentage Online | VibeDesk',
-      description: 'Resize JPG, PNG, and WebP images to exact pixel dimensions locally in your browser.',
+      title: 'Resize Image to 300x300, 300x80 & Target KB (Teletalk Photo Resizer) | VibeDesk',
+      description:
+        'Resize images by pixels, percentage, or target KB (50KB, 100KB). Includes one-click Bangladesh Teletalk Job Photo (300x300) and Signature (300x80) presets.',
     },
   },
   {
@@ -1194,6 +1278,697 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
       description: 'Convert text between UPPERCASE, Title Case, camelCase, snake_case, and remove duplicate lines online.',
     },
   },
+  {
+    id: 'bijoy-unicode-converter',
+    name: 'Bijoy ⇄ Unicode & Bangla Taka Words Converter',
+    slug: 'bijoy-to-unicode',
+    aliases: [
+      'unicode-to-bijoy',
+      'converters/bijoy-to-unicode',
+      'converters/unicode-to-bijoy',
+      'number-to-words-bangla',
+    ],
+    category: 'text-tools',
+    subcategory: 'Text Manipulation',
+    icon: 'ArrowLeftRight',
+    shortDescription: 'Convert Bengali text bidirectionally between Bijoy (ANSI) and Unicode, plus convert numbers to Bangla/English Taka words.',
+    introduction:
+      'Convert legacy Bijoy ANSI Bengali text (SutonnyMJ) to universal Unicode for web and official forms, convert Unicode back to Bijoy for DTP printing, or spell out BDT currency amounts in Bangla (কোটি, লক্ষ, হাজার টাকা) and English words.',
+    searchKeywords: [
+      'bijoy to unicode',
+      'unicode to bijoy',
+      'sutonnymj to unicode',
+      'bangla font converter',
+      'number to words bangla',
+      'taka in words',
+      'বিজয় টু ইউনিকোড',
+    ],
+    supportedInputs: ['Bijoy ANSI Bengali text, Unicode Bengali text, or numeric BDT amount'],
+    supportedOutputs: ['Converted Unicode / Bijoy text + Bangla & English currency words'],
+    workspaceType: 'text',
+    processingEngine: 'Deterministic Bengali grapheme cluster & pre-base vowel reordering engine',
+    engineId: 'bangla-bijoy-unicode-v1',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-12',
+    featuredPriority: 7,
+    verifiedCapabilities: [
+      'Bidirectional conversion: Unicode → Bijoy (ANSI) and Bijoy (ANSI) → Unicode',
+      'Accurate pre-base vowel sign (ি, ে, ৈ), medial ো/ৌ, রেফ (র্), ফলা (্য, ্র), and যুক্তবর্ণ (conjunct) reordering',
+      'Integrated Bangla & English Number-to-Words converter formatted in Bangladeshi Lakh/Crore Taka (কথায় টাকা)',
+    ],
+    limitations: ['Bijoy ANSI output requires a legacy ANSI font (such as SutonnyMJ) when pasted into desktop print layout apps'],
+    instructions: [
+      'Select Unicode → Bijoy, Bijoy → Unicode, or Number to Taka Words mode.',
+      'Paste or type your Bengali text or numeric amount into the input box.',
+      'Copy the converted output with one click.',
+    ],
+    faqs: [
+      {
+        question: 'Why do government portals require Unicode while printing presses ask for Bijoy?',
+        answer:
+          'Modern web portals (such as HSP-MIS, BDRIS, and Teletalk) store standard UTF-8 Unicode Bengali, whereas older desktop publishing templates still use ANSI-encoded SutonnyMJ (Bijoy) fonts.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bijoy to Unicode & Unicode to Bijoy Converter + Taka in Words | VibeDesk',
+      description:
+        'Convert Bengali text between Bijoy (SutonnyMJ ANSI) and Unicode instantly, or convert numbers into Bangla and English Taka words locally.',
+    },
+  },
+
+  // ==========================================
+  // 3B. BANGLADESH & EVERYDAY HIGH-DEMAND CALCULATORS
+  // ==========================================
+  {
+    id: 'age-calculator',
+    name: 'Age & BD Govt Job Age Eligibility Calculator',
+    slug: 'age-calculator',
+    aliases: ['govt-job-age-calculator', 'bcs-age-calculator', 'job-age-calculator'],
+    category: 'calculators',
+    subcategory: 'Date & Time',
+    icon: 'CalendarDays',
+    shortDescription: 'Calculate exact calendar age in years, months, and days, and verify Bangladesh Govt Job 32-year age eligibility.',
+    introduction:
+      'Compute your exact completed age in calendar years, months, and days as of today or any job circular cutoff date, with instant verification against the official 32-year Bangladesh Government Job entry age limit.',
+    searchKeywords: [
+      'age calculator',
+      'govt job age calculator bd',
+      'bcs age calculator',
+      '32 years age limit calculator',
+      'exact age in years months days',
+      'বয়স ক্যালকুলেটর',
+    ],
+    supportedInputs: ['Date of Birth, Reference / Circular Cutoff Date, Max Age Limit (32 / 30 / 35 years)'],
+    supportedOutputs: ['Completed Years, Months, Days + Total Days + Next Birthday + Job Eligibility Status'],
+    workspaceType: 'calculator',
+    processingEngine: 'True calendar month-boundary & leap-year date engine',
+    engineId: 'calendar-age-bd-v1',
+    policyVersion: 'BD Govt Public Service Entry Age Ordinance (18 Nov 2024 – Max 32 Years)',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-14',
+    featuredPriority: 5,
+    verifiedCapabilities: [
+      'True calendar-month arithmetic across 28/29/30/31-day months (never approximates with days ÷ 365)',
+      'Instant Bangladesh Government Job eligibility check against the official 32-year threshold (or custom 30/35-year circular rule)',
+      'Displays remaining eligible years, months, and days before reaching the maximum age cutoff',
+    ],
+    limitations: ['Always verify the exact "Age as of" cutoff date printed on the specific job circular'],
+    instructions: [
+      'Enter your Date of Birth from your SSC certificate or National ID.',
+      'Set the "Age As Of / Circular Cutoff Date" (defaults to today).',
+      'Select the applicable Maximum Age Limit (32 Years standard BD Govt, 30 Years legacy, or 35 Years special quota) to view your exact age and eligibility.',
+    ],
+    faqs: [
+      {
+        question: 'What is the current maximum age limit for government jobs in Bangladesh?',
+        answer:
+          'Under the government ordinance issued in November 2024, the maximum entry age for Bangladesh Civil Service (BCS) and all public-sector government jobs is 32 years.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Age Calculator & BD Govt Job Age Eligibility (32 Years Limit) | VibeDesk',
+      description:
+        'Calculate exact age in years, months, and days for BCS, Teletalk, and bank job circulars. Verify eligibility against the 32-year Bangladesh government job limit.',
+    },
+  },
+  {
+    id: 'gpa-cgpa-calculator',
+    name: 'SSC, HSC & University GPA / CGPA Calculator (BD)',
+    slug: 'gpa-calculator',
+    aliases: ['ssc-gpa-calculator', 'hsc-gpa-calculator', 'cgpa-calculator', 'nu-cgpa-calculator'],
+    category: 'calculators',
+    subcategory: 'Academic & Everyday',
+    icon: 'Calculator',
+    shortDescription: 'Calculate Bangladesh Education Board SSC/HSC GPA (5.00 scale with 4th-subject bonus) and University CGPA (4.00 scale).',
+    introduction:
+      'Compute official Bangladesh Education Board SSC, HSC, Dakhil, and Alim GPA on the 5.00 scale—including the official 4th/optional subject bonus rule—or switch to the 4.00 credit-weighted scale for National University (NU), public, and private universities.',
+    searchKeywords: [
+      'ssc gpa calculator',
+      'hsc gpa calculator',
+      'cgpa calculator bd',
+      'national university cgpa calculator',
+      '4th subject gpa rule',
+      'জিপিএ ক্যালকুলেটর',
+    ],
+    supportedInputs: ['Subject letter grades (A+ to F) or course credits & grade points'],
+    supportedOutputs: ['GPA With 4th Subject, GPA Without 4th Subject, Overall Letter Grade, or Cumulative CGPA'],
+    workspaceType: 'calculator',
+    processingEngine: 'BD Education Board 5.00 & UGC 4.00 grading engine',
+    engineId: 'bd-academic-gpa-v1',
+    policyVersion: 'Bangladesh Inter-Education Board 5.00 Grading Policy & UGC 4.00 Scale',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-15',
+    featuredPriority: 6,
+    verifiedCapabilities: [
+      'Official Bangladesh Board 5.00 scale (A+ = 5.00, A = 4.00, A- = 3.50, B = 3.00, C = 2.00, D = 1.00, F = 0.00)',
+      'Exact 4th/Optional Subject bonus calculation: adds grade points above 2.00 to total compulsory points (capped at 5.00)',
+      'Enforces compulsory fail rule: if any compulsory subject is F, overall GPA is 0.00 (failing optional 4th subject does not fail the student)',
+      'University 4.00 credit-weighted Semester GPA and Cumulative CGPA mode',
+    ],
+    limitations: ['Private universities with custom grade tables can enter exact numeric grade points per course in 4.00 mode'],
+    instructions: [
+      'Choose "SSC / HSC Board GPA (5.00 Scale)" or "University CGPA (4.00 Scale)".',
+      'Select the grade for each compulsory subject and your optional 4th subject (or enter course credits and grade points).',
+      'Review your GPA with and without the 4th subject bonus immediately.',
+    ],
+    faqs: [
+      {
+        question: 'How is the 4th (optional) subject calculated in SSC and HSC?',
+        answer:
+          'In Bangladesh Education Boards, 2.00 points are subtracted from the 4th subject grade point. Any remaining points (up to +3.00 for an A+) are added as bonus points before dividing by the number of compulsory subjects, capped at GPA 5.00.',
+      },
+    ],
+    seoMetadata: {
+      title: 'SSC, HSC GPA & University CGPA Calculator Bangladesh (5.00 & 4.00 Scale) | VibeDesk',
+      description:
+        'Calculate Bangladesh SSC, HSC, Dakhil, and Alim GPA with official 4th-subject bonus rules, plus 4.00 scale University & NU CGPA.',
+    },
+  },
+  {
+    id: 'bd-land-calculator',
+    name: 'Bangladesh Land Area Calculator (শতক, কাঠা, বিঘা, একর)',
+    slug: 'land-calculator',
+    aliases: ['land-area-calculator', 'katha-to-decimal', 'shotok-to-katha'],
+    category: 'calculators',
+    subcategory: 'Academic & Everyday',
+    icon: 'Ruler',
+    shortDescription: 'Convert Bangladeshi land units (Shotok/Decimal, Katha, Bigha, Acre, Kani, Sq Ft) and calculate 4-sided plot area.',
+    introduction:
+      'Convert land measurements between Shotok/Decimal (শতক/শতাংশ = 435.6 sq ft), Katha (কাঠা = 720 sq ft), Bigha (বিঘা), Acre (একর), Kani (কানি), Chotak (ছটাক), Square Feet, and Square Meters, or enter four-sided plot dimensions in feet.',
+    searchKeywords: [
+      'land calculator bd',
+      'shotok to katha',
+      'decimal to katha',
+      'katha to square feet',
+      'bigha to decimal',
+      'জমি মাপার ক্যালকুলেটর',
+      'শতাংশ ও কাঠার হিসাব',
+    ],
+    supportedInputs: ['Any land unit value OR North/South/East/West plot lengths in feet'],
+    supportedOutputs: ['Simultaneous breakdown in Shotok (Decimal), Katha, Bigha, Acre, Kani, Chotak, Sq Ft, and Sq Meter'],
+    workspaceType: 'calculator',
+    processingEngine: 'Official BD Land Survey Equivalence Engine (1 Decimal = 435.6 sq ft, 1 Standard Katha = 720 sq ft)',
+    engineId: 'bd-land-survey-v1',
+    policyVersion: 'DLRS Standard Land Survey Units (1 Shotok = 435.6 sq ft, 1 Katha = 720 sq ft)',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-16',
+     verifiedCapabilities: [
+      'Instant conversion across Shotok/Decimal (435.6 sq ft), Standard Katha (720 sq ft), Bigha (20 Katha), Acre (100 Decimal), Kani, Chotak, Sq Ft, and Sq Meter',
+      '4-Sided Plot Area Calculator using average opposite sides: ((North + South) ÷ 2) × ((East + West) ÷ 2)',
+      'Explicitly displays the active Katha standard (720 sq ft official standard) so deed calculations stay transparent',
+    ],
+    limitations: ['Extremely irregular multi-angle polygons should be divided into triangles for formal survey deeds'],
+    instructions: [
+      'Switch between "Unit Converter (শতক ⇄ কাঠা ⇄ বিঘা)" and "4-Sided Plot Measurement (ফুট দিয়ে জমি মাপ)".',
+      'Enter your land value or plot side lengths in feet.',
+      'View the complete conversion table across all Bangladeshi and metric land units.',
+    ],
+    faqs: [
+      {
+        question: 'How many square feet are in 1 Shotok (Decimal) and 1 Katha in Bangladesh?',
+        answer:
+          'Throughout Bangladesh, 1 Shotok (শতক / শতাংশ / Decimal) is universally 435.6 square feet (1/100th of an Acre). Under official RAJUK and government registration standards, 1 Katha (কাঠা) is 720 square feet (approx. 1.6529 Shotok).',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bangladesh Land Area Calculator – Shotok, Katha, Bigha, Acre & Plot Sq Ft | VibeDesk',
+      description:
+        'Convert Shotok (Decimal), Katha (720 sq ft), Bigha, Acre, Kani, and Square Feet or calculate 4-sided land plot area instantly.',
+    },
+  },
+  {
+    id: 'bd-salary-calculator',
+    name: 'জাতীয় বেতনস্কেল ২০২৬ ও সরকারি বেতন ক্যালকুলেটর (National Pay Scale 2026)',
+    slug: 'salary-calculator',
+    aliases: [
+      'pay-scale-calculator',
+      'govt-salary-calculator',
+      'bd-pay-scale-2015',
+      'national-pay-scale-2026',
+      'national-pay-scale-2026-calculator',
+      'pay-fixation-2026',
+    ],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'Landmark',
+    shortDescription:
+      'জাতীয় বেতনস্কেল ২০১৫ হতে ২০২৬ নতুন বেতন নির্ধারণ (পে-ফিক্সেশন), ৩ ধাপে কার্যকর মূল বেতন, বাড়ি ভাড়া ও অবসর পর্যন্ত ইনক্রিমেন্ট ক্যালকুলেটর।',
+    introduction:
+      'বাংলাদেশ গেজেট চাকরি (বেতন ও ভাতাদি) আদেশ, ২০২৬ (এস. আর. ও. নং ৩৪৭-আইন/২০২৬, কার্যকর ১ জুলাই ২০২৬) অনুযায়ী ২০১৫ স্কেলের ১ম–২০তম গ্রেডের বর্তমান ধাপ হতে নতুন বেতন স্কেল ২০২৬-এ মূল বেতন নির্ধারণ, ৪০%/৫০% ও ৭০%/৭৫% ধাপভিত্তিক প্রাপ্য, নতুন বাড়ি ভাড়া (২৫%–৬০%), চিকিৎসা (৳৩,০০০/৪,০০০), মোবাইল ভাতা ও অবসর (PRL) পর্যন্ত বার্ষিক ইনক্রিমেন্ট টাইমলাইন হিসাব করুন।',
+    searchKeywords: [
+      'national pay scale 2026 calculator',
+      'bd govt salary calculator 2026',
+      'pay fixation 2015 to 2026 bd',
+      'ibas++ pay fixation calculator 2026',
+      'grade 9 salary bd 2026',
+      'house rent allowance calculator bd 2026',
+      'জাতীয় বেতন স্কেল ২০২৬ ক্যালকুলেটর',
+      'সরকারি বেতন ক্যালকুলেটর ২০২৬',
+      'পে ফিক্সেশন ২০২৬',
+      'নতুন পে স্কেল ২০২৬ বেতন নির্ধারণ',
+      'চাকরি বেতন ও ভাতাদি আদেশ ২০২৬ গেজেট',
+    ],
+    supportedInputs: [
+      '২০১৫ বেতন স্কেলের গ্রেড (১ম–২০তম ও বিশেষ ধাপ), বর্তমান ধাপ, কর্মস্থলের এলাকা, বর্তমান ও অবসর বয়স, সন্তান সংখ্যা এবং ঐচ্ছিক নাম/পদবি/কর্মস্থল',
+    ],
+    supportedOutputs: [
+      '২০২৬ স্কেলে নির্ধারিত মূল বেতন (অনুচ্ছেদ ৫ ও ৯), ৩ পর্যায়ের মূল বেতন, নতুন ভাতাদি, স্যালারি কার্ড পপআপ, পিডিএফ বিবরণী এবং অবসর পর্যন্ত ইনক্রিমেন্ট টাইমলাইন',
+    ],
+    workspaceType: 'calculator',
+    processingEngine:
+      'Finance Division National Pay Scale 2026 Gazette Engine (S.R.O. No. 347-Law/2026)',
+    engineId: 'bd-payscale-2026-v1',
+    policyVersion:
+      'চাকরি (বেতন ও ভাতাদি) আদেশ, ২০২৬ — এস. আর. ও. নং ৩৪৭-আইন/২০২৬ (১৭ সেপ্টেম্বর ২০২৬ গেজেট)',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-11-18',
+    featuredPriority: 1,
+    verifiedCapabilities: [
+      'বাংলাদেশ গেজেট (১৭ সেপ্টেম্বর ২০২৬) এর অনুচ্ছেদ ৩ অনুযায়ী ১ম–২০তম গ্রেড ও বিশেষ ধাপের (৳১৭২,০০০ ও ৳১৬৪,০০০) শতভাগ নির্ভুল ধাপ সারণি',
+      'অনুচ্ছেদ ৫(ক)-(খ) ও অনুচ্ছেদ ৯(২) অনুযায়ী ২০১৫ স্কেলের ধাপ হতে ২০২৬ স্কেলে স্বয়ংক্রিয় পয়েন্ট-টু-পয়েন্ট বেতন নির্ধারণ (উদাহরণ ১ ও ২ যাচাইকৃত)',
+      'অনুচ্ছেদ ১(৩) অনুযায়ী ৩ পর্যায়ে মূল বেতন কার্যকর হিসাব: জুলাই–ডিসে ২০২৬ (৪০%/৫০%), জানু–জুন ২০২৭ (৭০%/৭৫%) এবং ১ জুলাই ২০২৭ হতে ১০০% মূল বেতন',
+      'আলাদা বাংলা ও ইংরেজি সংস্করণ, ইন্টারেক্টিভ স্যালারি কার্ড পপআপ, এ৪ পিডিএফ ও পিএনজি কার্ড ডাউনলোড এবং অবসর (PRL) পর্যন্ত অর্থবছর ভিত্তিক ইনক্রিমেন্ট টাইমলাইন',
+    ],
+    limitations: [
+      'আয়কর আইন ২০২৩ অনুযায়ী প্রদেয় ব্যক্তিগত আয়কর কর্মচারীর মোট করযোগ্য আয় ও বিনিয়োগ রেয়াতের ওপর নির্ভরশীল বিধায় পৃথকভাবে প্রদেয়',
+    ],
+    instructions: [
+      'ভাষা সুইচার থেকে "বাংলা সংস্করণ" বা "English Version" নির্বাচন করুন।',
+      'জাতীয় বেতনস্কেল ২০১৫-তে আপনার বর্তমান গ্রেড, ধাপ, কর্মস্থলের অঞ্চল এবং বয়স নির্বাচন করুন।',
+      '"ক্যালকুলেট করুন ও স্যালারি কার্ড দেখুন" বাটনে ক্লিক করে আপনার স্যালারি কার্ড পপআপ, অবসর পর্যন্ত ইনক্রিমেন্ট টাইমলাইন এবং পিডিএফ ডাউনলোড করুন।',
+    ],
+    faqs: [
+      {
+        question:
+          'জাতীয় বেতনস্কেল ২০১৫ থেকে জাতীয় বেতনস্কেল ২০২৬-এ মূল বেতন কীভাবে নির্ধারণ (Pay Fixation) করা হয়?',
+        answer:
+          'চাকরি (বেতন ও ভাতাদি) আদেশ, ২০২৬ এর অনুচ্ছেদ ৫ অনুযায়ী: (ক) কর্মচারী ২০১৫ স্কেলের প্রারম্ভিক ধাপে থাকলে ২০২৬ স্কেলের অনুরূপ গ্রেডের প্রারম্ভিক ধাপে বেতন নির্ধারিত হবে; (খ) প্রারম্ভিক ধাপের ওপরে থাকলে ৩০ জুন ২০২৬ তারিখের মূল বেতন হতে ২০১৫ স্কেলের প্রারম্ভিক ধাপ বিয়োগ করে প্রাপ্ত পার্থক্য ২০২৬ স্কেলের প্রারম্ভিক ধাপের সাথে যোগ করা হবে এবং যোগফল কোনো ধাপের সমান না হলে পরবর্তী উচ্চতর ধাপে বেতন নির্ধারিত হবে। এরপর অনুচ্ছেদ ৯(২) অনুযায়ী ১ জুলাই ২০২৬ তারিখে ১টি বার্ষিক ইনক্রিমেন্ট যোগ হবে।',
+      },
+      {
+        question: 'জাতীয় বেতনস্কেল ২০২৬ কবে থেকে এবং কয়টি ধাপে কার্যকর হবে?',
+        answer:
+          'অনুচ্ছেদ ১(৩) অনুযায়ী ১ জুলাই ২০২৬ হতে ৩টি পর্যায়ে কার্যকর হবে: ১ম পর্যায়ে (১ জুলাই ২০২৬ – ৩১ ডিসেম্বর ২০২৬) বর্ধিত মূল বেতনের ৪০% (১ম–৯ম গ্রেড) ও ৫০% (১০ম–২০তম গ্রেড); ২য় পর্যায়ে (১ জানুয়ারি ২০২৭ – ৩০ জুন ২০২৭) বর্ধিত মূল বেতনের ৭০% (১ম–৯ম গ্রেড) ও ৭৫% (১০ম–২০তম গ্রেড); এবং ৩য় পর্যায়ে ১ জুলাই ২০২৭ হতে বার্ষিক ইনক্রিমেন্টসহ ১০০% মূল বেতন এবং ১ জানুয়ারি ২০২৮ হতে নতুন হারের সকল ভাতা প্রদেয় হবে।',
+      },
+    ],
+    seoMetadata: {
+      title:
+        'জাতীয় বেতনস্কেল ২০২৬ ও সরকারি বেতন ক্যালকুলেটর (National Pay Scale 2026 Pay Fixation) | VibeDesk',
+      description:
+        'জাতীয় বেতনস্কেল ২০১৫ হতে ২০২৬ নতুন বেতন নির্ধারণ (পে-ফিক্সেশন), ৪০%/৫০% ও ৭০%/৭৫% ধাপভিত্তিক বেতন, বাড়ি ভাড়া, স্যালারি কার্ড পিডিএফ ও অবসর পর্যন্ত ইনক্রিমেন্ট টাইমলাইন।',
+    },
+  },
+  {
+    id: 'mpo-salary-calculator',
+    name: 'এমপিও শিক্ষক-কর্মচারী বেতন ক্যালকুলেটর ২০২৬ (MPO Salary Calculator)',
+    slug: 'mpo-salary-calculator',
+    aliases: [
+      'mpo-teacher-salary-calculator',
+      'mpo-teacher-salary-calculator-bd',
+      'mpo-pay-scale-2026',
+      'mpo-beton-calculator',
+    ],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'GraduationCap',
+    shortDescription:
+      'এমপিওভুক্ত স্কুল, কলেজ, মাদ্রাসা ও কারিগরি শিক্ষক-কর্মচারীদের জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী মূল বেতন, ভাতা, ১০% অবসর-কল্যাণ কর্তন ও নিট বেতন ক্যালকুলেটর।',
+    introduction:
+      'বেসরকারি শিক্ষা প্রতিষ্ঠানের (স্কুল, কলেজ, মাদ্রাসা ও কারিগরি) এমপিওভুক্ত শিক্ষক ও কর্মচারীদের ২০১৫ স্কেলের বর্তমান ধাপ হতে জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী নতুন মূল বেতন নির্ধারণ, প্রচলিত এমপিও ভাতা বনাম ২০২৬ গেজেট ভাতা তুলনা, অবসর সুবিধা বোর্ড (৬%) ও কল্যাণ ট্রাস্ট (৪%) মোট ১০% কর্তন বাদে ব্যাংকে প্রাপ্য নিট বেতন এবং ৬০ বছর বয়স পর্যন্ত ইনক্রিমেন্ট টাইমলাইন হিসাব করুন।',
+    searchKeywords: [
+      'mpo salary calculator 2026',
+      'mpo teacher salary calculator bd',
+      'mpo pay scale 2026 bangladesh',
+      'college lecturer mpo salary bd',
+      'high school assistant teacher mpo salary',
+      'এমপিও বেতন ক্যালকুলেটর ২০২৬',
+      'এমপিও শিক্ষক বেতন স্কেল ২০২৬',
+      'বেসরকারি শিক্ষক বেতন ক্যালকুলেটর',
+      'অবসর ও কল্যাণ ট্রাস্ট ১০% কর্তন হিসাব',
+      'মাদ্রাসা ও কারিগরি শিক্ষক এমপিও বেতন',
+    ],
+    supportedInputs: [
+      'এমপিও পদবি প্রিসেট (অধ্যক্ষ গ্রেড-৪ হতে অফিস সহায়ক গ্রেড-২০), ২০১৫ স্কেলের বর্তমান ধাপ, ভাতা পদ্ধতি, বয়স এবং ঐচ্ছিক নাম/পদবি/প্রতিষ্ঠানের নাম',
+    ],
+    supportedOutputs: [
+      '২০২৬ স্কেলে নির্ধারিত মূল বেতন, ৬% অবসর বোর্ড ও ৪% কল্যাণ ট্রাস্ট কর্তন, ব্যাংকে প্রাপ্য নিট মাসিক বেতন, উৎসব ও বৈশাখী ভাতা, স্যালারি কার্ড পিডিএফ ও অবসর টাইমলাইন',
+    ],
+    workspaceType: 'calculator',
+    processingEngine:
+      'MPO Teacher-Employee Pay Scale 2026 & TERBB/Welfare 10% Deduction Engine',
+    engineId: 'bd-mpo-salary-2026-v1',
+    policyVersion:
+      'জাতীয় বেতনস্কেল ২০২৬ গেজেট + এমপিও নীতিমালা ও অবসর/কল্যাণ ট্রাস্ট ১০% কর্তন বিধি',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-11-30',
+    featuredPriority: 2,
+    verifiedCapabilities: [
+      'স্কুল, কলেজ, মাদ্রাসা ও কারিগরি শিক্ষা প্রতিষ্ঠানের ১২টি এমপিও পদবি প্রিসেট (অধ্যক্ষ গ্রেড-৪, উপাধ্যক্ষ গ্রেড-৫, সহকারী অধ্যাপক গ্রেড-৬, প্রধান শিক্ষক গ্রেড-৭, প্রভাষক গ্রেড-৯, সহকারী শিক্ষক গ্রেড-১০/১১, অফিস সহকারী গ্রেড-১৬, সহায়ক কর্মচারী গ্রেড-২০)',
+      'অবসর সুবিধা বোর্ড (TERBB ৬%) ও কল্যাণ ট্রাস্ট (৪%) বাবদ মোট ১০% বাধ্যতামূলক কর্তন বাদে ব্যাংকে প্রাপ্য নিট বেতনের নিখুঁত হিসাব',
+      'প্রচলিত এমপিও নির্ধারিত ভাতা (৳১,০০০ বাড়ি ভাড়া ও ৳৫০০ চিকিৎসা) এবং জাতীয় বেতনস্কেল ২০২৬ গেজেটের পূর্ণাঙ্গ শতকরা ভাতার তুলনামূলক হিসাব',
+      '৬০ বছর অবসর বয়স পর্যন্ত প্রতি অর্থবছরের ইনক্রিমেন্ট টাইমলাইন এবং শেয়ারেবল এমপিও স্যালারি কার্ড পপআপ ও পিডিএফ ডাউনলোড',
+    ],
+    limitations: [
+      'প্রতিষ্ঠান প্রদত্ত অভ্যন্তরীণ তহবিলের ভাতা শিক্ষা প্রতিষ্ঠানভেদে ভিন্ন হতে পারে; এর জন্য ঐচ্ছিক ইনপুট ঘর রাখা হয়েছে',
+    ],
+    instructions: [
+      'এমপিও পদবি তালিকা থেকে আপনার পদবি (যেমন: প্রভাষক — গ্রেড ৯ বা সহকারী শিক্ষক — গ্রেড ১০/১১) এবং ২০১৫ স্কেলের বর্তমান ধাপ নির্বাচন করুন।',
+      'ভাতা কাঠামো (২০২৬ গেজেটের পূর্ণাঙ্গ হার অথবা প্রচলিত এমপিও ফিক্সড হার) নির্বাচন করুন।',
+      '"ক্যালকুলেট করুন ও স্যালারি কার্ড দেখুন" বাটনে প্রেস করে ১০% কর্তন বাদে ব্যাংকে প্রাপ্য নিট বেতন, স্যালারি কার্ড পপআপ এবং অবসর টাইমলাইন পিডিএফ ডাউনলোড করুন।',
+    ],
+    faqs: [
+      {
+        question:
+          'এমপিওভুক্ত শিক্ষক ও কর্মচারীদের মূল বেতন থেকে প্রতি মাসে কত শতাংশ কর্তন করা হয়?',
+        answer:
+          'বেসরকারি শিক্ষা প্রতিষ্ঠান শিক্ষক ও কর্মচারী অবসর সুবিধা বোর্ড (TERBB) খাতে মূল বেতনের ৬% এবং বেসরকারি শিক্ষক-কর্মচারী কল্যাণ ট্রাস্ট খাতে মূল বেতনের ৪%—সর্বমোট ১০% অর্থ প্রতি মাসের মূল বেতন হতে স্বয়ংক্রিয়ভাবে কর্তন করে অবশিষ্ট নিট বেতন ও ভাতা ব্যাংক হিসাবে জমা হয়।',
+      },
+      {
+        question:
+          'জাতীয় বেতনস্কেল ২০২৬-এ একজন এমপিওভুক্ত প্রভাষক (গ্রেড-৯) ও সহকারী শিক্ষকের (গ্রেড-১০/১১) প্রারম্ভিক মূল বেতন কত?',
+        answer:
+          'জাতীয় বেতনস্কেল ২০২৬ গেজেট অনুযায়ী গ্রেড-৯ (প্রভাষক) এর প্রারম্ভিক মূল বেতন ৳৪৪,০০০ (২০১৫ স্কেলে ছিল ৳২২,০০০), গ্রেড-১০ (বিএড প্রাপ্ত সহকারী শিক্ষক) এর প্রারম্ভিক মূল বেতন ৳৩২,০০০ (২০১৫ স্কেলে ছিল ৳১৬,০০০) এবং গ্রেড-১১ (প্রারম্ভিক সহকারী শিক্ষক) এর মূল বেতন ৳২৫,০০০ (২০১৫ স্কেলে ছিল ৳১২,৫০০)।',
+      },
+    ],
+    seoMetadata: {
+      title:
+        'এমপিও শিক্ষক-কর্মচারী বেতন ক্যালকুলেটর ২০২৬ (MPO Teacher Salary Calculator BD) | VibeDesk',
+      description:
+        'এমপিওভুক্ত স্কুল, কলেজ ও মাদ্রাসা শিক্ষক-কর্মচারীদের জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী মূল বেতন, ১০% অবসর ও কল্যাণ কর্তন বাদে নিট ব্যাংক বেতন ও ইনক্রিমেন্ট টাইমলাইন।',
+    },
+  },
+  {
+    id: 'epassport-fee-calculator',
+    name: 'Bangladesh e-Passport Fee & Document Planner',
+    slug: 'epassport-fee-calculator',
+    aliases: ['passport-fee-calculator-bd', 'passport-document-planner', 'epassport-fee-bd'],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'FileText',
+    shortDescription: 'Calculate official DIP Bangladesh e-Passport fees (48/64 pages, 5/10 years, Regular/Express/Super Express with 15% VAT) and required documents.',
+    introduction:
+      'Compute the exact Department of Immigration & Passports (DIP) domestic e-Passport fee including 15% VAT, verify age-based validity rules (under-18 and 65+ guardrails), and generate an official document checklist without entering any NID or passport numbers.',
+    searchKeywords: [
+      'epassport fee calculator bd',
+      'bangladesh passport fee 2026',
+      '48 pages 10 years passport fee bd',
+      '64 pages passport fee bangladesh',
+      'passport required documents bd',
+      'ই-পাসপোর্ট ফি ক্যালকুলেটর',
+      'পাসপোর্ট করতে কি কি লাগে',
+    ],
+    supportedInputs: ['Applicant Age Band, Page Count (48 or 64), Validity (5 or 10 Years), Delivery Speed, Application Type, Profession Category'],
+    supportedOutputs: ['Base Fee (BDT), 15% VAT Breakdown, Total Payable BDT, Delivery Working Days, and Tailored Document Checklist'],
+    workspaceType: 'calculator',
+    processingEngine: 'Versioned DIP Schedule I Engine (SRC-DIP-EPASSPORT-2023)',
+    engineId: 'bd-gov-epassport-v1',
+    policyVersion: 'DIP Domestic e-Passport Schedule (Inclusive of 15% VAT) — Verified Nov 2026',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-28',
+    featuredPriority: 2,
+    verifiedCapabilities: [
+      'Complete 48-page and 64-page domestic schedule across 5-year and 10-year validity (Regular 15-day, Express 7-day, Super Express 2-day)',
+      'Automatic age-rule enforcement: flags invalid 10-year or 64-page selections for applicants under 18 or aged 65+ and displays the permitted 48-page 5-year schedule',
+      'Transparent Base Fee + 15% VAT itemization and zero-PII tailored document checklist (under-6 3R photo, under-18 BRC + Parents NID, GO/NOC for government staff)',
+    ],
+    limitations: [
+      'Applies to applications submitted inside Bangladesh in BDT; Bangladesh foreign missions abroad charge USD-denominated embassy schedules',
+    ],
+    instructions: [
+      'Select the applicant age group (<6, 6–17, 18–64, or 65+), page count (48 or 64), validity (5 or 10 years), and delivery tier.',
+      'Choose New Issue, Reissue/Renewal, or Lost Passport and select profession category to generate your tailored document checklist.',
+      'Review the Base Fee + 15% VAT breakdown and official epassport.gov.bd source citation.',
+    ],
+    faqs: [
+      {
+        question: 'Can a 12-year-old child apply for a 10-year validity or 64-page e-Passport in Bangladesh?',
+        answer:
+          'No. Under official Department of Immigration & Passports (DIP) domestic rules, applicants under 18 years of age (and citizens aged 65 or older) are eligible only for a 48-page e-Passport with 5-year validity.',
+      },
+      {
+        question: 'Does the published e-Passport fee include 15% VAT?',
+        answer:
+          'Yes. The official DIP domestic fee schedule (e.g., BDT 4,025 for 48-page 5-year Regular, or BDT 5,750 for 48-page 10-year Regular) is inclusive of 15% Value Added Tax (VAT). Our calculator shows both the net base fee and the 15% VAT component.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bangladesh e-Passport Fee Calculator & Document Checklist (48/64 Pages, 5/10 Years) | VibeDesk',
+      description:
+        'Calculate official Bangladesh e-Passport fees with 15% VAT breakdown for Regular, Express & Super Express delivery, plus required documents by age.',
+    },
+  },
+  {
+    id: 'mutation-khatian-fee-calculator',
+    name: 'Land Mutation (Namjari), Khatian & Mouza Map Cost Planner',
+    slug: 'mutation-fee-calculator',
+    aliases: ['namjari-fee-calculator', 'khatian-fee-calculator', 'mouza-map-fee-calculator', 'emutation-fee-bd'],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'Landmark',
+    shortDescription: 'Calculate official Ministry of Land e-Mutation (৳1,170), e-Porcha Khatian (৳100), and Mouza Map (৳520) statutory fees and 28-day timeline.',
+    introduction:
+      'Plan the exact statutory government cost for online Land Mutation (ই-নামজারি = BDT 1,170 across two payment stages), certified/online Khatian (Porcha) copies, and Mouza Map sheets under the Ministry of Land Citizen Charter.',
+    searchKeywords: [
+      'mutation fee calculator bd',
+      'namjari khoroch koto',
+      'e-mutation fee 1170',
+      'khatian fee bangladesh',
+      'mouza map fee bd',
+      'ই-নামজারি ফি কত',
+      'খতিয়ান ও মৌজা ম্যাপ ফি',
+    ],
+    supportedInputs: ['Mutation Case Count, Acquisition Basis (Purchase Deed, Warish Inheritance, Heba Gift, Court Decree), Extra Khatian Copies, Mouza Map Sheets'],
+    supportedOutputs: ['Stage 1 Filing Fee (৳70), Stage 2 Post-Order DCR Fee (৳1,100), Khatian & Mouza Map Subtotal, 28-Working-Day Timeline, and Deed/Warish Document Checklist'],
+    workspaceType: 'calculator',
+    processingEngine: 'Ministry of Land Citizen Charter Engine (SRC-MOL-EMUTATION-2022)',
+    engineId: 'bd-gov-mutation-v1',
+    policyVersion: 'Ministry of Land e-Mutation & e-Porcha Consolidated Fee Circular (BDT 1,170)',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-28',
+    featuredPriority: 3,
+    verifiedCapabilities: [
+      'Exact two-stage e-Mutation breakdown: Stage 1 Application (৳20 Court Fee + ৳50 Notice Fee = ৳70) and Stage 2 Post-Approval DCR (৳1,000 Record Correction + ৳100 Mutation Khatian = ৳1,100)',
+      'Combined e-Porcha Certified Khatian (৳100/copy) and Mouza Map sheet (৳520/sheet) cost calculator with optional postal delivery itemization',
+      'Acquisition-specific document checklist for Saf Kabala Purchase Deed, Warish Inheritance Certificate, Heba Gift Deed, or Court Decree',
+    ],
+    limitations: [
+      'Covers AC (Land) mutation and e-Porcha record fees; Sub-Registry deed registration stamp duty and local transfer taxes are separate',
+    ],
+    instructions: [
+      'Toggle e-Mutation Application and select how the land was acquired (Sale Deed, Inheritance/Warish, Heba Gift, or Court Decree).',
+      'Optionally add extra certified Khatian (Porcha) copies or Mouza Map sheets.',
+      'Inspect the Stage 1 (৳70) and Stage 2 DCR (৳1,100) payment schedule and required attachments.',
+    ],
+    faqs: [
+      {
+        question: 'What is the official government fee for online Land Mutation (e-Mutation) in Bangladesh?',
+        answer:
+          'Under the Ministry of Land Citizen Charter (mutation.land.gov.bd), the total statutory fee for one e-Mutation case is exactly BDT 1,170: BDT 70 payable online when submitting the application (BDT 20 Court Fee + BDT 50 Notice Fee) and BDT 1,100 payable online as DCR fee after the AC (Land) approves the mutation order (BDT 1,000 Record Correction Fee + BDT 100 Khatian Copy Fee).',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bangladesh Land Mutation (ই-নামজারি ৳1,170), Khatian & Mouza Map Fee Calculator | VibeDesk',
+      description:
+        'Calculate official Ministry of Land e-Mutation fees (BDT 1,170), e-Porcha Khatian copy fees (BDT 100), Mouza Map fees (BDT 520), and required documents.',
+    },
+  },
+  {
+    id: 'electricity-bill-calculator',
+    name: 'Bangladesh Electricity Bill & Connection Cost Calculator',
+    slug: 'electricity-bill-calculator',
+    aliases: [
+      'bidyut-bill-calculator',
+      'desco-dpdc-bill-calculator',
+      'palli-bidyut-bill-calculator',
+      'electricity-connection-cost-bd',
+    ],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'Zap',
+    shortDescription: 'Calculate BERC residential electricity bills (Lifeline & 6 telescopic kWh slabs, Demand Charge, 5% VAT) and official new connection security deposits.',
+    introduction:
+      'Estimate monthly residential (LT-A) electricity bills for DESCO, DPDC, BPDB, NESCO, WZPDCL, and BREB (Palli Bidyut) using the official BERC slab tariff schedule, Demand Charge (BDT 42/kW), and 5% VAT, or check official single-phase and three-phase connection security deposits.',
+    searchKeywords: [
+      'electricity bill calculator bangladesh',
+      'bidyut bill calculator bd',
+      'desco bill calculator',
+      'dpdc bill calculator',
+      'palli bidyut bill calculator',
+      'berc tariff slab 2026',
+      'বিদ্যুৎ বিল ক্যালকুলেটর',
+    ],
+    supportedInputs: ['Distribution Utility, Monthly Consumption (kWh Units), Sanctioned Load (kW), Phase Type (Single/Three Phase), Optional Meter Rent'],
+    supportedOutputs: ['Slab-by-Slab Energy Charge Table, Demand Charge (৳42/kW), 5% VAT, Total Payable Monthly Bill, and Official New Connection Security Deposit'],
+    workspaceType: 'calculator',
+    processingEngine: 'BERC LT-A Residential Telescopic Tariff Engine (SRC-BERC-ELECTRICITY-2024)',
+    engineId: 'bd-gov-electricity-v1',
+    policyVersion: 'BERC / Power Division Retail Electricity Tariff Schedule (Effective March 2024)',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-28',
+    featuredPriority: 5,
+    verifiedCapabilities: [
+      'Applies the official BERC Lifeline slab (0–50 kWh @ ৳4.63/unit) when total monthly usage is ≤50 kWh, and switches automatically to the 6 telescopic LT-A slabs (৳5.26 to ৳14.61/unit) above 50 kWh',
+      'Separates pure kWh Energy Charge from monthly Demand Charge (৳42/kW), Meter Rent, and 5% statutory VAT',
+      'Includes Single-Phase and Three-Phase residential connection security deposit per kW and application fee estimator with clear wiring exclusions',
+    ],
+    limitations: [
+      'Designed for LT-A Residential tariffs; commercial (LT-E) and industrial (MT/HT) peak/off-peak time-of-use meters follow separate schedules',
+    ],
+    instructions: [
+      'Select your distribution utility (DESCO, DPDC, BPDB, NESCO, WZPDCL, or Palli Bidyut) and enter monthly consumed units (kWh).',
+      'Set your sanctioned load in kW (typically 2 kW for standard single-phase apartments) to calculate the exact Demand Charge.',
+      'Review the slab-by-slab breakdown, 5% VAT, total payable bill, and optional new connection deposit estimate.',
+    ],
+    faqs: [
+      {
+        question: 'How are residential electricity slabs calculated in Bangladesh?',
+        answer:
+          'If your total monthly consumption is 50 kWh or less, the Lifeline rate (BDT 4.63/kWh) applies. Once total consumption exceeds 50 kWh, billing is telescopic across 6 slabs: 0–75 kWh @ BDT 5.26, 76–200 kWh @ BDT 7.20, 201–300 kWh @ BDT 7.59, 301–400 kWh @ BDT 8.02, 401–600 kWh @ BDT 12.67, and >600 kWh @ BDT 14.61, plus BDT 42/kW Demand Charge and 5% VAT.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bangladesh Electricity Bill Calculator (DESCO, DPDC, BPDB, Palli Bidyut BERC Slabs) | VibeDesk',
+      description:
+        'Calculate monthly residential electricity bills in Bangladesh with official BERC kWh slab rates, BDT 42/kW demand charge, 5% VAT, and connection costs.',
+    },
+  },
+  {
+    id: 'brta-rjsc-fee-calculator',
+    name: 'BRTA Driving Licence & RJSC Registration Fee Calculator',
+    slug: 'brta-driving-licence-fee',
+    aliases: [
+      'driving-licence-fee-bd',
+      'brta-fee-calculator',
+      'rjsc-registration-fee-calculator',
+      'company-registration-cost-bd',
+    ],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'Receipt',
+    shortDescription: 'Calculate official BRTA Smart Card Driving Licence fees (Learner, 10-Yr Non-Professional, 5-Yr Professional + 15% VAT) and RJSC company registration fees.',
+    introduction:
+      'Compute exact BRTA Service Portal (bsp.brta.gov.bd) Learner and Smart Card Driving Licence fees with 15% VAT and Dope Test prerequisites, or switch to the RJSC (roc.gov.bd) tab to calculate Name Clearance, Stamp Duty, and Private Limited Company incorporation fees.',
+    searchKeywords: [
+      'brta driving licence fee calculator',
+      'smart card driving licence fee bd',
+      'learner licence fee bangladesh',
+      'non professional driving licence fee 4542',
+      'rjsc company registration fee calculator',
+      'বিআরটিএ ড্রাইভিং লাইসেন্স ফি',
+    ],
+    supportedInputs: ['BRTA Licence Category (Learner 1/2-Cat, Non-Prof 10-Yr, Prof 5-Yr, Renewal) OR RJSC Authorized Capital Tier & Proposed Names'],
+    supportedOutputs: ['Base Fee, 15% VAT, Postal Card Delivery Fee, Separate Dope Test Hospital Fee, Required Documents, and RJSC Stamp Duty Breakdown'],
+    workspaceType: 'calculator',
+    processingEngine: 'BRTA BSP & RJSC Statutory Fee Engine (SRC-BRTA-DL-2023 & SRC-RJSC-COMPANY-2023)',
+    engineId: 'bd-gov-brta-rjsc-v1',
+    policyVersion: 'BRTA Service Portal (BSP) & RJSC Companies Act Fee Schedule (15% VAT)',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-28',
+    verifiedCapabilities: [
+      'Verified BRTA Smart Card Driving Licence fees: Learner 1-Cat (৳518), Learner 2-Cat (৳748), Non-Professional 10-Yr Smart Card (৳4,542), Professional 5-Yr Smart Card (৳2,817), and Renewals',
+      'Clearly separates statutory BRTA portal payment (Base + 15% VAT) from the hospital Dope Test fee (৳900 paid at designated hospital)',
+      'RJSC Private Limited Company estimator: Name Clearance (৳600 + 15% VAT per name), statutory filing fees, and VAT-exempt Govt Stamp Duty by Authorized Capital tier',
+    ],
+    limitations: [
+      'On-time driving licence renewal schedule excludes late fine per expired year; RJSC calculator covers statutory government fees excluding private legal drafting retainers',
+    ],
+    instructions: [
+      'Choose "BRTA Driving Licence Fees" or "RJSC Company Registration Fees".',
+      'Select your Driving Licence category (or Authorized Share Capital slab) and optional add-ons.',
+      'Inspect the Base Fee, 15% VAT, separate prerequisites, and official portal handoff links.',
+    ],
+    faqs: [
+      {
+        question: 'How much does a 10-year Non-Professional Smart Card Driving Licence cost at BRTA?',
+        answer:
+          'The official BRTA smart card fee for a 10-year Non-Professional Driving Licence is BDT 4,542 (Base Fee BDT 3,950 + 15% VAT BDT 592), plus BDT 748 if applying for a 2-category Learner Licence first and BDT 60 for optional postal home delivery.',
+      },
+    ],
+    seoMetadata: {
+      title: 'BRTA Driving Licence Fee & RJSC Company Registration Calculator Bangladesh | VibeDesk',
+      description:
+        'Calculate official BRTA Learner and Smart Card Driving Licence fees (with 15% VAT) and RJSC Name Clearance & company registration costs.',
+    },
+  },
+  {
+    id: 'govt-service-readiness-checker',
+    name: 'BD Citizen Service Readiness, Eligibility & Working-Day Deadline Checker',
+    slug: 'government-service-readiness',
+    aliases: [
+      'police-clearance-checklist-bd',
+      'birth-certificate-correction-guide',
+      'old-age-allowance-eligibility',
+      'document-attestation-guide-bd',
+      'fire-licence-checklist-bd',
+      'govt-service-deadline-calculator',
+    ],
+    category: 'calculators',
+    subcategory: 'Government Services & Fees',
+    icon: 'ShieldCheck',
+    shortDescription: 'Check readiness & statutory fees for Police Clearance (৳500), BDRIS Birth Correction, Old Age Allowance, MOFA/BMET Attestation, and Sunday–Thursday Working-Day Deadlines.',
+    introduction:
+      'Verify official prerequisites, Treasury Challan codes, statutory correction fees, and preliminary eligibility for key Bangladesh citizen services—or calculate exact service delivery dates using the Bangladesh Sunday–Thursday government working-day calendar.',
+    searchKeywords: [
+      'police clearance fee bd 500 challan code',
+      'bdris birth certificate correction fee',
+      'old age allowance eligibility bangladesh',
+      'mofa document attestation bd',
+      'bangladesh working days calculator',
+      'পুলিশ ক্লিয়ারেন্স করার নিয়ম ও চালান কোড',
+      'জন্ম নিবন্ধন সংশোধন ফি',
+      'বয়স্ক ভাতার যোগ্যতা',
+    ],
+    supportedInputs: ['Service Module Selection, Non-PII Readiness Conditions (Passport Validity Months, Correction Type, Age/Gender/Income Band, or Submission Date + Working Days)'],
+    supportedOutputs: ['Governed 4-State Readiness Outcome, Statutory Fee & Challan Code, Checked Conditions, Required Documents, and Expected Completion Date (Asia/Dhaka)'],
+    workspaceType: 'calculator',
+    processingEngine: 'Versioned Citizen Readiness & Asia/Dhaka Working-Day Engine (SRC-POLICE-PCC-2024 / SRC-BDRIS-BIRTH-2024 / SRC-DSS-OAA-2024)',
+    engineId: 'bd-gov-readiness-v1',
+    policyVersion: 'Bangladesh Police PCC, BDRIS, DSS Old Age Allowance & Sunday–Thursday Official Calendar',
+    localeSupport: ['en', 'bn'],
+    status: 'published',
+    publishedAt: '2026-11-28',
+    featuredPriority: 7,
+    verifiedCapabilities: [
+      'Police Clearance Readiness Checker: verifies ≥3-month passport validity, Thana jurisdiction, abroad embassy attestation, and displays Treasury Challan Code 1-2201-0001-2681 (BDT 500)',
+      'BDRIS Birth Registration Correction Guide: calculates official correction fees (BDT 100 DOB, BDT 50 Name/Address, BDT 100 Bilingual Copy) and 17-digit online prerequisite',
+      'Old Age Allowance (বয়স্ক ভাতা) Preliminary Self-Check: checks statutory age (Male ≥65, Female ≥62), income threshold (≤BDT 10,000/yr), and pension exclusions using 4 strict governance outcome states',
+      'Bangladesh Working-Day Deadline Calculator: computes exact delivery dates across Sunday–Thursday working weeks while skipping Friday–Saturday weekends and gazetted national holidays',
+    ],
+    limitations: [
+      'Preliminary readiness and eligibility checks are informational planning aids and never constitute an official government approval or administrative decision',
+    ],
+    instructions: [
+      'Select your service tab: Police Clearance, BDRIS Birth Correction, Old Age Allowance, MOFA/BMET & Fire/DoE Checklist, or Working-Day Deadline.',
+      'Toggle your non-PII readiness conditions (never enter your actual NID or passport number).',
+      'Review the governed readiness outcome, statutory fee, Challan code, and official portal handoff.',
+    ],
+    faqs: [
+      {
+        question: 'What is the official Treasury Challan code and fee for Police Clearance in Bangladesh?',
+        answer:
+          'The statutory fee for an Online Police Clearance Certificate (pcc.police.gov.bd) is BDT 500, deposited via Treasury Challan (Sonali Bank / online e-Challan) under Economic Code 1-2201-0001-2681.',
+      },
+      {
+        question: 'How does the Bangladesh Working-Day Deadline Calculator count service days?',
+        answer:
+          'Bangladesh government offices operate Sunday through Thursday. Our deadline engine counts forward from your submission date while automatically skipping Fridays, Saturdays, and gazetted Bangladesh public holidays.',
+      },
+    ],
+    seoMetadata: {
+      title: 'Bangladesh Police Clearance, BDRIS Correction, Allowance & Working-Day Readiness Checker | VibeDesk',
+      description:
+        'Check official prerequisites and fees for Bangladesh Police Clearance (BDT 500), BDRIS Birth Correction, Old Age Allowance, and Sunday-Thursday working-day deadlines.',
+    },
+  },
 
   // ==========================================
   // 6. FILE UTILITIES
@@ -1341,6 +2116,94 @@ export function getToolBySlug(categorySlug: string, toolSlug: string): ToolDefin
   );
 }
 
+export interface ResolvedToolRoute {
+  tool: ToolDefinition;
+  isAlias: boolean;
+  matchedAlias?: string;
+  canonicalPath: string;
+}
+
+/**
+ * Resolves either a canonical `/:category/:slug/` route or a registered alias
+ * (such as `/images/teletalk-photo-resizer/` or `/converters/bijoy-to-unicode/`).
+ */
+export function resolveToolRouteOrAlias(
+  categorySlug: string,
+  toolSlug: string
+): ResolvedToolRoute | undefined {
+  const exact = getToolBySlug(categorySlug, toolSlug);
+  if (exact) {
+    return {
+      tool: exact,
+      isAlias: false,
+      canonicalPath: `/${exact.category}/${exact.slug}/`,
+    };
+  }
+
+  const combinedPath = `${categorySlug}/${toolSlug}`;
+  for (const tool of getPublishedTools()) {
+    const aliases = tool.aliases ?? [];
+    if (
+      (tool.category === categorySlug && aliases.includes(toolSlug)) ||
+      aliases.includes(combinedPath) ||
+      aliases.includes(toolSlug)
+    ) {
+      return {
+        tool,
+        isAlias: true,
+        matchedAlias: toolSlug,
+        canonicalPath: `/${tool.category}/${tool.slug}/`,
+      };
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Validates that every published tool has a unique ID, unique canonical path,
+ * and zero colliding aliases.
+ */
+export function validateToolRegistryIntegrity(): {
+  valid: boolean;
+  publishedCount: number;
+  errors: string[];
+} {
+  const errors: string[] = [];
+  const seenIds = new Set<string>();
+  const seenPaths = new Set<string>();
+  const published = getPublishedTools();
+
+  for (const tool of published) {
+    if (seenIds.has(tool.id)) {
+      errors.push(`Duplicate tool id: ${tool.id}`);
+    }
+    seenIds.add(tool.id);
+
+    const canonical = `/${tool.category}/${tool.slug}/`;
+    if (seenPaths.has(canonical)) {
+      errors.push(`Duplicate canonical path: ${canonical}`);
+    }
+    seenPaths.add(canonical);
+  }
+
+  for (const tool of published) {
+    for (const alias of tool.aliases ?? []) {
+      const aliasPath = alias.includes('/') ? `/${alias}/` : `/${tool.category}/${alias}/`;
+      if (seenPaths.has(aliasPath)) {
+        errors.push(`Alias ${aliasPath} on ${tool.id} collides with an existing route.`);
+      }
+      seenPaths.add(aliasPath);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    publishedCount: published.length,
+    errors,
+  };
+}
+
 export function getToolById(id: string): ToolDefinition | undefined {
   return getPublishedTools().find((t) => t.id === id);
 }
@@ -1390,7 +2253,13 @@ export function searchPublishedTools(query: string): ToolDefinition[] {
       const nameLower = tool.name.toLowerCase();
       const descLower = tool.shortDescription.toLowerCase();
       const catName = getCategoryBySlug(tool.category)?.name.toLowerCase() ?? '';
-      const keywordsJoined = tool.searchKeywords.join(' ').toLowerCase();
+      const keywordsJoined = [
+        ...tool.searchKeywords,
+        tool.slug,
+        ...(tool.aliases ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
 
       if (nameLower === q) score += 100;
       else if (nameLower.startsWith(q)) score += 60;

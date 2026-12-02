@@ -5,7 +5,7 @@ import {
   getFeaturedTools,
   getCategoryBySlug,
 } from '../data/toolRegistry';
-import { searchPublishedForms, getPublishedForms } from '../data/formRegistry';
+import { searchPublishedForms, getPriorityForms } from '../data/formRegistry';
 import { searchSeoClusters, applyYearTemplate } from '../data/upobrittiSeoClusters';
 import { ToolIcon } from './ToolIcon';
 
@@ -48,7 +48,9 @@ export function SearchModal({
   if (!isOpen) return null;
 
   const trimmed = query.trim();
-  const matchedForms = trimmed ? searchPublishedForms(trimmed) : getPublishedForms();
+  const matchedForms = trimmed
+    ? searchPublishedForms(trimmed).slice(0, 8)
+    : getPriorityForms();
   const matchedGuides = trimmed ? searchSeoClusters(trimmed) : [];
   const matchedTools = trimmed ? searchPublishedTools(trimmed) : getFeaturedTools(5);
 

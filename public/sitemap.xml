@@ -3,45 +3,124 @@
   <url><loc>https://vibedesk.si/</loc><priority>1.0</priority></url>
   <url><loc>https://vibedesk.si/tools/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/forms/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/forms/hsp-mis-upobritti/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/somonnito-upobritti-kormosuchi/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/upobritti-abedon-form-puron/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/upobritti-taka-kobe-dibe/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/upobritti-songkranto-notice/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/pmeat-upobritti-vorti-sohayota/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/pdf/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/images/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/calculators/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/converters/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/text-tools/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/file-utilities/</loc><priority>0.9</priority></url>
-  <url><loc>https://vibedesk.si/pdf/merge-pdf/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/pdf/split-pdf/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/pdf/organize-pdf/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/pdf/merge-pdf/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/pdf/split-pdf/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/pdf/organize-pdf/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/pdf/pdf-to-images/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/pdf/images-to-pdf/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/pdf/watermark-pdf/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/pdf/pdf-metadata/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/images/compress-image/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/images/resize-image/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/pdf/compress-pdf/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/images/compress-image/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/images/resize-image/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/images/convert-image/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/images/crop-rotate-image/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/images/image-inspector/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/calculators/percentage/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/percentage/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/calculators/basic-calculator/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/calculators/loan-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/loan-calculator/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/calculators/date-calculator/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/calculators/discount-tax-calculator/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/calculators/average-calculator/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/converters/unit-converter/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/converters/unit-converter/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/converters/csv-json-converter/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/converters/base64-url-converter/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/text-tools/text-compare/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/text-tools/text-compare/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/text-tools/json-formatter/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/text-tools/word-counter/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/text-tools/case-converter/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/text-tools/bijoy-to-unicode/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/age-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/gpa-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/land-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/salary-calculator/</loc><priority>0.95</priority></url>
+  <url><loc>https://vibedesk.si/calculators/mpo-salary-calculator/</loc><priority>0.95</priority></url>
+  <url><loc>https://vibedesk.si/calculators/epassport-fee-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/mutation-fee-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/electricity-bill-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/brta-driving-licence-fee/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/government-service-readiness/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/file-utilities/zip-creator/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/file-utilities/file-checksum/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/somonnito-upobritti-kormosuchi/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/upobritti-abedon-form-puron/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/upobritti-taka-kobe-dibe/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/upobritti-songkranto-notice/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/pmeat-upobritti-vorti-sohayota/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/voter-transfer-form-13/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/new-voter-form-2/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/nid-info-correction/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/new-voter-undertaking/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/lost-nid-reissue/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/voter-slip-form-5/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/voter-verification-guide/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/birth-registration-new/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/birth-registration-correction/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/death-registration-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/warish-sanad-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/nagorik-character-sanad/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/family-certificate-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/up-trade-license/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/hsp-mis-upobritti/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/school-college-madrasa-admission/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/pmeat-vorti-sohayota/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/board-univ-form-fillup/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/exam-fee-reduction/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/nu-certificate-withdrawal/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/school-tc-application/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/guardian-consent-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/masters-undertaking/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/primary-smc-formation/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/kg-scout-befaq-reg/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/govt-acr-form/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/govt-asset-statement/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/govt-leave-application/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/gpf-advance-final-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/salary-recreation-bill/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/pay-fixation-higher-scale/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/pension-family-pension/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/teacher-ipemis-mpo-transfer/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/passport-noc-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/job-confirmation-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/govt-quarter-allotment/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/bkkb-welfare-hospital/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/marriage-kabinnama-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-talaknama-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-notice-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/marriage-biodata-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/disownment-affidavit-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/family-tcb-card/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/old-widow-disability-allowance/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/maternity-mother-child-allowance/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/critical-disease-medical-grant/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/imam-muazzin-allowance/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/religious-institution-grant/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/july-foundation-freedom-fighter/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/e-passport-application/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/police-clearance-verification/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/foreign-work-tourist-visa/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/boesl-bmet-registration/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/immigration-declaration-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/income-tax-return-1page/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/bank-account-opening/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/bank-ngo-loan-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/sanchaypatra-purchase-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/a-challan-bank-challan/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/eft-authorization-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/e-mutation-khatian-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/khas-land-settlement-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/driving-license-medical/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/vehicle-reg-ownership-transfer/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/palli-bidyut-meter-pole/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/online-gd-complaint-rti/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/job-application-cv-biodata/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/tenant-club-license-reg/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/about/</loc><priority>0.6</priority></url>
   <url><loc>https://vibedesk.si/contact/</loc><priority>0.5</priority></url>
   <url><loc>https://vibedesk.si/privacy/</loc><priority>0.5</priority></url>

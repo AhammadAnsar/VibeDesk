@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Copy, Check, Download, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  Download,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeftRight,
+  Sparkles,
+} from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
 import {
   computeLineDiff,
@@ -9,6 +17,13 @@ import {
   CaseConversionMode,
   processTextLines,
 } from '../../utils/toolLogic';
+import {
+  convertUnicodeToBijoy,
+  convertBijoyToUnicode,
+  numberToWordsBn,
+  numberToWordsEn,
+  toBanglaDigits,
+} from '../../utils/banglaAndPolicyLogic';
 
 interface TextToolRunnerProps {
   tool: ToolDefinition;
@@ -48,6 +63,15 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
   const [sortMode, setSortMode] = useState<'none' | 'asc' | 'desc' | 'length-asc' | 'reverse'>(
     'none'
   );
+
+  // 5. Bijoy ⇄ Unicode & Bangla Taka Words state
+  const [banglaTab, setBanglaTab] = useState<'uni-to-bijoy' | 'bijoy-to-uni' | 'taka-words'>(
+    'uni-to-bijoy'
+  );
+  const [banglaInput, setBanglaInput] = useState(
+    'আমার সোনার বাংলা, আমি তোমায় ভালোবাসি। ২০২৬ সালে বাংলাদেশের সরকারি ও দাপ্তরিক ফরম পূরণ করুন।'
+  );
+  const [takaAmountInput, setTakaAmountInput] = useState<string>('125500');
 
   const copyToClipboard = (val: string) => {
     navigator.clipboard.writeText(val);
@@ -318,6 +342,237 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
             className="w-full p-4 text-sm leading-relaxed bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:outline-2 focus:outline-[#4F46E5]"
           />
         </div>
+      </div>
+    );
+  }
+
+  // ==========================================
+  // 5. BIJOY ⇄ UNICODE & BANGLA TAKA WORDS CONVERTER
+  // ==========================================
+  if (tool.id === 'bijoy-unicode-converter') {
+    const convertedText =
+      banglaTab === 'uni-to-bijoy'
+        ? convertUnicodeToBijoy(banglaInput)
+        : banglaTab === 'bijoy-to-uni'
+        ? convertBijoyToUnicode(banglaInput)
+        : '';
+
+    const normalizedAmount = Number(
+      takaAmountInput.replace(/,/g, '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+    );
+    const validAmount = Number.isFinite(normalizedAmount) ? normalizedAmount : 0;
+    const bnTakaWords = numberToWordsBn(validAmount, true);
+    const enTakaWords = numberToWordsEn(validAmount, true);
+    const bnFormattedDigits = toBanglaDigits(
+      validAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+    );
+
+    const handleSwapDirection = () => {
+      if (banglaTab === 'uni-to-bijoy') {
+        setBanglaInput(convertedText);
+        setBanglaTab('bijoy-to-uni');
+      } else if (banglaTab === 'bijoy-to-uni') {
+        setBanglaInput(convertedText);
+        setBanglaTab('uni-to-bijoy');
+      }
+    };
+
+    return (
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (banglaTab === 'bijoy-to-uni') {
+                  setBanglaInput(convertBijoyToUnicode(banglaInput));
+                }
+                setBanglaTab('uni-to-bijoy');
+              }}
+              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+                banglaTab === 'uni-to-bijoy'
+                  ? 'bg-[#4F46E5] text-white'
+                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+              }`}
+            >
+              Unicode → Bijoy (ANSI)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (banglaTab === 'uni-to-bijoy') {
+                  setBanglaInput(convertUnicodeToBijoy(banglaInput));
+                }
+                setBanglaTab('bijoy-to-uni');
+              }}
+              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+                banglaTab === 'bijoy-to-uni'
+                  ? 'bg-[#4F46E5] text-white'
+                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+              }`}
+            >
+              Bijoy (ANSI) → Unicode
+            </button>
+            <button
+              type="button"
+              onClick={() => setBanglaTab('taka-words')}
+              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+                banglaTab === 'taka-words'
+                  ? 'bg-[#4F46E5] text-white'
+                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+              }`}
+            >
+              Number to Taka Words (কথায় টাকা)
+            </button>
+          </div>
+
+          {banglaTab !== 'taka-words' && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSwapDirection}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/50 border border-[#E2E8F0] rounded-lg"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#4F46E5]" />
+                <span>Swap Input &amp; Output</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setBanglaInput(
+                    banglaTab === 'uni-to-bijoy'
+                      ? 'আমার সোনার বাংলা, আমি তোমায় ভালোবাসি। ২০২৬'
+                      : 'Avgvi †mvbvi evsjv, Avwg †Zvgvq fv‡jvevwm| 2026'
+                  )
+                }
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:underline"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Sample</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {banglaTab !== 'taka-words' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="bangla-src-input" className="text-xs font-semibold text-[#0F172A]">
+                  {banglaTab === 'uni-to-bijoy'
+                    ? 'Unicode Bengali Input (ইউনিকোড টেক্সট)'
+                    : 'Bijoy ANSI Input (বিজয় SutonnyMJ টেক্সট)'}
+                </label>
+                {banglaInput && (
+                  <button
+                    type="button"
+                    onClick={() => setBanglaInput('')}
+                    className="text-xs font-medium text-[#64748B] hover:text-[#DC2626]"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <textarea
+                id="bangla-src-input"
+                rows={9}
+                value={banglaInput}
+                onChange={(e) => setBanglaInput(e.target.value)}
+                placeholder={
+                  banglaTab === 'uni-to-bijoy'
+                    ? 'ইউনিকোড বাংলা এখানে লিখুন বা পেস্ট করুন...'
+                    : 'Paste Bijoy ANSI text here (e.g. Avgvi †mvbvi evsjv)...'
+                }
+                className="w-full p-3.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="bangla-out-input" className="text-xs font-semibold text-[#0F172A]">
+                  {banglaTab === 'uni-to-bijoy'
+                    ? 'Bijoy ANSI Output (SutonnyMJ ফন্টের জন্য)'
+                    : 'Unicode Bengali Output (ওয়েব ও সরকারি ফরমের জন্য)'}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(convertedText)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                >
+                  {copied ? (
+                    <Check className="w-3.5 h-3.5 text-[#059669]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>{copied ? 'Copied' : 'Copy Output'}</span>
+                </button>
+              </div>
+              <textarea
+                id="bangla-out-input"
+                rows={9}
+                readOnly
+                value={convertedText}
+                className="w-full p-3.5 text-sm bg-white border border-[#E2E8F0] rounded-xl leading-relaxed"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="max-w-md">
+              <label htmlFor="taka-amount-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                Enter Amount in Taka / Number (টাকার পরিমাণ লিখুন)
+              </label>
+              <input
+                id="taka-amount-input"
+                type="text"
+                value={takaAmountInput}
+                onChange={(e) => setTakaAmountInput(e.target.value)}
+                placeholder="e.g. 125500"
+                className="w-full px-3.5 py-2.5 text-base font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-5 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#4F46E5]">
+                    Bangla Taka in Words (বাংলায় কথায় টাকা)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(bnTakaWords)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <p className="text-lg font-bold text-[#0F172A]">{bnTakaWords}</p>
+                <p className="text-xs text-[#64748B]">বাংলা অঙ্কে: ৳{bnFormattedDigits}</p>
+              </div>
+
+              <div className="p-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#64748B]">
+                    English South-Asian Lakh/Crore Words
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(enTakaWords)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <p className="text-lg font-bold text-[#0F172A]">{enTakaWords}</p>
+                <p className="text-xs text-[#64748B] font-mono">
+                  BDT {validAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
