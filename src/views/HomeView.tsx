@@ -51,7 +51,7 @@ const HOME_FAQS = [
   {
     question: 'How does VibeDesk support English and regional languages like Bengali?',
     answer:
-      'English is the main language across VibeDesk for global utilities (PDF, Image, Calculators, Converters, and Developer tools). For country-specific public documents—such as the 68 official Bangladeshi government, scholarship, NID, and birth registration forms—we provide native bilingual Bengali and English interfaces and print-ready A4 templates.',
+      'English is the main language across VibeDesk for global utilities (PDF, Image, Calculators, Converters, and Developer tools). For country-specific public documents—such as the 72 official Bangladeshi government, marriage & divorce statutory forms, scholarship, NID, and birth registration forms—we provide native bilingual Bengali and English interfaces and print-ready A4 templates.',
   },
   {
     question: 'Which web browsers and devices are supported?',
@@ -360,6 +360,34 @@ export function HomeView({ onNavigate }: HomeViewProps) {
                   </span>
                 </a>
               ))}
+            </div>
+
+            <div className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 text-xs font-bengali">
+              <span className="font-bold text-[#0F172A]">
+                বিবাহ ও তালাকের আসল সরকারি ফরম (গেজেট ২০২৫ ও ফরম ১৬০১):
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: 'নিকাহনামা ১৬০১', path: '/forms/marriage-kabinnama-form/' },
+                  { label: 'বিবাহ সনদ (ফরম ঘ-১)', path: '/forms/marriage-certificate-form-d1/' },
+                  { label: 'স্বামী কর্তৃক তালাক নোটিশ', path: '/forms/divorce-notice-form/' },
+                  { label: 'স্ত্রী কর্তৃক তালাক নোটিশ', path: '/forms/wife-divorce-notice-form/' },
+                  { label: 'তালাক সনদ (ফরম ছ-১)', path: '/forms/divorce-certificate-form-g1/' },
+                  { label: 'ইংরেজি তালাক সনদ', path: '/forms/divorce-certificate-english/' },
+                ].map((link) => (
+                  <a
+                    key={link.path}
+                    href={link.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(link.path);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-[#EEF2FF] text-[#0F172A] hover:text-[#4F46E5] border border-[#E2E8F0] transition-colors font-medium"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
             </div>
           </section>
         )}

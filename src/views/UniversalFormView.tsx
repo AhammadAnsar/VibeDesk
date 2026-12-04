@@ -13,7 +13,12 @@ import {
   Edit3,
   ZoomIn,
   ZoomOut,
+  ArrowRight,
 } from 'lucide-react';
+import {
+  getRelatedFormsForForm,
+  getRelatedToolsForFormCategory,
+} from '../data/internalLinkGraph';
 import {
   FormDefinition,
   loadFormDraft,
@@ -297,6 +302,17 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
             className="hover:text-[#0F172A] transition-colors"
           >
             Form Filler
+          </a>
+          <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60" />
+          <a
+            href={`/forms/?cat=${form.categoryId}`}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(`/forms/?cat=${form.categoryId}`);
+            }}
+            className="hover:text-[#0F172A] transition-colors font-bengali"
+          >
+            {form.categoryBn}
           </a>
           <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60" />
           <span className="font-medium text-[#0F172A] truncate max-w-[220px] sm:max-w-none font-bengali">
@@ -610,15 +626,147 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
 
         {/* Concise FAQ */}
         {form.faqs.length > 0 && (
-          <section className="pt-4 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-3 gap-6 font-bengali">
+          <section className="pt-4 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-2 gap-6 font-bengali">
             {form.faqs.map((faq) => (
-              <div key={faq.question}>
-                <h2 className="text-sm font-bold text-[#0F172A]">{faq.question}</h2>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{faq.answer}</p>
+              <div key={faq.question} className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                <h2 className="text-sm font-bold text-[#0F172A] leading-snug">{faq.question}</h2>
+                <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">{faq.answer}</p>
               </div>
             ))}
           </section>
         )}
+
+        {/* Internal Links: Sibling Forms in Same Category + Related Browser Tools */}
+        {(() => {
+          const { siblingForms, crossCategoryForms } = getRelatedFormsForForm(form, 8);
+          const relatedTools = getRelatedToolsForFormCategory(form.categoryId);
+          return (
+            <section
+              aria-label="সংশ্লিষ্ট অন্যান্য ফরম ও সহায়ক টুলস"
+              className="pt-6 border-t border-[#E2E8F0] space-y-6 font-bengali"
+            >
+              {siblingForms.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
+                      {form.categoryBn} বিভাগের অন্যান্য অফিশিয়াল ফরম
+                    </h2>
+                    <a
+                      href={`/forms/?cat=${form.categoryId}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(`/forms/?cat=${form.categoryId}`);
+                      }}
+                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                    >
+                      এই বিভাগের সব ফরম দেখুন →
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {siblingForms.map((sib) => (
+                      <a
+                        key={sib.id}
+                        href={`/forms/${sib.slug}/`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/forms/${sib.slug}/`);
+                        }}
+                        className="group p-4 bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-xl transition-colors flex flex-col justify-between gap-2"
+                      >
+                        <div className="space-y-1">
+                          {sib.formCode && (
+                            <div className="text-[11px] text-[#64748B] truncate">{sib.formCode}</div>
+                          )}
+                          <div className="text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
+                            {sib.bengaliTitle}
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]">
+                          <span>ফরম খুলুন</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#0F172A]">
+                      ডকুমেন্ট প্রস্তুতির সহায়ক ব্রাউজার টুলস
+                    </h3>
+                    <a
+                      href="/tools/"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('/tools/');
+                      }}
+                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                    >
+                      সব টুলস →
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {relatedTools.map((t) => (
+                      <a
+                        key={t.id}
+                        href={`/${t.category}/${t.slug}/`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/${t.category}/${t.slug}/`);
+                        }}
+                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 transition-colors flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-semibold text-[#0F172A] font-sans truncate">
+                          {t.name}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#0F172A]">
+                      অন্যান্য জনপ্রিয় সরকারি ফরম
+                    </h3>
+                    <a
+                      href="/forms/"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('/forms/');
+                      }}
+                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                    >
+                      সকল ফরম →
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {crossCategoryForms.map((cf) => (
+                      <a
+                        key={cf.id}
+                        href={`/forms/${cf.slug}/`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/forms/${cf.slug}/`);
+                        }}
+                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 transition-colors flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-semibold text-[#0F172A] truncate">
+                          {cf.bengaliTitle}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
       </div>
 
       {/* Single Mobile Sticky Bottom Thumb Bar (h-14) */}

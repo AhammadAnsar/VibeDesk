@@ -43,6 +43,7 @@ import { AdSlot } from '../components/AdSlot';
 
 interface FormsDirectoryViewProps {
   onNavigate: (path: string) => void;
+  searchQueryString?: string;
 }
 
 const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -54,11 +55,12 @@ function toBnNumber(n: number): string {
 }
 
 const QUICK_SEARCH_TERMS = [
+  { label: 'নিকাহনামা ১৬০১', slug: 'marriage-kabinnama-form' },
+  { label: 'বিবাহ সনদ (ঘ-১)', slug: 'marriage-certificate-form-d1' },
+  { label: 'তালাকের নোটিশ', slug: 'divorce-notice-form' },
   { label: 'উপবৃত্তি ফরম', slug: 'hsp-mis-upobritti' },
-  { label: 'ফ্যামিলি কার্ড (টিসিবি)', slug: 'family-tcb-card' },
-  { label: 'জন্ম নিবন্ধন ফরম', slug: 'birth-registration-new' },
+  { label: 'জন্ম নিবন্ধন', slug: 'birth-registration-new' },
   { label: 'ভোটার ফরম-১৩', slug: 'voter-transfer-form-13' },
-  { label: 'সরকারি এসিআর (ACR)', slug: 'govt-acr-form' },
 ];
 
 function PriorityThumbnailCard({
@@ -276,13 +278,35 @@ function EditorialDocumentCard({
   );
 }
 
-export function FormsDirectoryView({ onNavigate }: FormsDirectoryViewProps) {
+export function FormsDirectoryView({
+  onNavigate,
+  searchQueryString = '',
+}: FormsDirectoryViewProps) {
+  const resolveCategoryFromQuery = (qs: string): FormCategoryId | 'all' => {
+    try {
+      const cat = new URLSearchParams(qs).get('cat');
+      if (cat && BANGLADESH_FORM_CATEGORIES.some((c) => c.id === cat)) {
+        return cat as FormCategoryId;
+      }
+    } catch {
+      // ignore invalid query strings
+    }
+    return 'all';
+  };
+
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<FormCategoryId | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<FormCategoryId | 'all'>(() =>
+    resolveCategoryFromQuery(searchQueryString || (typeof window !== 'undefined' ? window.location.search : ''))
+  );
   const [overlay, setOverlay] = useState<ExportOverlayState>(INITIAL_EXPORT_OVERLAY);
   const activeBlobRef = useRef<{ url: string; filename: string } | null>(null);
   const lastExportRef = useRef<(() => void) | null>(null);
   const directoryListRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nextCat = resolveCategoryFromQuery(searchQueryString);
+    setSelectedCategory(nextCat);
+  }, [searchQueryString]);
 
   useEffect(() => {
     return () => {
@@ -825,6 +849,49 @@ export function FormsDirectoryView({ onNavigate }: FormsDirectoryViewProps) {
                 <span>নির্দেশিকা পড়ুন</span>
                 <ArrowRight className="w-3 h-3" />
               </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Helpful Document Preparation Tools Cross-Link Strip */}
+      <section className="pt-4 border-t border-[#E2E8F0] space-y-3.5 font-bengali">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-[#0F172A]">
+            ফরম ও কাগজপত্র প্রস্তুত করার সহায়ক ব্রাউজার টুলস
+          </h2>
+          <a
+            href="/tools/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/tools/');
+            }}
+            className="text-xs font-semibold text-[#4F46E5] hover:underline"
+          >
+            সকল ব্রাউজার টুলস দেখুন →
+          </a>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            { label: 'PDF মার্জ (একত্রিত করুন)', sub: 'Merge PDF', path: '/pdf/merge-pdf/' },
+            { label: 'ছবির সাইজ ঠিক করুন', sub: 'Image Resizer', path: '/images/resize-image/' },
+            { label: 'বিজয় ↔ ইউনিকোড কনভার্টার', sub: 'Bijoy to Unicode', path: '/text-tools/bijoy-to-unicode/' },
+            { label: 'সরকারি বেতন স্কেল ২০২৬', sub: 'Salary Calculator', path: '/calculators/salary-calculator/' },
+            { label: 'এমপিও শিক্ষক বেতন হিসাব', sub: 'MPO Calculator', path: '/calculators/mpo-salary-calculator/' },
+          ].map((item) => (
+            <a
+              key={item.path}
+              href={item.path}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(item.path);
+              }}
+              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors flex flex-col justify-between gap-1.5"
+            >
+              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5]">
+                {item.label}
+              </div>
+              <span className="text-[11px] font-sans text-[#64748B]">{item.sub} →</span>
             </a>
           ))}
         </div>

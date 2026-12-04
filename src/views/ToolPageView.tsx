@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
-import { ChevronRight, ShieldCheck, CheckCircle2, Info } from 'lucide-react';
+import { ChevronRight, ShieldCheck, CheckCircle2, Info, ArrowRight } from 'lucide-react';
 import {
   ToolDefinition,
   getCategoryBySlug,
   getRelatedTools,
 } from '../data/toolRegistry';
+import { getRelatedFormsForToolCategory } from '../data/internalLinkGraph';
 import { recordToolVisit } from '../utils/localUsage';
 import { ToolIcon } from '../components/ToolIcon';
 import { ToolCard } from '../components/ToolCard';
@@ -197,18 +198,62 @@ export function ToolPageView({ tool, onNavigate }: ToolPageViewProps) {
         </section>
       )}
 
-      {/* 8. Related Tools (Omitted for self-contained pure-language Pay Scale 2026 tools to keep page distraction-free with zero language mixing) */}
+      {/* 8. Related Tools & Official Forms (Omitted for self-contained pure-language Pay Scale 2026 tools to keep page distraction-free with zero language mixing) */}
       {!isSelfContainedPayScaleTool && (
-        <section className="pt-4 border-t border-[#E2E8F0]">
-          <h2 className="font-display text-lg font-bold text-[#0F172A] mb-4">
-            Related Tools in {category?.shortName}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {relatedTools.map((rel) => (
-              <ToolCard key={rel.id} tool={rel} onNavigate={onNavigate} compact />
-            ))}
-          </div>
-        </section>
+        <>
+          <section className="pt-4 border-t border-[#E2E8F0]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] mb-4">
+              Related Tools in {category?.shortName}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {relatedTools.map((rel) => (
+                <ToolCard key={rel.id} tool={rel} onNavigate={onNavigate} compact />
+              ))}
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-[#E2E8F0]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+              <h2 className="font-display text-base font-bold text-[#0F172A]">
+                Popular Official Forms &amp; Printable Templates
+              </h2>
+              <a
+                href="/forms/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/forms/');
+                }}
+                className="text-xs font-semibold text-[#4F46E5] hover:underline"
+              >
+                Explore All Official Forms →
+              </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {getRelatedFormsForToolCategory(tool.category).map((rf) => (
+                <a
+                  key={rf.id}
+                  href={`/forms/${rf.slug}/`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/forms/${rf.slug}/`);
+                  }}
+                  className="group p-4 bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 rounded-xl transition-colors flex flex-col justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-[11px] text-[#64748B] truncate">{rf.category}</div>
+                    <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] mt-0.5 leading-snug">
+                      {rf.title}
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#4F46E5]">
+                    <span>Open Form</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        </>
       )}
     </div>
   );

@@ -4,9 +4,67 @@ import type { PayCalcLocale } from '../../../utils/nationalPayScale2026Logic';
 interface PayScaleEditorialGuideProps {
   mode: 'govt' | 'mpo';
   locale: PayCalcLocale;
+  onNavigate?: (path: string) => void;
 }
 
-export function PayScaleEditorialGuide({ mode, locale }: PayScaleEditorialGuideProps) {
+function PayScaleRelatedLinks({
+  mode,
+  bn,
+  onNavigate,
+}: {
+  mode: 'govt' | 'mpo';
+  bn: boolean;
+  onNavigate?: (path: string) => void;
+}) {
+  const links = bn
+    ? [
+        mode === 'mpo'
+          ? { label: 'সরকারি বেতন স্কেল ২০২৬ ক্যালকুলেটর', path: '/calculators/salary-calculator/' }
+          : { label: 'এমপিও শিক্ষক বেতন ক্যালকুলেটর', path: '/calculators/mpo-salary-calculator/' },
+        { label: 'পে-ফিক্সেশন ও উচ্চতর স্কেল ফরম', path: '/forms/pay-fixation-higher-scale/' },
+        { label: 'বার্ষিক গোপনীয় অনুবেদন ফরম', path: '/forms/govt-acr-form/' },
+        { label: 'পেনশন ও পারিবারিক পেনশন ফরম', path: '/forms/pension-family-pension/' },
+        { label: 'সরকারি চাকরিজীবী ফরমসমূহ', path: '/forms/?cat=govt-employee' },
+        { label: 'সকল ক্যালকুলেটর', path: '/calculators/' },
+      ]
+    : [
+        mode === 'mpo'
+          ? { label: 'Govt Pay Scale 2026 Calculator', path: '/calculators/salary-calculator/' }
+          : { label: 'MPO Teacher Salary Calculator', path: '/calculators/mpo-salary-calculator/' },
+        { label: 'Pay Fixation & Higher Scale Form', path: '/forms/pay-fixation-higher-scale/' },
+        { label: 'Annual Confidential Report Form', path: '/forms/govt-acr-form/' },
+        { label: 'Pension & Family Pension Form', path: '/forms/pension-family-pension/' },
+        { label: 'Government Employee Forms', path: '/forms/?cat=govt-employee' },
+        { label: 'All Calculators', path: '/calculators/' },
+      ];
+
+  return (
+    <div className="space-y-3 pt-4 border-t border-slate-200">
+      <h3 className="text-sm font-bold text-slate-900">
+        {bn ? 'সম্পর্কিত বেতন ক্যালকুলেটর ও অফিশিয়াল ফরম' : 'Related Salary Calculators & Official Forms'}
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        {links.map((item) => (
+          <a
+            key={item.path}
+            href={item.path}
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate(item.path);
+              }
+            }}
+            className="inline-flex items-center px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#0E2A47] text-xs font-semibold text-slate-800 hover:text-[#0E2A47] transition-colors"
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PayScaleEditorialGuide({ mode, locale, onNavigate }: PayScaleEditorialGuideProps) {
   const bn = locale === 'bn';
 
   if (mode === 'mpo') {
@@ -103,6 +161,8 @@ export function PayScaleEditorialGuide({ mode, locale }: PayScaleEditorialGuideP
             ))}
           </div>
         </div>
+
+        <PayScaleRelatedLinks mode="mpo" bn={bn} onNavigate={onNavigate} />
 
         <p className="text-xs text-slate-500 border-t border-slate-200 pt-3 leading-relaxed">
           {bn
@@ -206,6 +266,8 @@ export function PayScaleEditorialGuide({ mode, locale }: PayScaleEditorialGuideP
           ))}
         </div>
       </div>
+
+      <PayScaleRelatedLinks mode="govt" bn={bn} onNavigate={onNavigate} />
 
       <p className="text-xs text-slate-500 border-t border-slate-200 pt-3 leading-relaxed">
         {bn

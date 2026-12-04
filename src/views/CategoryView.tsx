@@ -194,12 +194,12 @@ export function CategoryView({ category, onNavigate }: CategoryViewProps) {
         </section>
       )}
 
-      {/* 8. Related Categories */}
+      {/* 8. Related Categories & Official Forms Hub */}
       <section className="pt-4 border-t border-[#E2E8F0]">
         <h2 className="font-display text-base font-bold text-[#0F172A] mb-4">
-          Explore Other Categories
+          Explore Other Categories &amp; Official Forms
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {relatedCategories.map((rel) => (
             <a
               key={rel.slug}
@@ -216,6 +216,19 @@ export function CategoryView({ category, onNavigate }: CategoryViewProps) {
               <ArrowRight className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#4F46E5] shrink-0" />
             </a>
           ))}
+          <a
+            href="/forms/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/forms/');
+            }}
+            className="group p-4 bg-white border border-[#E2E8F0] rounded-xl hover:border-[#4F46E5]/40 flex items-center justify-between gap-2 transition-colors"
+          >
+            <span className="text-xs font-semibold text-[#0F172A] group-hover:text-[#4F46E5] truncate">
+              Bangladesh Official Form Filler (PDF &amp; Word)
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#4F46E5] shrink-0" />
+          </a>
         </div>
       </section>
     </div>

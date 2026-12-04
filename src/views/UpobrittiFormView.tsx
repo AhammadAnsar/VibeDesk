@@ -1400,6 +1400,50 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
           ))}
         </section>
       )}
+
+      {/* Related Official Forms & Preparation Tools */}
+      <section className="pt-6 border-t border-[#E2E8F0] space-y-3 font-bengali">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-[#0F172A]">
+            অন্যান্য প্রয়োজনীয় ফরম ও সহায়ক টুলস
+          </h2>
+          <a
+            href="/forms/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/forms/');
+            }}
+            className="text-xs font-semibold text-[#4F46E5] hover:underline"
+          >
+            সকল ফরম দেখুন →
+          </a>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[
+            { label: 'ভর্তি সহায়তা আবেদন ফরম (PMEAT)', sub: 'শিক্ষা ও উপবৃত্তি', path: '/forms/pmeat-vorti-sohayota/' },
+            { label: 'নতুন জন্ম নিবন্ধন আবেদন ফরম', sub: 'জন্ম সনদ ও স্থানীয় সরকার', path: '/forms/birth-registration-new/' },
+            { label: 'বাংলাদেশ ফরম নং ১৬০১ (নিকাহনামা)', sub: 'বিবাহ ও তালাক ফরম', path: '/forms/marriage-kabinnama-form/' },
+            { label: 'ছবির সাইজ পরিবর্তন করুন (Resize)', sub: 'পাসপোর্ট/স্ট্যাম্প সাইজ ছবি', path: '/images/resize-image/' },
+            { label: 'ছবি কমপ্রেস করুন (KB কমান)', sub: 'অনলাইন আপলোডের জন্য', path: '/images/compress-image/' },
+            { label: 'পিডিএফ মার্জ (PDF Merge)', sub: 'একাধিক ডকুমেন্ট একত্র করুন', path: '/pdf/merge-pdf/' },
+          ].map((item) => (
+            <a
+              key={item.path}
+              href={item.path}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(item.path);
+              }}
+              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors"
+            >
+              <div className="text-[11px] font-medium text-[#64748B]">{item.sub}</div>
+              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] mt-0.5 leading-snug">
+                {item.label}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
 
       {/* Single Clean Mobile Sticky Thumb Action Bar (h-14) */}

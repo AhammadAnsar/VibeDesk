@@ -1,7 +1,7 @@
 /**
  * VibeDesk Centralized Form Filler Registry
- * Exposes all 10 categories and 68 official Bangladeshi forms with local draft persistence,
- * priority flags, and SEO metadata.
+ * Exposes all 10 categories and 72 official Bangladeshi forms with local draft persistence,
+ * priority flags, bespoke statutory layouts, and SEO/AEO metadata.
  */
 import {
   BANGLADESH_FORM_CATEGORIES,
@@ -10,6 +10,7 @@ import {
   FormCategoryId,
   FormCategoryMeta,
 } from './bangladeshFormsCatalog';
+import type { MarriageDivorceTemplateId } from './marriageDivorceFormsData';
 
 export interface FormFAQ {
   question: string;
@@ -44,6 +45,7 @@ export interface FormDefinition {
   supportsPhoto: boolean;
   supportsSignature: boolean;
   logoMode: 'bd-govt' | 'pmeat' | 'none';
+  templateVariant?: MarriageDivorceTemplateId;
   seed: CatalogFormSeed;
   searchKeywords: string[];
   verifiedCapabilities: string[];
@@ -181,7 +183,7 @@ function buildFormGuidance(seed: CatalogFormSeed, cat: FormCategoryMeta): FormGu
 function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
   const cat = CATEGORY_LOOKUP.get(seed.categoryId)!;
   const isUpobritti = seed.slug === 'hsp-mis-upobritti';
-  const guidance = buildFormGuidance(seed, cat);
+  const guidance = seed.customGuidance ?? buildFormGuidance(seed, cat);
   const codeLabel = seed.formCode ? ` (${seed.formCode})` : '';
 
   return {
@@ -199,14 +201,18 @@ function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
     pdfAssetUrl: isUpobritti
       ? '/assets/aistudio/HSP_MIS_Upobritti_form_fc8d5764.pdf'
       : '',
-    pageCount: isUpobritti ? 5 : 1,
-    language: 'বাংলা ফরম · English / বাংলা',
+    pageCount: seed.customPageCount ?? (isUpobritti ? 5 : 1),
+    language:
+      seed.templateVariant === 'divorce-certificate-en'
+        ? 'English Official Certificate · ইংরেজি সনদ'
+        : 'বাংলা ফরম · English / বাংলা',
     publishedAt: '2026-12-01',
     status: 'published',
     isTopPriority: Boolean(seed.isTopPriority),
     supportsPhoto: Boolean(seed.supportsPhoto),
     supportsSignature: seed.supportsSignature !== false,
     logoMode: seed.logoMode ?? 'bd-govt',
+    templateVariant: seed.templateVariant,
     seed,
     searchKeywords: [
       ...seed.searchKeywords,
@@ -240,42 +246,47 @@ function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
           'ডাউনলোড অপশন থেকে পূরণকৃত PDF, খালি PDF অথবা Word (.docx) নিন।',
         ],
     guidance,
-    faqs: isUpobritti
-      ? [
-          {
-            question: 'সমন্বিত উপবৃত্তি ফরমে আমার তথ্য বা ছবি কি কোনো সার্ভারে পাঠানো হয়?',
-            answer:
-              'না। শিক্ষার্থী ও অভিভাবকের সকল তথ্য, ছবি ও স্বাক্ষর কেবল আপনার নিজস্ব ব্রাউজারেই থাকে এবং ৫ পৃষ্ঠার এ৪ PDF সরাসরি আপনার ডিভাইসে তৈরি হয়।',
-          },
-          {
-            question: 'প্রতিষ্ঠানের পূরণীয় অংশ (EIIN ও কমিটির সুপারিশ) কি খালি রাখা যায়?',
-            answer:
-              'হ্যাঁ। শিক্ষার্থী নিজে আবেদন করলে Step 4-এ প্রতিষ্ঠানের অংশটি ডিফল্টভাবেই খালি থাকে যাতে শিক্ষা প্রতিষ্ঠান যাচাই করে পূরণ করতে পারে।',
-          },
-          {
-            question: 'মোবাইল থেকে কি উপবৃত্তির ফরম পূরণ করে প্রিন্ট-রেডি PDF নেওয়া যাবে?',
-            answer:
-              'হ্যাঁ। মোবাইল স্ক্রিনের নিচের বার থেকে এডিট ও প্রিভিউ পরিবর্তন করে এক ক্লিকেই এ৪ PDF ডাউনলোড বা সরাসরি প্রিন্ট করা যায়।',
-          },
-        ]
-      : [
-          {
-            question: `${seed.bengaliTitle}${codeLabel} অনলাইনে পূরণ না করেই কি খালি PDF বা Word ডাউনলোড করা যাবে?`,
-            answer: `হ্যাঁ। উপরের টুলবার থেকে সরাসরি "খালি PDF" বা "Word" বাটনে ক্লিক করে আপনি হাতের লেখায় পূরণের উপযোগী ব্লাঙ্ক ফরম অথবা সম্পাদনাযোগ্য .docx ফাইল নামাতে পারবেন।`,
-          },
-          {
-            question: `${seed.bengaliTitle} কোথায় জমা দিতে হয় এবং কী কী কাগজপত্র লাগে?`,
-            answer: `${guidance.submissionChannelBn} সাধারণত সাথে ${guidance.requiredDocsBn[0]} সংযুক্ত করতে হয়।`,
-          },
-          {
-            question: `${seed.authority} সংশ্লিষ্ট এই ফরমের লেখা তথ্যগুলো কি নিরাপদ থাকে?`,
-            answer:
-              'হ্যাঁ। আপনার লেখা কোনো নাম, এনআইডি, ঠিকানা বা স্বাক্ষর সার্ভারে পাঠানো হয় না—খসড়া শুধু আপনার ডিভাইসের ব্রাউজারেই অটো-সেভ থাকে।',
-          },
-        ],
+    faqs:
+      seed.customFaqs && seed.customFaqs.length > 0
+        ? seed.customFaqs
+        : isUpobritti
+          ? [
+              {
+                question: 'সমন্বিত উপবৃত্তি ফরমে আমার তথ্য বা ছবি কি কোনো সার্ভারে পাঠানো হয়?',
+                answer:
+                  'না। শিক্ষার্থী ও অভিভাবকের সকল তথ্য, ছবি ও স্বাক্ষর কেবল আপনার নিজস্ব ব্রাউজারেই থাকে এবং ৫ পৃষ্ঠার এ৪ PDF সরাসরি আপনার ডিভাইসে তৈরি হয়।',
+              },
+              {
+                question: 'প্রতিষ্ঠানের পূরণীয় অংশ (EIIN ও কমিটির সুপারিশ) কি খালি রাখা যায়?',
+                answer:
+                  'হ্যাঁ। শিক্ষার্থী নিজে আবেদন করলে Step 4-এ প্রতিষ্ঠানের অংশটি ডিফল্টভাবেই খালি থাকে যাতে শিক্ষা প্রতিষ্ঠান যাচাই করে পূরণ করতে পারে।',
+              },
+              {
+                question: 'মোবাইল থেকে কি উপবৃত্তির ফরম পূরণ করে প্রিন্ট-রেডি PDF নেওয়া যাবে?',
+                answer:
+                  'হ্যাঁ। মোবাইল স্ক্রিনের নিচের বার থেকে এডিট ও প্রিভিউ পরিবর্তন করে এক ক্লিকেই এ৪ PDF ডাউনলোড বা সরাসরি প্রিন্ট করা যায়।',
+              },
+            ]
+          : [
+              {
+                question: `${seed.bengaliTitle}${codeLabel} অনলাইনে পূরণ না করেই কি খালি PDF বা Word ডাউনলোড করা যাবে?`,
+                answer: `হ্যাঁ। উপরের টুলবার থেকে সরাসরি "খালি PDF" বা "Word" বাটনে ক্লিক করে আপনি হাতের লেখায় পূরণের উপযোগী ব্লাঙ্ক ফরম অথবা সম্পাদনাযোগ্য .docx ফাইল নামাতে পারবেন।`,
+              },
+              {
+                question: `${seed.bengaliTitle} কোথায় জমা দিতে হয় এবং কী কী কাগজপত্র লাগে?`,
+                answer: `${guidance.submissionChannelBn} সাধারণত সাথে ${guidance.requiredDocsBn[0]} সংযুক্ত করতে হয়।`,
+              },
+              {
+                question: `${seed.authority} সংশ্লিষ্ট এই ফরমের লেখা তথ্যগুলো কি নিরাপদ থাকে?`,
+                answer:
+                  'হ্যাঁ। আপনার লেখা কোনো নাম, এনআইডি, ঠিকানা বা স্বাক্ষর সার্ভারে পাঠানো হয় না—খসড়া শুধু আপনার ডিভাইসের ব্রাউজারেই অটো-সেভ থাকে।',
+              },
+            ],
     seoMetadata: {
-      title: `${seed.bengaliTitle} — PDF ও Word (.docx) | VibeDesk`,
-      description: `${seed.bengaliTitle} (${seed.title}) অনলাইনে সহজে পূরণ করে PDF ডাউনলোড অথবা খালি PDF ও Word ফাইল সেভ করুন সম্পূর্ণ ফ্রিতে।`,
+      title: seed.seoTitle ?? `${seed.bengaliTitle} — PDF ও Word (.docx) | VibeDesk`,
+      description:
+        seed.seoDescription ??
+        `${seed.bengaliTitle} (${seed.title}) অনলাইনে সহজে পূরণ করে PDF ডাউনলোড অথবা খালি PDF ও Word ফাইল সেভ করুন সম্পূর্ণ ফ্রিতে।`,
     },
   };
 }

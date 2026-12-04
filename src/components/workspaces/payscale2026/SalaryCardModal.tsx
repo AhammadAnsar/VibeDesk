@@ -1,9 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Lock, Download, FileText, Share2, Check, ImagePlus, RotateCcw } from 'lucide-react';
+import {
+  X,
+  Download,
+  FileText,
+  Share2,
+  Check,
+  Copy,
+  ExternalLink,
+  ImagePlus,
+  RotateCcw,
+} from 'lucide-react';
 import { toBanglaDigits } from '../../../utils/banglaAndPolicyLogic';
 import {
   buildFacebookShareUrl,
+  buildSalaryShareCaption,
   formatShortGradeName,
+  getCanonicalSalaryCalculatorUrl,
   getGradeScaleRow,
   type GovtSalary2026CalculationResult,
   type MpoSalary2026Result,
@@ -13,6 +25,8 @@ import {
 import {
   downloadSalaryCardPng,
   downloadSalaryStatementPdf,
+  generateSalaryCardPngBlob,
+  triggerBlobDownload,
   type SalaryExportMeta,
 } from '../../../utils/salaryCardPdfExporter';
 
@@ -33,8 +47,6 @@ interface SalaryCardModalProps {
   onWorkplaceChange: (v: string) => void;
   customLogoDataUrl: string;
   onCustomLogoChange: (dataUrl: string) => void;
-  isUnlocked: boolean;
-  onUnlock: () => void;
 }
 
 function fmtMoney(amount: number, locale: PayCalcLocale): string {
@@ -44,6 +56,48 @@ function fmtMoney(amount: number, locale: PayCalcLocale): string {
 
 function fmtNum(n: number | string, locale: PayCalcLocale): string {
   return locale === 'bn' ? toBanglaDigits(n) : String(n);
+}
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      const result = await Promise.race<'ok' | 'timeout'>([
+        navigator.clipboard.writeText(text).then(() => 'ok' as const),
+        new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 400)),
+      ]);
+      if (result === 'ok') return true;
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function openExternalLinkInNewTab(href: string): void {
+  if (typeof document === 'undefined') return;
+  const link = document.createElement('a');
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 export function SalaryCardModal({
@@ -63,21 +117,27 @@ export function SalaryCardModal({
   onWorkplaceChange,
   customLogoDataUrl,
   onCustomLogoChange,
-  isUnlocked,
-  onUnlock,
 }: SalaryCardModalProps) {
   const [activeTab, setActiveTab] = useState<'card' | 'timeline'>('card');
-  const [downloadingType, setDownloadingType] = useState<'png' | 'pdf' | null>(null);
-  const [downloadMessage, setDownloadMessage] = useState<string>('');
+  const [activeAction, setActiveAction] = useState<'share' | 'png' | 'pdf' | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [statusKind, setStatusKind] = useState<'success' | 'share-desktop' | 'error' | null>(null);
+  const [captionCopied, setCaptionCopied] = useState<boolean>(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -101,22 +161,9 @@ export function SalaryCardModal({
       ? govtResult!.full2026GrossInWordsBn
       : govtResult!.full2026GrossInWordsEn;
 
-  const currentUrl =
-    typeof window !== 'undefined'
-      ? window.location.href
-      : mode === 'mpo'
-      ? 'https://vibedesk.si/calculators/mpo-salary-calculator/'
-      : 'https://vibedesk.si/calculators/salary-calculator/';
-
-  const shareQuote = bn
-    ? mode === 'mpo'
-      ? `জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী আমার এমপিও স্যালারি হিসাব করলাম। আপনিও হিসাব করুন:`
-      : `জাতীয় বেতনস্কেল ২০২৬ অনুযায়ী আমার সরকারি স্যালারি হিসাব করলাম। আপনিও হিসাব করুন:`
-    : mode === 'mpo'
-    ? `Calculated my 2026 MPO salary on VibeDesk. Check yours here:`
-    : `Calculated my 2026 National Pay Scale salary on VibeDesk. Check yours here:`;
-
-  const fbShareHref = buildFacebookShareUrl(currentUrl, shareQuote);
+  const canonicalShareUrl = getCanonicalSalaryCalculatorUrl(mode);
+  const shareCaption = buildSalaryShareCaption(mode, locale, canonicalShareUrl);
+  const fbShareHref = buildFacebookShareUrl(canonicalShareUrl, shareCaption);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -137,10 +184,109 @@ export function SalaryCardModal({
     }
   };
 
+  const handleCopyCaption = async () => {
+    const ok = await copyTextSafe(shareCaption);
+    if (ok) {
+      setCaptionCopied(true);
+      setTimeout(() => setCaptionCopied(false), 2200);
+    }
+  };
+
+  const handleShareOnFacebook = async () => {
+    if (activeAction) return;
+    setActiveAction('share');
+    setStatusMessage('');
+    setStatusKind(null);
+
+    try {
+      const { blob, filename } = await generateSalaryCardPngBlob({
+        meta,
+        govtResult,
+        mpoResult,
+        timeline,
+      });
+
+      const copied = await copyTextSafe(shareCaption);
+      setCaptionCopied(copied);
+
+      // Mobile browsers with Web Share Level 2 file sharing: share the PNG image + caption directly.
+      // Desktop browsers always use the save-PNG + auto-copy caption + open Facebook composer flow.
+      const cardFile =
+        typeof File !== 'undefined' ? new File([blob], filename, { type: 'image/png' }) : null;
+      const isMobileDevice =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      let canNativeShareFile = false;
+      if (
+        isMobileDevice &&
+        cardFile &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function'
+      ) {
+        try {
+          canNativeShareFile = navigator.canShare({ files: [cardFile] });
+        } catch {
+          canNativeShareFile = false;
+        }
+      }
+
+      if (canNativeShareFile && cardFile) {
+        try {
+          await navigator.share({
+            files: [cardFile],
+            title:
+              mode === 'mpo'
+                ? bn
+                  ? 'VibeDesk এমপিও স্যালারি কার্ড ২০২৬'
+                  : 'VibeDesk MPO Salary Card 2026'
+                : bn
+                ? 'VibeDesk সরকারি স্যালারি কার্ড ২০২৬'
+                : 'VibeDesk Government Salary Card 2026',
+            text: shareCaption,
+            url: canonicalShareUrl,
+          });
+          setStatusKind('success');
+          setStatusMessage(
+            bn
+              ? 'স্যালারি কার্ডের ছবি শেয়ার করা হয়েছে এবং ক্যাপশন কপি করা হয়েছে।'
+              : 'Salary Card image shared and caption copied.'
+          );
+          return;
+        } catch (shareErr) {
+          if (shareErr instanceof Error && shareErr.name === 'AbortError') {
+            return;
+          }
+          // Fall through to desktop save + Facebook open flow if native share fails
+        }
+      }
+
+      // Desktop / fallback flow: download PNG card, keep caption copied, and open Facebook composer
+      triggerBlobDownload(blob, filename);
+      setStatusKind('share-desktop');
+      setStatusMessage(
+        bn
+          ? 'স্যালারি কার্ডের ছবি সেভ ও ক্যাপশন কপি হয়েছে। ফেসবুক পোস্টে ছবি যুক্ত করে ক্যাপশন পেস্ট করুন।'
+          : 'Salary Card image saved and caption copied. Attach the image and paste the caption on Facebook.'
+      );
+      openExternalLinkInNewTab(fbShareHref);
+    } catch {
+      setStatusKind('error');
+      setStatusMessage(
+        bn
+          ? 'শেয়ারের জন্য কার্ড তৈরি করা যায়নি, আবার চেষ্টা করুন।'
+          : 'Could not prepare the card for sharing. Please try again.'
+      );
+    } finally {
+      setActiveAction(null);
+    }
+  };
+
   const handleDownloadCard = async () => {
-    if (!isUnlocked || downloadingType) return;
-    setDownloadingType('png');
-    setDownloadMessage('');
+    if (activeAction) return;
+    setActiveAction('png');
+    setStatusMessage('');
+    setStatusKind(null);
     try {
       await downloadSalaryCardPng({
         meta,
@@ -148,22 +294,25 @@ export function SalaryCardModal({
         mpoResult,
         timeline,
       });
-      setDownloadMessage(
+      setStatusKind('success');
+      setStatusMessage(
         bn ? 'স্যালারি কার্ড সফলভাবে ডাউনলোড হয়েছে।' : 'Salary Card downloaded successfully.'
       );
     } catch {
-      setDownloadMessage(
+      setStatusKind('error');
+      setStatusMessage(
         bn ? 'ডাউনলোডে সমস্যা হয়েছে, আবার চেষ্টা করুন।' : 'Download failed, please try again.'
       );
     } finally {
-      setDownloadingType(null);
+      setActiveAction(null);
     }
   };
 
   const handleDownloadStatement = async () => {
-    if (!isUnlocked || downloadingType) return;
-    setDownloadingType('pdf');
-    setDownloadMessage('');
+    if (activeAction) return;
+    setActiveAction('pdf');
+    setStatusMessage('');
+    setStatusKind(null);
     try {
       await downloadSalaryStatementPdf({
         meta,
@@ -171,17 +320,19 @@ export function SalaryCardModal({
         mpoResult,
         timeline,
       });
-      setDownloadMessage(
+      setStatusKind('success');
+      setStatusMessage(
         bn
           ? 'স্যালারি স্টেটমেন্ট পিডিএফ সফলভাবে ডাউনলোড হয়েছে।'
           : 'Salary Statement PDF downloaded successfully.'
       );
     } catch {
-      setDownloadMessage(
+      setStatusKind('error');
+      setStatusMessage(
         bn ? 'পিডিএফ তৈরিতে সমস্যা হয়েছে, আবার চেষ্টা করুন।' : 'PDF export failed, please try again.'
       );
     } finally {
-      setDownloadingType(null);
+      setActiveAction(null);
     }
   };
 
@@ -268,7 +419,8 @@ export function SalaryCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2840]/65 p-2 sm:p-4 backdrop-blur-xs"
+      data-testid="salary-modal-backdrop"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0B2840]/65 px-2.5 py-4 sm:p-6 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="salary-card-modal-title"
@@ -276,8 +428,11 @@ export function SalaryCardModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex max-h-[94vh] w-full max-w-[880px] flex-col overflow-hidden rounded-2xl border border-[#DCD2BC] bg-[#E7E1D3] shadow-2xl">
-        {/* Top Modal Header */}
+      <div
+        data-testid="salary-modal-dialog"
+        className="relative mx-auto my-1 sm:my-4 w-full max-w-[880px] rounded-2xl border border-[#DCD2BC] bg-[#E7E1D3] shadow-2xl overflow-hidden"
+      >
+        {/* Top Modal Header (scrolls smoothly with the rest of the dialog) */}
         <div className="flex items-center justify-between bg-[#0B2840] px-4 py-3 sm:px-6 text-white">
           <div className="min-w-0">
             <h2
@@ -373,8 +528,8 @@ export function SalaryCardModal({
           </button>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+        {/* Modal Content Body (unified scroll — no trapped inner scroll frame) */}
+        <div className="px-3 py-4 sm:px-6 sm:py-6">
           {activeTab === 'card' ? (
             <div className="space-y-4">
               {/* EXACT SECURITY-PAPER SALARY CARD CONTAINER */}
@@ -1023,96 +1178,128 @@ export function SalaryCardModal({
           )}
         </div>
 
-        {/* Sticky Footer: Facebook Share-to-Unlock + Download Actions */}
-        <div className="border-t border-[#DCD2BC] bg-[#FBF8F1] px-4 py-3.5 sm:px-6">
-          {!isUnlocked ? (
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm text-[#2C4961]">
-                  <Lock className="h-4 w-4 shrink-0 text-[#0B2840]" />
-                  <span>
-                    {bn
-                      ? 'ডাউনলোড আনলক করতে একবার ফেসবুকে শেয়ার করুন'
-                      : 'Share once on Facebook to unlock downloads'}
+        {/* Unified Action Row: Share on Facebook + Salary Card PNG + Statement PDF (no lock, no sticky freeze) */}
+        <div
+          data-testid="salary-modal-action-bar"
+          className="border-t border-[#DCD2BC] bg-[#FBF8F1] px-3.5 py-4 sm:px-6 sm:py-5 space-y-3"
+        >
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleShareOnFacebook}
+              disabled={activeAction !== null}
+              data-testid="facebook-share-btn"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-[#1877F2] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-[#166FE5] disabled:opacity-60 whitespace-nowrap"
+            >
+              <Share2 className="h-4 w-4 shrink-0" />
+              {activeAction === 'share' ? (
+                <span>{bn ? 'প্রস্তুত হচ্ছে...' : 'Preparing...'}</span>
+              ) : (
+                <>
+                  <span className="sm:hidden">{bn ? 'শেয়ার' : 'Share'}</span>
+                  <span className="hidden sm:inline">
+                    {bn ? 'ফেসবুকে শেয়ার' : 'Share on Facebook'}
                   </span>
-                </div>
-                <a
-                  href={fbShareHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={onUnlock}
-                  data-testid="facebook-share-unlock-link"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#166FE5]"
-                >
-                  <Share2 className="h-4 w-4" />
-                  <span>{bn ? 'ফেসবুকে শেয়ার করে আনলক করুন' : 'Share on Facebook to Unlock'}</span>
-                </a>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled
-                  data-testid="download-salary-card-btn"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCD2BC] bg-[#F6F1E5] px-4 py-2.5 text-sm font-semibold text-slate-400 cursor-not-allowed"
-                >
-                  <Lock className="h-4 w-4" />
-                  <span>{bn ? 'স্যালারি কার্ড ডাউনলোড' : 'Download Salary Card'}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  data-testid="download-salary-statement-btn"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCD2BC] bg-[#F6F1E5] px-4 py-2.5 text-sm font-semibold text-slate-400 cursor-not-allowed"
-                >
-                  <Lock className="h-4 w-4" />
-                  <span>{bn ? 'স্যালারি স্টেটমেন্ট পিডিএফ' : 'Download Statement PDF'}</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleDownloadCard}
-                  disabled={downloadingType !== null}
-                  data-testid="download-salary-card-btn"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B2840] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#133B5C] disabled:opacity-60"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>
-                    {downloadingType === 'png'
-                      ? bn
-                        ? 'কার্ড তৈরি হচ্ছে...'
-                        : 'Generating Card...'
-                      : bn
-                      ? 'স্যালারি কার্ড ডাউনলোড (ছবি)'
-                      : 'Download Salary Card (PNG)'}
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadCard}
+              disabled={activeAction !== null}
+              data-testid="download-salary-card-btn"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-[#0B2840] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-[#133B5C] disabled:opacity-60 whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              {activeAction === 'png' ? (
+                <span>{bn ? 'তৈরি হচ্ছে...' : 'Generating...'}</span>
+              ) : (
+                <>
+                  <span className="sm:hidden">{bn ? 'স্যালারি কার্ড' : 'Salary Card'}</span>
+                  <span className="hidden sm:inline">
+                    {bn ? 'স্যালারি কার্ড ডাউনলোড' : 'Download Salary Card'}
                   </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadStatement}
-                  disabled={downloadingType !== null}
-                  data-testid="download-salary-statement-btn"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B2840] bg-white px-4 py-3 text-sm font-semibold text-[#0B2840] transition hover:bg-[#E3F1F4]/60 disabled:opacity-60"
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>
-                    {downloadingType === 'pdf'
-                      ? bn
-                        ? 'স্টেটমেন্ট তৈরি হচ্ছে...'
-                        : 'Generating Statement...'
-                      : bn
-                      ? 'স্যালারি স্টেটমেন্ট ডাউনলোড (পিডিএফ)'
-                      : 'Download Statement (PDF)'}
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadStatement}
+              disabled={activeAction !== null}
+              data-testid="download-salary-statement-btn"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-[#0B2840] bg-white px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0B2840] transition hover:bg-[#E3F1F4]/60 disabled:opacity-60 whitespace-nowrap"
+            >
+              <FileText className="h-4 w-4 shrink-0" />
+              {activeAction === 'pdf' ? (
+                <span>{bn ? 'তৈরি হচ্ছে...' : 'Generating...'}</span>
+              ) : (
+                <>
+                  <span className="sm:hidden">{bn ? 'স্টেটমেন্ট' : 'Statement'}</span>
+                  <span className="hidden sm:inline">
+                    {bn ? 'স্টেটমেন্ট ডাউনলোড' : 'Download Statement'}
                   </span>
-                </button>
+                </>
+              )}
+            </button>
+          </div>
+
+          {statusMessage && (
+            <div
+              data-testid="salary-modal-status-bar"
+              className={`rounded-xl border px-3.5 py-3 text-xs sm:text-sm ${
+                statusKind === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-700'
+                  : 'border-[#B9DCE3] bg-[#E3F1F4]/65 text-[#0B2840]'
+              }`}
+            >
+              <div className="flex items-start gap-2 font-medium">
+                {statusKind !== 'error' && (
+                  <Check className="h-4 w-4 mt-0.5 shrink-0 text-[#127A4E]" />
+                )}
+                <span>{statusMessage}</span>
               </div>
-              {downloadMessage && (
-                <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#127A4E]">
-                  <Check className="h-3.5 w-3.5" />
-                  <span>{downloadMessage}</span>
+
+              {statusKind === 'share-desktop' && (
+                <div className="mt-2.5 space-y-2 border-t border-[#B9DCE3]/80 pt-2.5">
+                  <p className="rounded-lg border border-[#DCD2BC] bg-white px-3 py-2 text-xs text-[#2C4961] leading-relaxed select-all">
+                    {shareCaption}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyCaption}
+                      data-testid="copy-share-caption-btn"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B2840]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2840] transition hover:bg-[#F6F1E5]"
+                    >
+                      {captionCopied ? (
+                        <Check className="h-3.5 w-3.5 text-[#127A4E]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {captionCopied
+                          ? bn
+                            ? 'ক্যাপশন কপি হয়েছে'
+                            : 'Caption Copied'
+                          : bn
+                          ? 'ক্যাপশন কপি করুন'
+                          : 'Copy Caption'}
+                      </span>
+                    </button>
+
+                    <a
+                      href={fbShareHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="open-facebook-fallback-link"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#1877F2] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#166FE5]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>{bn ? 'ফেসবুক খুলুন' : 'Open Facebook'}</span>
+                    </a>
+                  </div>
                 </div>
               )}
             </div>

@@ -90,9 +90,13 @@
   <url><loc>https://vibedesk.si/forms/job-confirmation-form/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/govt-quarter-allotment/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/bkkb-welfare-hospital/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/forms/marriage-kabinnama-form/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/forms/divorce-talaknama-form/</loc><priority>0.8</priority></url>
-  <url><loc>https://vibedesk.si/forms/divorce-notice-form/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/forms/marriage-kabinnama-form/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/marriage-certificate-form-d1/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-notice-form/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/wife-divorce-notice-form/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-talaknama-form/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-certificate-form-g1/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/divorce-certificate-english/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/forms/marriage-biodata-form/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/disownment-affidavit-form/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/family-tcb-card/</loc><priority>0.9</priority></url>

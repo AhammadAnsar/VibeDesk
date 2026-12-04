@@ -13,6 +13,8 @@ import {
   formatCompactGradeOption,
   formatCompactStepOption,
   formatCompactLocationOption,
+  getCanonicalSalaryCalculatorUrl,
+  buildSalaryShareCaption,
   buildFacebookShareUrl,
   deriveAgeAndRetirementFromDob,
 } from './nationalPayScale2026Logic';
@@ -278,6 +280,50 @@ test('buildFacebookShareUrl constructs valid Facebook sharer URL with encoded pa
   const parsed = new URL(url);
   assert.equal(parsed.searchParams.get('u'), 'https://vibedesk.si/calculators/salary-calculator/');
   assert.equal(parsed.searchParams.get('quote'), 'জাতীয় বেতনস্কেল ২০২৬ হিসাব');
+});
+
+test('getCanonicalSalaryCalculatorUrl and buildSalaryShareCaption return exact VibeDesk mode-specific captions and URLs', () => {
+  const banglaCharRegex = /[\u0981-\u09DF\u09E6-\u09EF]/;
+
+  assert.equal(
+    getCanonicalSalaryCalculatorUrl('govt'),
+    'https://vibedesk.si/calculators/salary-calculator/'
+  );
+  assert.equal(
+    getCanonicalSalaryCalculatorUrl('mpo'),
+    'https://vibedesk.si/calculators/mpo-salary-calculator/'
+  );
+
+  const mpoBn = buildSalaryShareCaption('mpo', 'bn');
+  assert.equal(
+    mpoBn,
+    'আমি VibeDesk এমপিও বেতন ক্যালকুলেটর দিয়ে জাতীয় বেতন স্কেল অনুযায়ী বেতন কত হবে দেখে নিলাম। আপনিও ট্রাই করুন: https://vibedesk.si/calculators/mpo-salary-calculator/'
+  );
+  assert.ok(mpoBn.includes('VibeDesk'));
+  assert.equal(mpoBn.includes('VideDesk'), false);
+
+  const govtBn = buildSalaryShareCaption('govt', 'bn');
+  assert.equal(
+    govtBn,
+    'আমি VibeDesk সরকারি বেতন ক্যালকুলেটর দিয়ে জাতীয় বেতন স্কেল অনুযায়ী বেতন কত হবে দেখে নিলাম। আপনিও ট্রাই করুন: https://vibedesk.si/calculators/salary-calculator/'
+  );
+  assert.ok(govtBn.includes('VibeDesk'));
+  assert.equal(govtBn.includes('VideDesk'), false);
+
+  const mpoEn = buildSalaryShareCaption('mpo', 'en');
+  assert.equal(banglaCharRegex.test(mpoEn), false, `MPO EN caption leaked Bangla: ${mpoEn}`);
+  assert.ok(mpoEn.includes('VibeDesk'));
+  assert.ok(mpoEn.includes('MPO'));
+  assert.ok(mpoEn.includes('https://vibedesk.si/calculators/mpo-salary-calculator/'));
+
+  const govtEn = buildSalaryShareCaption('govt', 'en');
+  assert.equal(banglaCharRegex.test(govtEn), false, `Govt EN caption leaked Bangla: ${govtEn}`);
+  assert.ok(govtEn.includes('VibeDesk'));
+  assert.ok(govtEn.includes('Government'));
+  assert.ok(govtEn.includes('https://vibedesk.si/calculators/salary-calculator/'));
+
+  const customUrlCaption = buildSalaryShareCaption('mpo', 'bn', 'https://vibedesk.si/custom');
+  assert.ok(customUrlCaption.endsWith('https://vibedesk.si/custom'));
 });
 
 test('deriveAgeAndRetirementFromDob calculates exact age, 50yr+1day Clause 13 medical threshold, leap-year retirement & rejects invalid DOBs', () => {

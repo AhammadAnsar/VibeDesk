@@ -8,6 +8,8 @@ import {
   A4_LOGICAL_HEIGHT,
 } from './UpobrittiVectorDocument';
 import type { UniversalFormValues } from '../../utils/universalFormExporter';
+import { isMarriageDivorceTemplate } from '../../data/marriageDivorceFormsData';
+import { MarriageDivorceFormSheets } from './MarriageDivorceFormSheets';
 
 interface UniversalFormDocumentProps {
   form: FormDefinition;
@@ -20,6 +22,10 @@ export function UniversalFormSheet({
   values,
   forPrint = false,
 }: UniversalFormDocumentProps) {
+  if (isMarriageDivorceTemplate(form.templateVariant)) {
+    return <MarriageDivorceFormSheets form={form} values={values} forPrint={forPrint} />;
+  }
+
   const fields = getFieldsForFormSeed(form.seed);
   const showBdLogo = form.logoMode === 'bd-govt' || form.logoMode === 'pmeat';
   const showPmeatLogo = form.logoMode === 'pmeat';

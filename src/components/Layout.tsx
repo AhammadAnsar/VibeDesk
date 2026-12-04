@@ -190,6 +190,16 @@ export function Layout({
                   </a>
                 </li>
                 <li>
+                  <a href="/forms/?cat=marriage-family-law" onClick={(e) => handleLinkClick(e, '/forms/?cat=marriage-family-law')} className="hover:text-[#0F172A] transition-colors">
+                    Nikahnama &amp; Marriage Forms
+                  </a>
+                </li>
+                <li>
+                  <a href="/calculators/salary-calculator/" onClick={(e) => handleLinkClick(e, '/calculators/salary-calculator/')} className="hover:text-[#0F172A] transition-colors">
+                    Salary Calculator 2026
+                  </a>
+                </li>
+                <li>
                   <a href="/forms/hsp-mis-upobritti/" onClick={(e) => handleLinkClick(e, '/forms/hsp-mis-upobritti/')} className="hover:text-[#0F172A] transition-colors">
                     Upobritti Form
                   </a>

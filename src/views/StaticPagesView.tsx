@@ -12,10 +12,76 @@ import {
   GTM_CONTAINER_ID,
   VIBEDESK_ICON_PATH,
 } from '../utils/analytics';
+import { getFeaturedSiteLinks } from '../data/internalLinkGraph';
 
 interface StaticPagesViewProps {
   page: 'about' | 'contact' | 'privacy' | 'cookies' | 'terms' | '404';
   onNavigate: (path: string) => void;
+}
+
+const POLICY_LINKS: Array<{ page: StaticPagesViewProps['page']; label: string; path: string }> = [
+  { page: 'about', label: 'About VibeDesk', path: '/about/' },
+  { page: 'contact', label: 'Contact', path: '/contact/' },
+  { page: 'privacy', label: 'Privacy Policy', path: '/privacy/' },
+  { page: 'cookies', label: 'Cookie Preferences', path: '/cookies/' },
+  { page: 'terms', label: 'Terms of Use', path: '/terms/' },
+];
+
+function StaticInternalLinksFooter({
+  currentPage,
+  onNavigate,
+}: {
+  currentPage: StaticPagesViewProps['page'];
+  onNavigate: (path: string) => void;
+}) {
+  const featured = getFeaturedSiteLinks();
+  return (
+    <section
+      aria-label="Explore VibeDesk"
+      className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4 mt-6 text-left"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-bold text-[#0F172A]">
+          Explore VibeDesk Workspaces
+        </h2>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+          {POLICY_LINKS.filter((item) => item.page !== currentPage).map((item) => (
+            <a
+              key={item.path}
+              href={item.path}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(item.path);
+              }}
+              className="hover:text-[#4F46E5] transition-colors font-medium"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {featured.map((link) => (
+          <a
+            key={link.path}
+            href={link.path}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(link.path);
+            }}
+            className="group p-3 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-[#F8FAFC] hover:bg-white transition-colors"
+          >
+            <div className="text-xs font-semibold text-[#0F172A] group-hover:text-[#4F46E5]">
+              {link.label}
+            </div>
+            {link.sublabel && (
+              <div className="text-[11px] text-[#64748B] mt-0.5">{link.sublabel}</div>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
@@ -97,6 +163,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             </p>
           </div>
         </div>
+        <StaticInternalLinksFooter currentPage="about" onNavigate={onNavigate} />
       </div>
     );
   }
@@ -242,6 +309,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             </form>
           )}
         </div>
+        <StaticInternalLinksFooter currentPage="contact" onNavigate={onNavigate} />
       </div>
     );
   }
@@ -350,6 +418,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             </p>
           </div>
         </div>
+        <StaticInternalLinksFooter currentPage="privacy" onNavigate={onNavigate} />
       </div>
     );
   }
@@ -457,6 +526,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             </div>
           )}
         </div>
+        <StaticInternalLinksFooter currentPage="cookies" onNavigate={onNavigate} />
       </div>
     );
   }
@@ -494,6 +564,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             </p>
           </div>
         </div>
+        <StaticInternalLinksFooter currentPage="terms" onNavigate={onNavigate} />
       </div>
     );
   }
@@ -526,6 +597,9 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             Browse Forms
           </button>
         </div>
+      </div>
+      <div className="max-w-3xl mx-auto">
+        <StaticInternalLinksFooter currentPage="404" onNavigate={onNavigate} />
       </div>
     </div>
   );

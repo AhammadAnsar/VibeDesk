@@ -1,0 +1,6 @@
+{
+  "summary":  "Redesign the Salary Calculator download & share popup into a single smooth-scrolling modal with zero frozen bars, remove the forced Facebook share-to-unlock gate, place Share, Salary Card Download, and Statement PDF Download cleanly in one unified row, and implement smart image-and-caption Facebook sharing for both mobile and desktop browsers.",
+  "updatedAt":  "2026-12-04T01:39:06.777576062Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

@@ -65,8 +65,12 @@ function fmtNum(n: number | string, locale: PayCalcLocale): string {
 
 async function ensureFontsLoaded(): Promise<void> {
   if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+    if (document.fonts.status === 'loaded') return;
     try {
-      await document.fonts.ready;
+      await Promise.race([
+        document.fonts.ready,
+        new Promise<void>((resolve) => setTimeout(resolve, 600)),
+      ]);
     } catch {
       // Ignore font loading timeout
     }
@@ -76,10 +80,18 @@ async function ensureFontsLoaded(): Promise<void> {
 async function loadImageFromSrc(src: string): Promise<HTMLImageElement | null> {
   if (typeof window === 'undefined' || typeof Image === 'undefined' || !src) return null;
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(null), 2500);
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
     img.src = src;
   });
 }
@@ -180,15 +192,15 @@ function drawSecurityPaperBackground(
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26);
   ctx.clip();
 
-  // Diagonal subtle guilloche lines (-45deg)
+  // Diagonal subtle guilloche lines (-45deg) batched into one path for fast canvas rendering
   ctx.strokeStyle = 'rgba(11, 40, 64, 0.02)';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let d = -height; d < width + height; d += 12) {
-    ctx.beginPath();
     ctx.moveTo(d, 0);
     ctx.lineTo(d + height, height);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Top-right warm gold radial glow
   const goldGlow = ctx.createRadialGradient(
@@ -1563,14 +1575,14 @@ function renderOfficialA4TimelinePage2(params: {
 }
 
 /**
- * Generates and downloads the Official 1080×1080 Square Social Media Salary Card PNG
+ * Generates the Official 1080×1080 Square Social Media Salary Card PNG Blob & Filename
  */
-export async function downloadSalaryCardPng(params: {
+export async function generateSalaryCardPngBlob(params: {
   meta: SalaryExportMeta;
   govtResult?: GovtSalary2026CalculationResult;
   mpoResult?: MpoSalary2026Result;
   timeline: RetirementTimelineProjection;
-}): Promise<Blob> {
+}): Promise<{ blob: Blob; filename: string }> {
   await ensureFontsLoaded();
   const [logo, customLogo] = await Promise.all([
     loadVibeDeskLogo(),
@@ -1581,18 +1593,36 @@ export async function downloadSalaryCardPng(params: {
   const canvas = renderOfficialSalaryCardCanvas({ ...params, logo, customLogo });
   const bytes = await canvasToPngBytes(canvas);
   const blob = new Blob([new Uint8Array(bytes)], { type: 'image/png' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
   const prefix =
     params.meta.mode === 'mpo' ? 'VibeDesk-MPO-Salary-Card-2026' : 'VibeDesk-Govt-Salary-Card-2026';
-  a.href = url;
-  a.download = `${prefix}-Grade-${
+  const filename = `${prefix}-Grade-${
     params.govtResult?.fixation.gradeId || params.mpoResult?.fixation.gradeId || '9'
   }.png`;
+  return { blob, filename };
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/**
+ * Generates and downloads the Official 1080×1080 Square Social Media Salary Card PNG
+ */
+export async function downloadSalaryCardPng(params: {
+  meta: SalaryExportMeta;
+  govtResult?: GovtSalary2026CalculationResult;
+  mpoResult?: MpoSalary2026Result;
+  timeline: RetirementTimelineProjection;
+}): Promise<Blob> {
+  const { blob, filename } = await generateSalaryCardPngBlob(params);
+  triggerBlobDownload(blob, filename);
   return blob;
 }
 

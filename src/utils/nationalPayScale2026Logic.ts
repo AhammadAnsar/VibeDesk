@@ -1586,6 +1586,30 @@ export function formatCompactLocationOption(
   return locale === 'bn' ? 'জেলা ও উপজেলা' : 'District & Upazila';
 }
 
+export function getCanonicalSalaryCalculatorUrl(mode: 'govt' | 'mpo'): string {
+  return mode === 'mpo'
+    ? 'https://vibedesk.si/calculators/mpo-salary-calculator/'
+    : 'https://vibedesk.si/calculators/salary-calculator/';
+}
+
+export function buildSalaryShareCaption(
+  mode: 'govt' | 'mpo',
+  locale: PayCalcLocale,
+  shareUrl?: string
+): string {
+  const targetUrl = (shareUrl && shareUrl.trim()) || getCanonicalSalaryCalculatorUrl(mode);
+  if (locale === 'bn') {
+    const calcName =
+      mode === 'mpo' ? 'VibeDesk এমপিও বেতন ক্যালকুলেটর' : 'VibeDesk সরকারি বেতন ক্যালকুলেটর';
+    return `আমি ${calcName} দিয়ে জাতীয় বেতন স্কেল অনুযায়ী বেতন কত হবে দেখে নিলাম। আপনিও ট্রাই করুন: ${targetUrl}`;
+  }
+  const calcNameEn =
+    mode === 'mpo'
+      ? 'VibeDesk MPO Salary Calculator'
+      : 'VibeDesk Government Salary Calculator';
+  return `I checked my salary under the National Pay Scale using the ${calcNameEn}. Try it yourself: ${targetUrl}`;
+}
+
 export function buildFacebookShareUrl(shareUrl: string, quoteText?: string): string {
   const params = new URLSearchParams();
   params.set('u', shareUrl);

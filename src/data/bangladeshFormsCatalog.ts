@@ -1,7 +1,11 @@
 /**
  * Complete 10-Category Bangladesh Official & Public Forms Catalog
- * Includes category-tuned field schemas and bespoke layouts for the top priority forms.
+ * Includes category-tuned field schemas and bespoke authentic layouts for priority & statutory forms.
  */
+import {
+  MARRIAGE_DIVORCE_CATALOG_SEEDS,
+  type MarriageDivorceTemplateId,
+} from './marriageDivorceFormsData';
 
 export type FormCategoryId =
   | 'nid-voter'
@@ -52,6 +56,20 @@ export interface CatalogFormSeed {
   searchKeywords: string[];
   customFields?: SmartFormField[];
   sampleValues?: Record<string, string>;
+  templateVariant?: MarriageDivorceTemplateId;
+  customPageCount?: number;
+  customGuidance?: {
+    overviewBn: string;
+    requiredDocsBn: string[];
+    submissionChannelBn: string;
+    disclaimerBn: string;
+  };
+  customFaqs?: Array<{
+    question: string;
+    answer: string;
+  }>;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export const BANGLADESH_FORM_CATEGORIES: FormCategoryMeta[] = [
@@ -98,7 +116,7 @@ export const BANGLADESH_FORM_CATEGORIES: FormCategoryMeta[] = [
     titleBn: 'বিবাহ, তালাক ও পারিবারিক আইনি ফরম',
     shortLabelBn: 'বিবাহ ও পারিবারিক',
     shortLabelEn: 'Marriage & Law',
-    descriptionBn: 'কাবিননামা/নিকাহনামা, তালাকনামা, তালাকের নোটিশ, বিয়ের বায়োডাটা ও অঙ্গীকারনামা।',
+    descriptionBn: 'নিকাহনামা ১৬০১, বিবাহ ও তালাক সনদ (গেজেট ২০২৫ ফরম ঘ-১ ও ছ-১), তালাকের নোটিশ ধারা ৭(১), ফরম ১৬০৫ বি, ইংরেজি তালাক সনদ ও বায়োডাটা।',
   },
   {
     id: 'social-welfare',
@@ -907,44 +925,9 @@ export const BANGLADESH_FORMS_CATALOG: CatalogFormSeed[] = [
   },
 
   // =========================================================================
-  // 5. Marriage, Divorce & Legal (5 forms)
+  // 5. Marriage, Divorce & Legal (9 forms — 7 Authentic Statutory Forms + 2 Family Forms)
   // =========================================================================
-  {
-    id: 'marriage-kabinnama-form',
-    slug: 'marriage-kabinnama-form',
-    categoryId: 'marriage-family-law',
-    title: 'Marriage Registration & Kabinnama Form',
-    bengaliTitle: 'বিবাহ রেজিস্ট্রেশন ও কাবিননামা / নিকাহনামা ফরম',
-    authority: 'Nikah Registrar / Marriage Registration Office',
-    shortDescription: 'Organize groom, bride, denmohor, vakil, and witness information before marriage registration.',
-    supportsSignature: true,
-    logoMode: 'bd-govt',
-    searchKeywords: ['কাবিন নামা ফরম', 'নিকাহনামা ফরম pdf', 'মুসলিম ও হিন্দু বিবাহ রেজিস্ট্রেশন ফরম'],
-  },
-  {
-    id: 'divorce-talaknama-form',
-    slug: 'divorce-talaknama-form',
-    categoryId: 'marriage-family-law',
-    title: 'Divorce / Talaknama Paper Form',
-    bengaliTitle: 'তালাকনামা ও ডিভোর্স পেপার ফরম',
-    authority: 'Marriage & Divorce Registrar / Local Council',
-    shortDescription: 'Blank and fillable divorce declaration details with witness and kabinnama reference fields.',
-    supportsSignature: true,
-    logoMode: 'none',
-    searchKeywords: ['তালাক নামা খালি ফরম', 'ডিভোর্স লেটার ফরম', 'হিন্দু বিবাহ বিচ্ছেদ ফরম'],
-  },
-  {
-    id: 'divorce-notice-form',
-    slug: 'divorce-notice-form',
-    categoryId: 'marriage-family-law',
-    title: 'Divorce Notice Form (Husband / Wife)',
-    bengaliTitle: 'তালাকের নোটিশ ফরম (স্বামী ও স্ত্রী কর্তৃক)',
-    authority: 'Chairman, Union Parishad / Mayor / Ward Councillor',
-    shortDescription: 'Draft official Section 7(1) divorce notice for local council chairman and spouse.',
-    supportsSignature: true,
-    logoMode: 'none',
-    searchKeywords: ['স্বামী কর্তৃক তালাকের নোটিশ ফরম', 'স্ত্রী কর্তৃক তালাকের নোটিশ ফরম'],
-  },
+  ...MARRIAGE_DIVORCE_CATALOG_SEEDS,
   {
     id: 'marriage-biodata-form',
     slug: 'marriage-biodata-form',

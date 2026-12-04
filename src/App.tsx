@@ -9,7 +9,7 @@ import {
   getPublishedTools,
   resolveToolRouteOrAlias,
 } from './data/toolRegistry';
-import { getFormBySlug } from './data/formRegistry';
+import { getFormBySlug, getPublishedForms } from './data/formRegistry';
 import {
   getSeoClusterBySlug,
   applyYearTemplate,
@@ -98,12 +98,14 @@ export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizePath(window.location.pathname)
   );
+  const [currentSearch, setCurrentSearch] = useState<string>(() => window.location.search);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInitialQuery, setSearchInitialQuery] = useState('');
 
   useEffect(() => {
     const onPopState = () => {
       setCurrentPath(normalizePath(window.location.pathname));
+      setCurrentSearch(window.location.search);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('popstate', onPopState);
@@ -124,10 +126,14 @@ export default function App() {
   }, []);
 
   const handleNavigate = (targetPath: string) => {
-    const norm = normalizePath(targetPath);
-    if (norm !== currentPath) {
-      window.history.pushState({}, '', norm);
+    const [rawPathname, rawQuery] = targetPath.split('?');
+    const norm = normalizePath(rawPathname);
+    const nextSearch = rawQuery ? `?${rawQuery.split('#')[0]}` : '';
+    const nextUrl = `${norm}${nextSearch}`;
+    if (norm !== currentPath || nextSearch !== currentSearch) {
+      window.history.pushState({}, '', nextUrl);
       setCurrentPath(norm);
+      setCurrentSearch(nextSearch);
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
@@ -238,9 +244,10 @@ export default function App() {
           },
         ];
       } else if (seg === 'forms') {
+        const totalForms = getPublishedForms().length;
         pageTitle = 'Form Filler – Bangladesh Official Forms (PDF & Word) | VibeDesk';
         pageDesc =
-          'Browse 68 Bangladeshi official forms across 10 categories. Fill online in Bengali & English and download Filled PDF, Blank PDF, or editable Word (.docx).';
+          `Browse ${totalForms} Bangladeshi official forms across 10 categories including Nikahnama 1601, Marriage & Divorce Gazette Forms (D 1, G 1), Divorce Notices, Upobritti, NID, and Birth Registration. Fill online and download PDF or Word (.docx).`;
         jsonLdGraph = [
           {
             '@type': 'CollectionPage',
@@ -315,6 +322,7 @@ export default function App() {
         if (form) {
           pageTitle = form.seoMetadata.title;
           pageDesc = form.seoMetadata.description;
+          pageLang = form.templateVariant === 'divorce-certificate-en' ? 'en' : 'bn';
           jsonLdGraph = [
             {
               '@type': 'WebApplication',
@@ -325,15 +333,39 @@ export default function App() {
               operatingSystem: 'All',
               inLanguage: ['bn', 'en'],
               description: form.seoMetadata.description,
+              featureList: form.verifiedCapabilities,
               publisher: { '@id': `${SITE_ORIGIN}/#organization` },
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            },
+            {
+              '@type': 'HowTo',
+              name: `${form.bengaliTitle} — পূরণ ও ডাউনলোড পদ্ধতি`,
+              description: form.guidance.overviewBn,
+              inLanguage: pageLang,
+              step: [
+                {
+                  '@type': 'HowToStep',
+                  position: 1,
+                  text: 'প্রয়োজনীয় তথ্য বাংলা বা ইংরেজিতে নির্দিষ্ট ঘরগুলোতে পূরণ করুন (চাইলে ‘নমুনা’ বাটন দিয়ে উদাহরণ দেখতে পারেন)।',
+                },
+                {
+                  '@type': 'HowToStep',
+                  position: 2,
+                  text: 'ডান পাশের লাইভ A4 প্রিভিউতে প্রতিটি দফা, নাম ও তারিখের বানান মূল কাগজপত্রের সাথে মিলিয়ে যাচাই করুন।',
+                },
+                {
+                  '@type': 'HowToStep',
+                  position: 3,
+                  text: 'প্রয়োজন অনুযায়ী পূরণকৃত PDF, খালি PDF অথবা সম্পাদনাযোগ্য Word (.docx) ফাইল ডাউনলোড বা সরাসরি প্রিন্ট করুন।',
+                },
+              ],
             },
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
                 { '@type': 'ListItem', position: 2, name: 'Form Filler', item: `${SITE_ORIGIN}/forms/` },
-                { '@type': 'ListItem', position: 3, name: form.title, item: canonicalUrl },
+                { '@type': 'ListItem', position: 3, name: form.bengaliTitle, item: canonicalUrl },
               ],
             },
             {
@@ -455,7 +487,7 @@ export default function App() {
         return <CategoryView onNavigate={handleNavigate} />;
       }
       if (seg === 'forms') {
-        return <FormsDirectoryView onNavigate={handleNavigate} />;
+        return <FormsDirectoryView onNavigate={handleNavigate} searchQueryString={currentSearch} />;
       }
       if (seg === 'about') return <StaticPagesView page="about" onNavigate={handleNavigate} />;
       if (seg === 'contact') return <StaticPagesView page="contact" onNavigate={handleNavigate} />;

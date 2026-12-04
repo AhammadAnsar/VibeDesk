@@ -337,6 +337,37 @@ export function UpobrittiSeoPageView({
               ))}
             </div>
           </div>
+
+          {/* Related Forms & Utilities */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
+            <h2 className="text-sm font-bold text-[#0F172A]">
+              অন্যান্য সরকারি ফরম ও সহায়ক টুলস
+            </h2>
+            <ul className="space-y-2 text-xs">
+              {[
+                { label: 'সকল সরকারি ফরম ও টেমপ্লেট', path: '/forms/' },
+                { label: 'ভর্তি সহায়তা আবেদন (PMEAT)', path: '/forms/pmeat-vorti-sohayota/' },
+                { label: 'নতুন জন্ম নিবন্ধন আবেদন ফরম', path: '/forms/birth-registration-new/' },
+                { label: 'নিকাহনামা ও বিবাহ সনদ ফরম', path: '/forms/?cat=marriage-family-law' },
+                { label: 'ছবি রিসাইজ ও কমপ্রেস টুল', path: '/images/resize-image/' },
+                { label: 'পিডিএফ মার্জ টুল (Merge PDF)', path: '/pdf/merge-pdf/' },
+              ].map((item) => (
+                <li key={item.path}>
+                  <a
+                    href={item.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(item.path);
+                    }}
+                    className="flex items-center justify-between gap-2 py-1.5 text-[#334155] hover:text-[#4F46E5] font-medium transition-colors"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </aside>
       </div>
     </article>

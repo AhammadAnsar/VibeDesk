@@ -26,8 +26,6 @@ interface NationalPayScale2026WorkspaceProps {
   onNavigate?: (path: string) => void;
 }
 
-const FB_UNLOCK_STORAGE_KEY = 'vibedesk_payscale_fb_unlocked';
-
 function fmtMoney(amount: number, locale: PayCalcLocale): string {
   const formatted = Math.round(amount).toLocaleString('en-IN');
   return locale === 'bn' ? `৳${toBanglaDigits(formatted)}` : `৳${formatted}`;
@@ -73,18 +71,8 @@ export function NationalPayScale2026Workspace({
     useState<MpoAllowancePolicyMode>('mpo_fixed_current');
   const [mpoFestivalRatio, setMpoFestivalRatio] = useState<50 | 100>(50);
 
-  // Modal & Facebook Share-to-Unlock State
+  // Salary Card & Statement Modal State
   const [isCardModalOpen, setIsCardModalOpen] = useState<boolean>(false);
-  const [isDownloadUnlocked, setIsDownloadUnlocked] = useState<boolean>(() => {
-    try {
-      return (
-        typeof window !== 'undefined' &&
-        window.sessionStorage.getItem(FB_UNLOCK_STORAGE_KEY) === '1'
-      );
-    } catch {
-      return false;
-    }
-  });
 
   useEffect(() => {
     setMode(initialMode);
@@ -252,15 +240,6 @@ export function NationalPayScale2026Workspace({
     const nextRow = getGradeScaleRow(nextGradeId);
     if (step2015OneBased > nextRow.steps2015.length) {
       setStep2015OneBased(1);
-    }
-  };
-
-  const handleUnlockDownloads = () => {
-    setIsDownloadUnlocked(true);
-    try {
-      window.sessionStorage.setItem(FB_UNLOCK_STORAGE_KEY, '1');
-    } catch {
-      // Ignore storage restriction
     }
   };
 
@@ -913,7 +892,7 @@ export function NationalPayScale2026Workspace({
       <GazetteReferenceAccordion mode={mode} locale={locale} />
 
       {/* Rich Pure-Language Editorial Reference & Methodology */}
-      <PayScaleEditorialGuide mode={mode} locale={locale} />
+      <PayScaleEditorialGuide mode={mode} locale={locale} onNavigate={onNavigate} />
 
       {/* Official Salary Card & Statement Modal */}
       <SalaryCardModal
@@ -933,8 +912,6 @@ export function NationalPayScale2026Workspace({
         onWorkplaceChange={setWorkplace}
         customLogoDataUrl={customLogoDataUrl}
         onCustomLogoChange={setCustomLogoDataUrl}
-        isUnlocked={isDownloadUnlocked}
-        onUnlock={handleUnlockDownloads}
       />
     </div>
   );

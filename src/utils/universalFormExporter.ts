@@ -9,6 +9,11 @@ import {
   A4_LOGICAL_HEIGHT,
 } from '../components/forms/UpobrittiVectorDocument';
 import type { PdfExportProgressCallback } from './formVectorPdfExporter';
+import { isMarriageDivorceTemplate } from '../data/marriageDivorceFormsData';
+import {
+  renderMarriageDivorceFormPages,
+  exportMarriageDivorceDocx,
+} from './marriageDivorceExporter';
 
 export interface UniversalFormValues {
   fields: Record<string, string>;
@@ -147,6 +152,10 @@ export async function renderUniversalFormPages(
   mode: 'filled' | 'blank',
   scale: number
 ): Promise<HTMLCanvasElement[]> {
+  if (isMarriageDivorceTemplate(form.templateVariant)) {
+    return renderMarriageDivorceFormPages(form, values, mode, scale);
+  }
+
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;
@@ -184,13 +193,13 @@ export async function renderUniversalFormPages(
     const val = mode === 'filled' ? (values.fields[field.key] || '').trim() : '';
     const font = field.mono
       ? '700 14.5px "JetBrains Mono", monospace'
-      : '700 14.5px "Noto Sans Bengali", "DM Sans", sans-serif';
+      : '700 14.5px "Noto Serif Bengali", "DM Sans", sans-serif';
     const lines = val ? wrapLines(mctx, val, VALUE_W - 22, font) : [''];
     const labelLines = wrapLines(
       mctx,
       field.labelBn,
       LABEL_W - 20,
-      '600 13.5px "Noto Sans Bengali", sans-serif'
+      '600 13.5px "Noto Serif Bengali", sans-serif'
     );
     const neededLines = Math.max(
       lines.length,
@@ -245,21 +254,21 @@ export async function renderUniversalFormPages(
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#0F172A';
       if (form.logoMode !== 'none') {
-        ctx.font = '700 16px "Noto Sans Bengali", sans-serif';
+        ctx.font = '700 16px "Noto Serif Bengali", sans-serif';
         ctx.fillText('গণপ্রজাতন্ত্রী বাংলাদেশ সরকার', A4_LOGICAL_WIDTH / 2, 34);
       }
-      ctx.font = '600 13.5px "Noto Sans Bengali", sans-serif';
+      ctx.font = '600 13.5px "Noto Serif Bengali", sans-serif';
       ctx.fillStyle = '#334155';
       ctx.fillText(form.authority, A4_LOGICAL_WIDTH / 2, form.logoMode !== 'none' ? 58 : 42, CW - 150);
 
       // Form Title Banner
-      ctx.font = '700 18.5px "Noto Sans Bengali", sans-serif';
+      ctx.font = '700 18.5px "Noto Serif Bengali", sans-serif';
       ctx.fillStyle = '#0F172A';
       const titleLines = wrapLines(
         ctx,
         form.bengaliTitle,
         form.supportsPhoto ? CW - 230 : CW - 130,
-        '700 18.5px "Noto Sans Bengali", sans-serif'
+        '700 18.5px "Noto Serif Bengali", sans-serif'
       );
       let ty = form.logoMode !== 'none' ? 88 : 74;
       for (const tl of titleLines.slice(0, 2)) {
@@ -268,7 +277,7 @@ export async function renderUniversalFormPages(
       }
 
       if (form.formCode) {
-        ctx.font = '600 12.5px "Noto Sans Bengali", sans-serif';
+        ctx.font = '600 12.5px "Noto Serif Bengali", sans-serif';
         ctx.fillStyle = '#475569';
         ctx.fillText(`ফরম পরিচিতি: ${form.formCode}`, A4_LOGICAL_WIDTH / 2, ty + 2);
       }
@@ -290,7 +299,7 @@ export async function renderUniversalFormPages(
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#64748B';
-          ctx.font = '500 11px "Noto Sans Bengali", sans-serif';
+          ctx.font = '500 11px "Noto Serif Bengali", sans-serif';
           ctx.fillText('আবেদনকারীর', px + pw / 2, py + ph / 2 - 9);
           ctx.fillText('সত্যায়িত ছবি', px + pw / 2, py + ph / 2 + 9);
         }
@@ -307,7 +316,7 @@ export async function renderUniversalFormPages(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#334155';
-      ctx.font = '700 14px "Noto Sans Bengali", sans-serif';
+      ctx.font = '700 14px "Noto Serif Bengali", sans-serif';
       ctx.fillText(form.bengaliTitle, A4_LOGICAL_WIDTH / 2, 42, CW);
       ctx.strokeStyle = '#CBD5E1';
       ctx.lineWidth = 1;
@@ -335,10 +344,10 @@ export async function renderUniversalFormPages(
         ctx,
         row.field.labelBn,
         LABEL_W - 20,
-        '600 13.5px "Noto Sans Bengali", sans-serif'
+        '600 13.5px "Noto Serif Bengali", sans-serif'
       );
       ctx.fillStyle = '#0F172A';
-      ctx.font = '600 13.5px "Noto Sans Bengali", sans-serif';
+      ctx.font = '600 13.5px "Noto Serif Bengali", sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       const labelStartY = y + Math.max(9, (row.rowHeight - labelLines.length * 18) / 2);
@@ -350,7 +359,7 @@ export async function renderUniversalFormPages(
       if (row.value) {
         ctx.font = row.field.mono
           ? '700 14.5px "JetBrains Mono", monospace'
-          : '700 14.5px "Noto Sans Bengali", "DM Sans", sans-serif';
+          : '700 14.5px "Noto Serif Bengali", "DM Sans", sans-serif';
         ctx.fillStyle = '#0F172A';
         const valStartY = y + Math.max(9, (row.rowHeight - row.lines.length * 20) / 2);
         row.lines.forEach((line, idx) => {
@@ -366,11 +375,11 @@ export async function renderUniversalFormPages(
       const sigY = Math.max(y + 42, 976);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.font = '400 12.5px "Noto Sans Bengali", sans-serif';
+      ctx.font = '400 12.5px "Noto Serif Bengali", sans-serif';
       ctx.fillStyle = '#334155';
       ctx.fillText('উপরে প্রদত্ত সকল তথ্য আমার জ্ঞান ও বিশ্বাসমতে সত্য ও নির্ভুল।', L, Math.min(y + 16, sigY - 26));
 
-      ctx.font = '600 13px "Noto Sans Bengali", sans-serif';
+      ctx.font = '600 13px "Noto Serif Bengali", sans-serif';
       ctx.fillStyle = '#0F172A';
       ctx.fillText('তারিখ: .........................', L, sigY + 34);
 
@@ -401,7 +410,7 @@ export async function renderUniversalFormPages(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#334155';
-    ctx.font = '700 12.5px "Noto Sans Bengali", sans-serif';
+    ctx.font = '700 12.5px "Noto Serif Bengali", sans-serif';
     ctx.fillText(
       `পৃষ্ঠা ${BN_NUMS[p] ?? String(p + 1)} (${BN_NUMS[totalPages - 1] ?? String(totalPages)})`,
       A4_LOGICAL_WIDTH / 2,
@@ -491,6 +500,10 @@ export async function exportUniversalFormDocx(
   mode: 'filled' | 'blank',
   onProgress?: PdfExportProgressCallback
 ): Promise<UniversalExportResult> {
+  if (isMarriageDivorceTemplate(form.templateVariant)) {
+    return exportMarriageDivorceDocx(form, values, mode, onProgress);
+  }
+
   onProgress?.(1, 2, 'Word (.docx) টেমপ্লেট সাজানো হচ্ছে...');
   await yieldFrame();
 
@@ -512,7 +525,7 @@ export async function exportUniversalFormDocx(
           <w:p>
             <w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr>
             <w:r>
-              <w:rPr><w:b/><w:sz w:val="22"/><w:rFonts w:ascii="Noto Sans Bengali" w:hAnsi="Noto Sans Bengali" w:cs="Noto Sans Bengali"/></w:rPr>
+              <w:rPr><w:b/><w:sz w:val="22"/><w:rFonts w:ascii="Noto Serif Bengali" w:hAnsi="Noto Serif Bengali" w:cs="Noto Serif Bengali"/></w:rPr>
               <w:t>${escapeXml(f.labelBn)}</w:t>
             </w:r>
           </w:p>
@@ -525,7 +538,7 @@ export async function exportUniversalFormDocx(
           <w:p>
             <w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr>
             <w:r>
-              <w:rPr>${rawVal ? '<w:b/>' : ''}<w:sz w:val="22"/><w:rFonts w:ascii="Noto Sans Bengali" w:hAnsi="Noto Sans Bengali" w:cs="Noto Sans Bengali"/></w:rPr>
+              <w:rPr>${rawVal ? '<w:b/>' : ''}<w:sz w:val="22"/><w:rFonts w:ascii="Noto Serif Bengali" w:hAnsi="Noto Serif Bengali" w:cs="Noto Serif Bengali"/></w:rPr>
               <w:t xml:space="preserve">${escapeXml(displayVal)}</w:t>
             </w:r>
           </w:p>
@@ -612,7 +625,7 @@ export async function exportUniversalFormDocx(
   <w:docDefaults>
     <w:rPrDefault>
       <w:rPr>
-        <w:rFonts w:ascii="Noto Sans Bengali" w:hAnsi="Noto Sans Bengali" w:cs="Noto Sans Bengali"/>
+        <w:rFonts w:ascii="Noto Serif Bengali" w:hAnsi="Noto Serif Bengali" w:cs="Noto Serif Bengali"/>
         <w:sz w:val="22"/>
       </w:rPr>
     </w:rPrDefault>
