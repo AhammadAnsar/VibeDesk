@@ -9,9 +9,10 @@ import {
   XCircle,
   Copy,
   Check,
-  Sparkles,
+  FileText,
 } from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
+import { useSiteLocale } from '../../context/LocaleContext';
 
 interface FileUtilityRunnerProps {
   tool: ToolDefinition;
@@ -32,6 +33,9 @@ async function computeBufferDigest(buffer: ArrayBuffer, algo: string): Promise<s
 }
 
 export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
+
   // 1. ZIP Archive Creator state
   const [zipFiles, setZipFiles] = useState<File[]>([]);
   const [archiveName, setArchiveName] = useState('vibedesk-bundle.zip');
@@ -50,9 +54,6 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
   const [expectedHash, setExpectedHash] = useState('');
   const [copiedAlgo, setCopiedAlgo] = useState<string | null>(null);
 
-  // ==========================================
-  // 1. ZIP ARCHIVE CREATOR
-  // ==========================================
   if (tool.id === 'zip-archive-creator') {
     const totalInputSize = zipFiles.reduce((acc, f) => acc + f.size, 0);
 
@@ -63,7 +64,7 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
         { type: 'text/markdown' }
       );
       const f2 = new File(
-        [JSON.stringify({ portal: 'VibeDesk', venture: 'SoftDows', localProcessing: true }, null, 2)],
+        [JSON.stringify({ portal: 'VibeDesk', localProcessing: true }, null, 2)],
         'manifest.json',
         { type: 'application/json' }
       );
@@ -88,21 +89,34 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
     };
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="border-2 border-dashed border-[#E2E8F0] hover:border-[#0D9488]/50 rounded-xl p-8 text-center bg-[#F8FAFC]/60">
-          <div className="w-12 h-12 rounded-xl bg-[#14B8A6]/10 text-[#0D9488] flex items-center justify-center mx-auto mb-3">
-            <FolderArchive className="w-6 h-6" />
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const list = Array.from(e.dataTransfer.files ?? []);
+            if (list.length > 0) {
+              setZipFiles((prev) => [...prev, ...list]);
+              setZipResultUrl(null);
+            }
+          }}
+          className="border-2 border-dashed border-[#C7D3D0] hover:border-[#075F53]/60 rounded-xl p-7 sm:p-9 text-center bg-[#F5F7F6]/60"
+        >
+          <div className="w-12 h-12 rounded-xl bg-[#FFFFFF] border border-[#E3EAE8] text-[#075F53] flex items-center justify-center mx-auto mb-3">
+            <FolderArchive className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Select files to package into a .ZIP archive
+          <h2 className="text-lg font-semibold text-[#182B29]">
+            {bn ? '.ZIP আর্কাইভ তৈরি করতে ফাইল বেছে নিন' : 'Select files to package into a .ZIP archive'}
           </h2>
-          <p className="text-xs text-[#64748B] mt-1">
-            Bundled in local browser memory using JSZip DEFLATE compression
+          <p className="text-sm text-[#435652] mt-1">
+            {bn
+              ? 'সরাসরি ব্রাউজার মেমরিতেই DEFLATE কম্প্রেশনে জিপ তৈরি হবে।'
+              : 'Bundled locally in browser memory using DEFLATE compression.'}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg">
-              <Upload className="w-4 h-4" />
-              <span>Add Files</span>
+            <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px]">
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span>{bn ? 'ফাইল যোগ করুন' : 'Add files'}</span>
               <input
                 type="file"
                 multiple
@@ -120,22 +134,24 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
             <button
               type="button"
               onClick={handleLoadSampleBundle}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[44px]"
             >
-              <Sparkles className="w-4 h-4 text-[#0D9488]" />
-              <span>Load Sample Files</span>
+              <FileText className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              <span>{bn ? 'নমুনা ফাইল লোড করুন' : 'Load sample files'}</span>
             </button>
           </div>
         </div>
 
         {zipFiles.length > 0 && (
           <div className="space-y-4">
-            <ul className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl bg-[#F8FAFC]">
+            <ul className="divide-y divide-[#E3EAE8] border border-[#C7D3D0] rounded-xl bg-[#F5F7F6]">
               {zipFiles.map((file, idx) => (
-                <li key={`${file.name}-${idx}`} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                  <span className="font-medium text-[#0F172A] truncate">{file.name}</span>
+                <li key={`${file.name}-${idx}`} className="flex items-center justify-between px-4 py-3 text-sm">
+                  <span className="font-medium text-[#182B29] truncate">{file.name}</span>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-[#64748B] tabular-nums">{formatBytes(file.size)}</span>
+                    <span className="font-mono text-xs text-[#435652] tabular-nums">
+                      {formatBytes(file.size)}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -143,7 +159,7 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
                         setZipResultUrl(null);
                       }}
                       aria-label={`Remove ${file.name}`}
-                      className="text-[#64748B] hover:text-[#DC2626]"
+                      className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#435652] hover:text-[#9D3028] hover:bg-[#FDF2F1]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -152,32 +168,38 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
               ))}
             </ul>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8]">
               <div>
-                <label htmlFor="zip-name-input" className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Output Archive Filename
+                <label htmlFor="zip-name-input" className="block text-sm font-semibold text-[#182B29] mb-1">
+                  {bn ? 'আর্কাইভ ফাইলের নাম' : 'Archive filename'}
                 </label>
                 <input
                   id="zip-name-input"
                   type="text"
                   value={archiveName}
                   onChange={(e) => setArchiveName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono"
+                  className="w-full px-3.5 py-2 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg font-mono min-h-[44px]"
                 />
               </div>
               <div>
-                <label htmlFor="zip-level-select" className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Compression Level
+                <label htmlFor="zip-level-select" className="block text-sm font-semibold text-[#182B29] mb-1">
+                  {bn ? 'কম্প্রেশন মাত্রা' : 'Compression level'}
                 </label>
                 <select
                   id="zip-level-select"
                   value={compressionLevel}
                   onChange={(e) => setCompressionLevel(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                  className="w-full px-3.5 py-2 text-sm bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                 >
-                  <option value={0}>Store Only (0 — Fastest, No Compression)</option>
-                  <option value={6}>Standard DEFLATE (Level 6 — Balanced)</option>
-                  <option value={9}>Maximum DEFLATE (Level 9 — Smallest Size)</option>
+                  <option value={0}>
+                    {bn ? 'কম্প্রেশন ছাড়া (দ্রুততম)' : 'Store only (0 — Fastest)'}
+                  </option>
+                  <option value={6}>
+                    {bn ? 'স্ট্যান্ডার্ড DEFLATE (স্তর ৬)' : 'Standard DEFLATE (Level 6)'}
+                  </option>
+                  <option value={9}>
+                    {bn ? 'সর্বোচ্চ DEFLATE (স্তর ৯)' : 'Maximum DEFLATE (Level 9)'}
+                  </option>
                 </select>
               </div>
             </div>
@@ -185,28 +207,30 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
             <button
               type="button"
               onClick={handleBuildZip}
-              className="px-6 py-3 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+              className="px-6 py-3 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg transition-colors min-h-[46px]"
             >
-              Build ZIP Archive ({zipFiles.length} files · {formatBytes(totalInputSize)})
+              {bn
+                ? `ZIP আর্কাইভ তৈরি করুন (${zipFiles.length} ফাইল · ${formatBytes(totalInputSize)})`
+                : `Build ZIP archive (${zipFiles.length} files · ${formatBytes(totalInputSize)})`}
             </button>
           </div>
         )}
 
         {zipResultUrl && (
-          <div className="p-4 rounded-xl bg-[#059669]/5 border border-[#059669]/25 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 text-sm font-semibold text-[#0F172A]">
-              <CheckCircle2 className="w-5 h-5 text-[#059669]" />
+          <div className="p-4 rounded-xl bg-[#EDF5F3] border border-[#075F53]/35 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-base font-semibold text-[#182B29]">
+              <CheckCircle2 className="w-5 h-5 text-[#075F53]" aria-hidden="true" />
               <span>
-                Archive Ready ({formatBytes(zipResultSize)})
+                {bn ? `আর্কাইভ প্রস্তুত (${formatBytes(zipResultSize)})` : `Archive ready (${formatBytes(zipResultSize)})`}
               </span>
             </div>
             <a
               href={zipResultUrl}
               download={archiveName.endsWith('.zip') ? archiveName : `${archiveName}.zip`}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#059669] hover:bg-[#047857] rounded-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px]"
             >
-              <Download className="w-4 h-4" />
-              <span>Download {archiveName}</span>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>{bn ? `ডাউনলোড ${archiveName}` : `Download ${archiveName}`}</span>
             </a>
           </div>
         )}
@@ -214,9 +238,7 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 2. FILE HASH & CHECKSUM VERIFIER
-  // ==========================================
+  // File Hash & Checksum Verifier
   const handleFileForHashing = async (file: File) => {
     setHashTargetFile(file);
     const buffer = await file.arrayBuffer();
@@ -236,18 +258,30 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
       : undefined;
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
-      <div className="border-2 border-dashed border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-xl p-8 text-center bg-[#F8FAFC]/60">
-        <h2 className="text-base font-semibold text-[#0F172A]">
-          Select any file to compute cryptographic SHA digests locally
+    <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const f = e.dataTransfer.files?.[0];
+          if (f) handleFileForHashing(f);
+        }}
+        className="border-2 border-dashed border-[#C7D3D0] hover:border-[#075F53]/60 rounded-xl p-7 sm:p-9 text-center bg-[#F5F7F6]/60"
+      >
+        <h2 className="text-lg font-semibold text-[#182B29]">
+          {bn
+            ? 'SHA চেকসাম ও হ্যাশ বের করতে যেকোনো ফাইল বেছে নিন'
+            : 'Select any file to compute cryptographic SHA digests locally'}
         </h2>
-        <p className="text-xs text-[#64748B] mt-1">
-          Powered by native browser Web Crypto API (crypto.subtle.digest)
+        <p className="text-sm text-[#435652] mt-1">
+          {bn
+            ? 'ব্রাউজারের নিজস্ব Web Crypto API ব্যবহার করে ফাইল যাচাই করা হয়।'
+            : 'Computed locally via the browser Web Crypto API (crypto.subtle.digest).'}
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg">
-            <Upload className="w-4 h-4" />
-            <span>Select File to Hash</span>
+          <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px]">
+            <Upload className="w-4 h-4" aria-hidden="true" />
+            <span>{bn ? 'ফাইল বেছে নিন' : 'Choose file to hash'}</span>
             <input
               type="file"
               onChange={(e) => {
@@ -267,50 +301,61 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
               );
               handleFileForHashing(sample);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[44px]"
           >
-            <Sparkles className="w-4 h-4 text-[#4F46E5]" />
-            <span>Hash Sample File</span>
+            <FileText className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+            <span>{bn ? 'নমুনা ফাইল যাচাই করুন' : 'Hash sample file'}</span>
           </button>
         </div>
       </div>
 
       {hashTargetFile && digests && (
         <div className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#0F172A]">{hashTargetFile.name}</span>
-            <span className="font-mono text-[#64748B] tabular-nums">
+          <div className="p-3.5 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] flex items-center justify-between text-sm">
+            <span className="font-semibold text-[#182B29]">{hashTargetFile.name}</span>
+            <span className="font-mono text-xs text-[#435652] tabular-nums">
               {formatBytes(hashTargetFile.size)}
             </span>
           </div>
 
           <div>
-            <label htmlFor="expected-checksum" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Compare with Expected Checksum (Optional)
+            <label htmlFor="expected-checksum" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'প্রত্যাশিত চেকসামের সাথে মেলান (ঐচ্ছিক)' : 'Compare with expected checksum (optional)'}
             </label>
             <input
               id="expected-checksum"
               type="text"
               value={expectedHash}
               onChange={(e) => setExpectedHash(e.target.value)}
-              placeholder="Paste an expected SHA-256, SHA-512, or SHA-1 hash to verify..."
-              className="w-full px-3.5 py-2 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+              placeholder={
+                bn
+                  ? 'SHA-256, SHA-512 বা SHA-1 হ্যাশ পেস্ট করুন...'
+                  : 'Paste an expected SHA-256, SHA-512, or SHA-1 hash...'
+              }
+              className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-lg min-h-[44px]"
             />
             {cleanExpected && (
               <div
-                className={`mt-2 flex items-center gap-2 text-xs font-semibold ${
-                  matchedAlgo ? 'text-[#059669]' : 'text-[#DC2626]'
+                aria-live="polite"
+                className={`mt-2 flex items-center gap-2 text-sm font-semibold ${
+                  matchedAlgo ? 'text-[#075F53]' : 'text-[#9D3028]'
                 }`}
               >
                 {matchedAlgo ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Verified Match ({matchedAlgo.toUpperCase()})</span>
+                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {bn
+                        ? `সঠিক মিল পাওয়া গেছে (${matchedAlgo.toUpperCase()})`
+                        : `Verified match (${matchedAlgo.toUpperCase()})`}
+                    </span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="w-4 h-4" />
-                    <span>No match against computed digests</span>
+                    <XCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {bn ? 'হিসাব করা হ্যাশের সাথে মেলেনি' : 'No match against computed digests'}
+                    </span>
                   </>
                 )}
               </div>
@@ -328,31 +373,31 @@ export function FileUtilityRunner({ tool }: FileUtilityRunnerProps) {
             ).map((row) => (
               <div
                 key={row.key}
-                className="p-3.5 rounded-xl border border-[#E2E8F0] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="p-3.5 rounded-xl border border-[#C7D3D0] bg-[#FFFFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <span className="text-xs font-semibold text-[#0F172A]">{row.label}</span>
-                  <p className="text-xs font-mono text-[#64748B] break-all mt-0.5">{row.val}</p>
+                  <span className="text-xs font-semibold text-[#182B29]">{row.label}</span>
+                  <p className="text-xs font-mono text-[#435652] break-all mt-0.5">{row.val}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(row.val);
                     setCopiedAlgo(row.key);
-                    setTimeout(() => setCopiedAlgo(null), 1500);
+                    setTimeout(() => setCopiedAlgo(null), 1600);
                   }}
                   aria-label={`Copy ${row.label} hash`}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#4F46E5] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#075F53] bg-[#F5F7F6] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg shrink-0 min-h-[38px]"
                 >
                   {copiedAlgo === row.key ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#059669]" />
-                      <span className="text-[#059669]">Copied</span>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{bn ? 'কপি' : 'Copy'}</span>
                     </>
                   )}
                 </button>

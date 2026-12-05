@@ -106,7 +106,7 @@ export function SignatureInput({
             type="button"
             onClick={() => setMode('draw')}
             className={`inline-flex items-center gap-1 min-h-[38px] sm:min-h-[30px] px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
-              mode === 'draw' ? 'bg-[#4F46E5] text-white' : 'text-[#64748B]'
+              mode === 'draw' ? 'bg-[#075F53] text-white' : 'text-[#64748B]'
             }`}
           >
             <PenTool className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export function SignatureInput({
             type="button"
             onClick={() => setMode('upload')}
             className={`inline-flex items-center gap-1 min-h-[38px] sm:min-h-[30px] px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
-              mode === 'upload' ? 'bg-[#4F46E5] text-white' : 'text-[#64748B]'
+              mode === 'upload' ? 'bg-[#075F53] text-white' : 'text-[#64748B]'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
@@ -166,8 +166,8 @@ export function SignatureInput({
         </div>
       ) : (
         <div className="space-y-3">
-          <label className="cursor-pointer flex flex-col items-center justify-center p-4 bg-white border border-dashed border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-lg text-center">
-            <Upload className="w-4 h-4 text-[#4F46E5] mb-1" />
+          <label className="cursor-pointer flex flex-col items-center justify-center p-4 bg-white border border-dashed border-[#E2E8F0] hover:border-[#075F53]/50 rounded-lg text-center">
+            <Upload className="w-4 h-4 text-[#075F53] mb-1" />
             <span className="text-xs font-semibold text-[#0F172A]">
               Choose PNG or JPG signature image
             </span>

@@ -1,13 +1,13 @@
 import React, { useEffect } from 'react';
-import { ChevronRight, ShieldCheck, CheckCircle2, Info, ArrowRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import {
   ToolDefinition,
   getCategoryBySlug,
   getRelatedTools,
 } from '../data/toolRegistry';
-import { getRelatedFormsForToolCategory } from '../data/internalLinkGraph';
+import { getLocalizedCategory, getLocalizedTool } from '../data/toolLocalization';
+import { useSiteLocale } from '../context/LocaleContext';
 import { recordToolVisit } from '../utils/localUsage';
-import { ToolIcon } from '../components/ToolIcon';
 import { ToolCard } from '../components/ToolCard';
 import { AdSlot } from '../components/AdSlot';
 import { PdfToolRunner } from '../components/workspaces/PdfToolRunner';
@@ -22,9 +22,61 @@ interface ToolPageViewProps {
   onNavigate: (path: string) => void;
 }
 
+const SELF_CONTAINED_CALCULATOR_IDS = new Set<string>([
+  'bd-salary-calculator',
+  'mpo-salary-calculator',
+  'age-calculator',
+  'bd-land-calculator',
+  'gpa-cgpa-calculator',
+  'date-difference-calculator',
+  'basic-calculator',
+  'percentage-calculator',
+  'loan-emi-calculator',
+  'timber-calculator',
+  'gold-calculator',
+  'brick-calculator',
+  'tiles-calculator',
+  'soil-sand-calculator',
+  'rod-weight-calculator',
+  'house-cost-calculator',
+  'cash-out-charge-calculator',
+  'compound-interest-calculator',
+  'budget-calculator',
+  'daily-profit-calculator',
+  'deed-registration-fee-calculator',
+  'land-tax-calculator',
+  'brta-vehicle-fee-calculator',
+  'pension-gratuity-calculator',
+  'prl-retirement-calculator',
+  'gpf-calculator',
+  'sanchaypatra-calculator',
+  'dps-calculator',
+  'income-tax-calculator',
+  'postal-rate-calculator',
+  'insurance-premium-calculator',
+  'ibas-tada-calculator',
+  'inheritance-calculator',
+  'zakat-calculator',
+  'pregnancy-calculator',
+  'period-ovulation-calculator',
+  'bmi-calculator',
+  'calorie-calculator',
+  'egfr-calculator',
+  'solar-calculator',
+  'cattle-weight-calculator',
+  'bearing-size-finder',
+  'cricket-nrr-calculator',
+  'zodiac-calculator',
+  'calculator-buying-exam-guide',
+]);
+
 export function ToolPageView({ tool, onNavigate }: ToolPageViewProps) {
+  const { locale } = useSiteLocale();
+  const isBn = locale === 'bn';
   const category = getCategoryBySlug(tool.category);
-  const relatedTools = getRelatedTools(tool, 4);
+  const locCat = category ? getLocalizedCategory(category, locale) : null;
+  const locTool = getLocalizedTool(tool, locale);
+  const relatedTools = getRelatedTools(tool, 3);
 
   useEffect(() => {
     recordToolVisit(tool.id);
@@ -47,212 +99,134 @@ export function ToolPageView({ tool, onNavigate }: ToolPageViewProps) {
     }
   };
 
-  const isSelfContainedPayScaleTool =
-    tool.id === 'bd-salary-calculator' || tool.id === 'mpo-salary-calculator';
+  const isSelfContainedCalculator = SELF_CONTAINED_CALCULATOR_IDS.has(tool.id);
 
   return (
     <div
       className={`max-w-[1200px] mx-auto px-4 sm:px-6 ${
-        isSelfContainedPayScaleTool ? 'py-5 sm:py-7 space-y-6' : 'py-6 sm:py-8 space-y-10'
+        isSelfContainedCalculator ? 'py-5 sm:py-7 space-y-6' : 'py-5 sm:py-7 space-y-8'
       }`}
     >
-      {/* 1. Breadcrumb (Omitted for self-contained pure-language Pay Scale 2026 tools; rendered in pure active language inside workspace) */}
-      {!isSelfContainedPayScaleTool && (
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+      {/* 1. Single Breadcrumb (omitted when self-contained CalculatorShell renders its own) */}
+      {!isSelfContainedCalculator && (
+        <nav
+          aria-label={isBn ? 'অবস্থান পথ' : 'Breadcrumb'}
+          className="flex flex-wrap items-center gap-1.5 text-sm text-[#435652]"
+        >
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               onNavigate('/');
             }}
-            className="hover:text-[#0F172A] transition-colors"
+            className="hover:text-[#075F53] hover:underline underline-offset-2"
           >
-            Home
+            {isBn ? 'হোম' : 'Home'}
           </a>
-          <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60" />
+          <ChevronRight className="w-4 h-4 text-[#435652]/70" aria-hidden="true" />
           <a
             href={`/${tool.category}/`}
             onClick={(e) => {
               e.preventDefault();
               onNavigate(`/${tool.category}/`);
             }}
-            className="hover:text-[#0F172A] transition-colors"
+            className="hover:text-[#075F53] hover:underline underline-offset-2"
           >
-            {category?.name}
+            {locCat?.name}
           </a>
-          <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60" />
-          <span className="font-medium text-[#0F172A]">{tool.name}</span>
+          <ChevronRight className="w-4 h-4 text-[#435652]/70" aria-hidden="true" />
+          <span className="font-medium text-[#182B29]">{locTool.name}</span>
         </nav>
       )}
 
-      {/* 2 & 3. Compact Tool Heading & Short Explanation (Omitted for self-contained pure-language Pay Scale 2026 tools so Calculator is first with zero mixed language) */}
-      {!isSelfContainedPayScaleTool && (
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0 mt-0.5">
-              <ToolIcon name={tool.icon} className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-                {tool.name}
-              </h1>
-              <p className="text-sm sm:text-base text-[#475569] mt-1 max-w-3xl leading-relaxed">
-                {tool.introduction}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-[#059669] font-medium shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Local Browser Processing</span>
-          </div>
+      {/* 2. Title & first useful control directly together on entry */}
+      {!isSelfContainedCalculator && (
+        <header className="space-y-1">
+          <h1 className="text-[26px] sm:text-[32px] font-bold text-[#182B29] leading-[1.22]">
+            {locTool.name}
+          </h1>
+          <p className="text-base text-[#435652] max-w-2xl leading-relaxed">
+            {locTool.shortDescription}
+          </p>
         </header>
       )}
 
-      {/* 4 & 5. Main Interactive Workspace & Processing Feedback */}
-      <section aria-label={`${tool.name} workspace`}>{renderWorkspace()}</section>
+      {/* 3. Main Interactive Workspace */}
+      <section aria-label={`${locTool.name} workspace`}>{renderWorkspace()}</section>
 
       {/* Safe AdSlot separation below workspace (disabled by default) */}
       <AdSlot slotId={`tool-below-${tool.id}`} format="horizontal" enabled={false} />
 
-      {/* 6 & 7. Brief Instructions, Capabilities & Limitations */}
-      {!isSelfContainedPayScaleTool && (
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
-              How to Use {tool.name}
-            </h2>
-            <ol className="space-y-2.5 text-xs text-[#475569] leading-relaxed">
-              {tool.instructions.map((step, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <span className="font-mono font-bold text-[#4F46E5] shrink-0">0{i + 1}.</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+      {/* 4. Practical Notes & FAQs after the task (concise, no repetitive 3-card boilerplate) */}
+      {!isSelfContainedCalculator && (
+        <>
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+            <div className="bg-[#F5F7F6] border border-[#E3EAE8] rounded-xl p-5 space-y-3">
+              <h2 className="text-base font-bold text-[#182B29]">
+                {isBn ? 'ব্যবহারের ধাপ' : 'How it works'}
+              </h2>
+              <ol className="space-y-2 text-sm text-[#435652] leading-relaxed list-decimal list-inside">
+                {tool.instructions.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
-              Verified Capabilities
-            </h2>
-            <ul className="space-y-2 text-xs text-[#475569] leading-relaxed">
-              {tool.verifiedCapabilities.map((cap, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
-                  <span>{cap}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="pt-3 border-t border-[#E2E8F0]/60 text-[11px] text-[#64748B] space-y-1">
-              <div>
-                Engine: <span className="font-mono text-[#0F172A]">{tool.processingEngine}</span>
-              </div>
-              {tool.policyVersion && (
+            <div className="bg-[#F5F7F6] border border-[#E3EAE8] rounded-xl p-5 space-y-3">
+              <h2 className="text-base font-bold text-[#182B29]">
+                {isBn ? 'সমর্থিত ফরম্যাট ও নোট' : 'Formats & notes'}
+              </h2>
+              <div className="space-y-1.5 text-sm text-[#435652]">
                 <div>
-                  Policy / Standard:{' '}
-                  <span className="font-medium text-[#0F172A]">{tool.policyVersion}</span>
+                  <strong className="text-[#182B29]">{isBn ? 'ইনপুট:' : 'Inputs:'}</strong>{' '}
+                  {tool.supportedInputs.join(', ')}
                 </div>
+                <div>
+                  <strong className="text-[#182B29]">{isBn ? 'আউটপুট:' : 'Outputs:'}</strong>{' '}
+                  {tool.supportedOutputs.join(', ')}
+                </div>
+              </div>
+              {tool.limitations.length > 0 && (
+                <ul className="space-y-1.5 pt-2 border-t border-[#E3EAE8] text-sm text-[#435652] list-disc list-inside">
+                  {tool.limitations.map((lim, i) => (
+                    <li key={i}>{lim}</li>
+                  ))}
+                </ul>
               )}
             </div>
-          </div>
-
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
-              Supported Formats &amp; Practical Notes
-            </h2>
-            <div className="space-y-2 text-xs text-[#475569]">
-              <div>
-                <strong className="text-[#0F172A]">Inputs:</strong> {tool.supportedInputs.join(', ')}
-              </div>
-              <div>
-                <strong className="text-[#0F172A]">Outputs:</strong> {tool.supportedOutputs.join(', ')}
-              </div>
-            </div>
-            <ul className="space-y-2 pt-2 border-t border-[#E2E8F0]/60 text-xs text-[#64748B]">
-              {tool.limitations.map((lim, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <Info className="w-4 h-4 text-[#64748B] shrink-0 mt-0.5" />
-                  <span>{lim}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {/* 9. Relevant FAQs */}
-      {!isSelfContainedPayScaleTool && tool.faqs.length > 0 && (
-        <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-4">
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">
-            Frequently Asked Questions
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {tool.faqs.map((faq) => (
-              <div key={faq.question}>
-                <h3 className="text-sm font-semibold text-[#0F172A]">{faq.question}</h3>
-                <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 8. Related Tools & Official Forms (Omitted for self-contained pure-language Pay Scale 2026 tools to keep page distraction-free with zero language mixing) */}
-      {!isSelfContainedPayScaleTool && (
-        <>
-          <section className="pt-4 border-t border-[#E2E8F0]">
-            <h2 className="font-display text-lg font-bold text-[#0F172A] mb-4">
-              Related Tools in {category?.shortName}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {relatedTools.map((rel) => (
-                <ToolCard key={rel.id} tool={rel} onNavigate={onNavigate} compact />
-              ))}
-            </div>
           </section>
 
-          <section className="pt-4 border-t border-[#E2E8F0]">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-              <h2 className="font-display text-base font-bold text-[#0F172A]">
-                Popular Official Forms &amp; Printable Templates
+          {tool.faqs.length > 0 && (
+            <section className="border-t border-[#E3EAE8] pt-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#182B29]">
+                {isBn ? 'সাধারণ প্রশ্নোত্তর' : 'Frequently asked questions'}
               </h2>
-              <a
-                href="/forms/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/forms/');
-                }}
-                className="text-xs font-semibold text-[#4F46E5] hover:underline"
-              >
-                Explore All Official Forms →
-              </a>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {getRelatedFormsForToolCategory(tool.category).map((rf) => (
-                <a
-                  key={rf.id}
-                  href={`/forms/${rf.slug}/`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(`/forms/${rf.slug}/`);
-                  }}
-                  className="group p-4 bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 rounded-xl transition-colors flex flex-col justify-between gap-2"
-                >
-                  <div>
-                    <div className="text-[11px] text-[#64748B] truncate">{rf.category}</div>
-                    <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] mt-0.5 leading-snug">
-                      {rf.title}
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {tool.faqs.map((faq) => (
+                  <div key={faq.question} className="space-y-1">
+                    <h3 className="text-base font-semibold text-[#182B29]">{faq.question}</h3>
+                    <p className="text-sm text-[#435652] leading-relaxed">{faq.answer}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#4F46E5]">
-                    <span>Open Form</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Related Tools after the task */}
+          {relatedTools.length > 0 && (
+            <section className="border-t border-[#E3EAE8] pt-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#182B29]">
+                {isBn
+                  ? `${locCat?.shortName || ''} বিভাগের আরও টুলস`
+                  : `More in ${locCat?.name || tool.category}`}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {relatedTools.map((rel) => (
+                  <ToolCard key={rel.id} tool={rel} onNavigate={onNavigate} />
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

@@ -11,6 +11,7 @@ import {
   FormCategoryMeta,
 } from './bangladeshFormsCatalog';
 import type { MarriageDivorceTemplateId } from './marriageDivorceFormsData';
+import type { CountryCode } from './countryFormsRegistry';
 
 export interface FormFAQ {
   question: string;
@@ -27,6 +28,7 @@ export interface FormGuidance {
 export interface FormDefinition {
   id: string;
   slug: string;
+  countryCode: CountryCode;
   title: string;
   bengaliTitle: string;
   authority: string;
@@ -183,12 +185,14 @@ function buildFormGuidance(seed: CatalogFormSeed, cat: FormCategoryMeta): FormGu
 function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
   const cat = CATEGORY_LOOKUP.get(seed.categoryId)!;
   const isUpobritti = seed.slug === 'hsp-mis-upobritti';
+  const isAdmissionForm = seed.slug === 'student-admission-registration';
   const guidance = seed.customGuidance ?? buildFormGuidance(seed, cat);
   const codeLabel = seed.formCode ? ` (${seed.formCode})` : '';
 
   return {
     id: seed.id,
     slug: seed.slug,
+    countryCode: seed.countryCode ?? 'BD',
     title: seed.title,
     bengaliTitle: seed.bengaliTitle,
     authority: seed.authority,
@@ -200,8 +204,10 @@ function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
     introduction: seed.shortDescription,
     pdfAssetUrl: isUpobritti
       ? '/assets/aistudio/HSP_MIS_Upobritti_form_fc8d5764.pdf'
-      : '',
-    pageCount: seed.customPageCount ?? (isUpobritti ? 5 : 1),
+      : isAdmissionForm
+        ? '/assets/forms/student-admission-template-neutral.pdf'
+        : '',
+    pageCount: seed.customPageCount ?? (isUpobritti || isAdmissionForm ? 5 : 1),
     language:
       seed.templateVariant === 'divorce-certificate-en'
         ? 'English Official Certificate · ইংরেজি সনদ'
@@ -222,8 +228,7 @@ function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
       seed.bengaliTitle,
       seed.authority,
       'pdf',
-      'docx',
-      'word',
+      ...(isAdmissionForm ? [] : ['docx', 'word']),
     ],
     verifiedCapabilities: isUpobritti
       ? [
@@ -231,20 +236,31 @@ function buildFormDefinition(seed: CatalogFormSeed): FormDefinition {
           'Student photo & signatures rendered locally inside browser',
           'Auto-saves drafts locally with instant Print & PDF download',
         ]
-      : [
-          'Fill directly online in Bengali & English with live A4 preview',
-          'Download Filled PDF, Blank PDF, or editable Word (.docx)',
-          'Auto-saves drafts locally inside your browser',
-        ],
+      : isAdmissionForm
+        ? [
+            'Exact 5-page vector A4 admission, eSIF, HSP-MIS stipend, UID supplementary & Page 5 slips PDF',
+            'HarfBuzz Bengali OpenType shaping with live exact-PDF canvas preview',
+            'Opt-in local school profile reuse & one-click Next Student reset without persisting student PII',
+          ]
+        : [
+            'Fill directly online in Bengali & English with live A4 preview',
+            'Download Filled PDF, Blank PDF, or editable Word (.docx)',
+            'Auto-saves drafts locally inside your browser',
+          ],
     instructions: isUpobritti
       ? [
           'Step 1–4 পূরণ করুন এবং প্রয়োজনে প্রতিষ্ঠানের অংশ খালি রাখুন।',
           'Step 5-এ ছবি ও স্বাক্ষর যুক্ত করে PDF ডাউনলোড বা প্রিন্ট করুন।',
         ]
-      : [
-          'প্রয়োজনীয় তথ্য বাংলা বা ইংরেজিতে পূরণ করুন।',
-          'ডাউনলোড অপশন থেকে পূরণকৃত PDF, খালি PDF অথবা Word (.docx) নিন।',
-        ],
+      : isAdmissionForm
+        ? [
+            'প্রতিষ্ঠানের তথ্য একবার পূরণ করে চাইলে এই ডিভাইসে মনে রাখুন।',
+            'শিক্ষার্থী, অভিভাবক, ঠিকানা, বিষয় ও UID তথ্য পূরণ করে ৫ পৃষ্ঠার আসল A4 PDF প্রিন্ট বা ডাউনলোড করুন।',
+          ]
+        : [
+            'প্রয়োজনীয় তথ্য বাংলা বা ইংরেজিতে পূরণ করুন।',
+            'ডাউনলোড অপশন থেকে পূরণকৃত PDF, খালি PDF অথবা Word (.docx) নিন।',
+          ],
     guidance,
     faqs:
       seed.customFaqs && seed.customFaqs.length > 0
@@ -313,10 +329,14 @@ export function getFormBySlug(slug: string): FormDefinition | undefined {
   return getPublishedForms().find((f) => f.slug === slug);
 }
 
-export function searchPublishedForms(query: string): FormDefinition[] {
+export function searchPublishedForms(
+  query: string,
+  sourceForms: readonly FormDefinition[] = getPublishedForms()
+): FormDefinition[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return getPublishedForms().filter((form) => {
+  return sourceForms.filter((form) => {
+    if (form.status !== 'published') return false;
     const haystack = [
       form.title,
       form.bengaliTitle,

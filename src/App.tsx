@@ -3,29 +3,59 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import {
   getCategoryBySlug,
   getPublishedTools,
   resolveToolRouteOrAlias,
 } from './data/toolRegistry';
-import { getFormBySlug, getPublishedForms } from './data/formRegistry';
+import { getLocalizedCategory, getLocalizedTool } from './data/toolLocalization';
+import {
+  BANGLADESH_FORM_CATEGORIES,
+  getFormBySlug,
+  getPublishedForms,
+} from './data/formRegistry';
+import {
+  getCountryBySlug,
+  getPublishedCountries,
+} from './data/countryFormsRegistry';
 import {
   getSeoClusterBySlug,
   applyYearTemplate,
   getActiveSeoYear,
 } from './data/upobrittiSeoClusters';
+import {
+  LocaleProvider,
+  resolveRouteEffectiveLocale,
+  useSiteLocale,
+} from './context/LocaleContext';
 import { trackVirtualPageView, VIBEDESK_ICON_PATH } from './utils/analytics';
 import { Layout } from './components/Layout';
 import { SearchModal } from './components/SearchModal';
 import { HomeView } from './views/HomeView';
-import { CategoryView } from './views/CategoryView';
-import { ToolPageView } from './views/ToolPageView';
-import { StaticPagesView } from './views/StaticPagesView';
 import { FormsDirectoryView } from './views/FormsDirectoryView';
-import { UpobrittiFormView } from './views/UpobrittiFormView';
-import { UniversalFormView } from './views/UniversalFormView';
-import { UpobrittiSeoPageView } from './views/UpobrittiSeoPageView';
+import { CountryFormsView } from './views/CountryFormsView';
+
+// Lazy-load all PDF/image/calculator tool workspaces and form fillers so discovery routes stay tiny
+const CategoryView = React.lazy(() =>
+  import('./views/CategoryView').then((m) => ({ default: m.CategoryView }))
+);
+const ToolPageView = React.lazy(() =>
+  import('./views/ToolPageView').then((m) => ({ default: m.ToolPageView }))
+);
+const StaticPagesView = React.lazy(() =>
+  import('./views/StaticPagesView').then((m) => ({ default: m.StaticPagesView }))
+);
+const UpobrittiFormView = React.lazy(() =>
+  import('./views/UpobrittiFormView').then((m) => ({ default: m.UpobrittiFormView }))
+);
+const UniversalFormView = React.lazy(() =>
+  import('./views/UniversalFormView').then((m) => ({ default: m.UniversalFormView }))
+);
+const UpobrittiSeoPageView = React.lazy(() =>
+  import('./views/UpobrittiSeoPageView').then((m) => ({ default: m.UpobrittiSeoPageView }))
+);
+const AdmissionFormView = React.lazy(() => import('./views/AdmissionFormView'));
 
 const SITE_ORIGIN = 'https://vibedesk.si';
 const BRAND_LOGO_URL = `${SITE_ORIGIN}${VIBEDESK_ICON_PATH}`;
@@ -94,7 +124,16 @@ function setRouteJsonLd(graph: Array<Record<string, unknown>> | null) {
   });
 }
 
-export default function App() {
+function RouteLoadingFallback({ locale }: { locale: 'en' | 'bn' }) {
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 text-sm text-[#435652]">
+      {locale === 'bn' ? 'লোড হচ্ছে...' : 'Loading workspace...'}
+    </div>
+  );
+}
+
+function AppContent() {
+  const { locale, hasExplicitLocale } = useSiteLocale();
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizePath(window.location.pathname)
   );
@@ -106,7 +145,6 @@ export default function App() {
     const onPopState = () => {
       setCurrentPath(normalizePath(window.location.pathname));
       setCurrentSearch(window.location.search);
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -145,12 +183,16 @@ export default function App() {
 
   const segments = currentPath.split('/').filter(Boolean);
 
-  // Dynamic SEO Title, Meta Tags, Robots Directive, Canonical URL, Schema.org JSON-LD Graph & GA4/GTM Pageview
+  // Dynamic SEO Title, Meta Tags, Robots Directive, Canonical URL, Schema.org JSON-LD & GA4/GTM Pageview
   useEffect(() => {
-    let pageTitle = 'VibeDesk – Everyday Digital Tools, Beautifully Simple';
+    let pageTitle =
+      locale === 'bn'
+        ? 'VibeDesk – ফাইল, ফরম ও হিসাবের টুলস'
+        : 'VibeDesk – Tools for files, forms and calculations';
     let pageDesc =
-      'Edit, convert, calculate and get things done with free, privacy-first browser utilities. Merge PDFs, compress images, fill official forms, and format data locally.';
-    let pageLang = 'en';
+      locale === 'bn'
+        ? 'ব্রাউজারেই সরাসরি পিডিএফ একত্র করা, ছবি ছোট করা, সরকারি ফরম পূরণ এবং বয়স, জমি ও বেতনের হিসাব করুন—বিনামূল্যে ও সম্পূর্ণ ব্যক্তিগতভাবে।'
+        : 'Merge PDFs, compress and resize images, complete official forms, and run everyday or Bangladesh-specific calculations locally in your browser.';
     let isNotFound = false;
     let jsonLdGraph: Array<Record<string, unknown>> | null = [
       {
@@ -172,7 +214,6 @@ export default function App() {
         const year = getActiveSeoYear();
         pageTitle = applyYearTemplate(seoCluster.titleTemplate, year);
         pageDesc = applyYearTemplate(seoCluster.metaDescriptionTemplate, year);
-        pageLang = 'bn';
 
         const articleNode: Record<string, unknown> = {
           '@type': 'Article',
@@ -190,7 +231,7 @@ export default function App() {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-            { '@type': 'ListItem', position: 2, name: 'Form Filler', item: `${SITE_ORIGIN}/forms/` },
+            { '@type': 'ListItem', position: 2, name: 'Forms', item: `${SITE_ORIGIN}/forms/` },
             { '@type': 'ListItem', position: 3, name: seoCluster.clusterName, item: canonicalUrl },
           ],
         };
@@ -226,8 +267,14 @@ export default function App() {
         }
       } else if (seg === 'tools') {
         const totalTools = getPublishedTools().length;
-        pageTitle = 'All Published Online Tools – VibeDesk Directory';
-        pageDesc = `Browse all ${totalTools} free, local browser-based utilities on VibeDesk across PDF management, image optimization, calculators, converters, and developer tools.`;
+        pageTitle =
+          locale === 'bn'
+            ? 'সব টুলস ডিরেক্টরি – VibeDesk'
+            : 'All Tools Directory – VibeDesk';
+        pageDesc =
+          locale === 'bn'
+            ? `পিডিএফ, ছবি, ক্যালকুলেটর, কনভার্টার ও টেক্সটসহ VibeDesk-এর ${totalTools}টি ব্রাউজার টুল এক জায়গায় দেখুন।`
+            : `Browse all ${totalTools} local browser utilities on VibeDesk across PDF tools, image optimization, calculators, converters, and text utilities.`;
         jsonLdGraph = [
           {
             '@type': 'CollectionPage',
@@ -244,61 +291,124 @@ export default function App() {
           },
         ];
       } else if (seg === 'forms') {
-        const totalForms = getPublishedForms().length;
-        pageTitle = 'Form Filler – Bangladesh Official Forms (PDF & Word) | VibeDesk';
-        pageDesc =
-          `Browse ${totalForms} Bangladeshi official forms across 10 categories including Nikahnama 1601, Marriage & Divorce Gazette Forms (D 1, G 1), Divorce Notices, Upobritti, NID, and Birth Registration. Fill online and download PDF or Word (.docx).`;
-        jsonLdGraph = [
-          {
-            '@type': 'CollectionPage',
-            name: 'Bangladesh Official Form Filler Directory',
-            alternateName: 'বাংলাদেশ সরকারি ও দাপ্তরিক ফরম ডিরেক্টরি',
-            description: pageDesc,
-            url: canonicalUrl,
-            inLanguage: ['en', 'bn'],
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-              { '@type': 'ListItem', position: 2, name: 'Form Filler', item: canonicalUrl },
-            ],
-          },
-        ];
-      } else if (seg === 'about') {
-        pageTitle = 'About VibeDesk – A SoftDows Venture';
-        pageDesc =
-          'Learn how VibeDesk builds fast, privacy-first browser tools and official form fillers that run locally on your device.';
-      } else if (seg === 'contact') {
-        pageTitle = 'Contact VibeDesk – Editorial & Technical Support';
-        pageDesc = 'Contact the VibeDesk engineering and editorial team for tool feedback, form requests, or support.';
-      } else if (seg === 'privacy') {
-        pageTitle = 'Privacy Policy – Local Browser Processing & AdSense Disclosure | VibeDesk';
-        pageDesc =
-          'Read how VibeDesk protects your files with client-side browser processing, local storage controls, Google Analytics 4, and Google AdSense compliance.';
-      } else if (seg === 'cookies') {
-        pageTitle = 'Cookie & Local Storage Preferences | VibeDesk';
-        pageDesc = 'Manage your local browser storage preferences and advertising consent on VibeDesk.';
-      } else if (seg === 'terms') {
-        pageTitle = 'Terms of Use | VibeDesk';
-        pageDesc = 'Terms of service and usage guidelines for VibeDesk browser utilities and official form fillers.';
-      } else {
-        const cat = getCategoryBySlug(seg);
-        if (cat) {
-          pageTitle = `${cat.name} – Free Local Browser Utilities | VibeDesk`;
-          pageDesc = cat.description;
+        const catParam = currentSearch ? new URLSearchParams(currentSearch).get('cat') : null;
+        const legacyCatMeta = catParam
+          ? BANGLADESH_FORM_CATEGORIES.find((c) => c.id === catParam)
+          : undefined;
+
+        if (legacyCatMeta) {
+          canonicalUrl = `${SITE_ORIGIN}/forms/bangladesh/`;
+          pageTitle =
+            locale === 'bn'
+              ? `${legacyCatMeta.titleBn} | বাংলাদেশের ফরম | VibeDesk`
+              : `${legacyCatMeta.titleEn} – Bangladesh Forms | VibeDesk`;
+          pageDesc =
+            locale === 'bn'
+              ? `${legacyCatMeta.descriptionBn} অনলাইনে পূরণ ও প্রিন্টযোগ্য A4 PDF ডাউনলোড।`
+              : `Fill and print official Bangladesh forms in ${legacyCatMeta.titleEn} directly in your browser.`;
           jsonLdGraph = [
             {
               '@type': 'CollectionPage',
-              name: cat.name,
-              description: cat.description,
+              name: legacyCatMeta.titleEn,
               url: canonicalUrl,
             },
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-                { '@type': 'ListItem', position: 2, name: cat.name, item: canonicalUrl },
+                { '@type': 'ListItem', position: 2, name: 'Forms', item: `${SITE_ORIGIN}/forms/` },
+                { '@type': 'ListItem', position: 3, name: 'Bangladesh Forms', item: `${SITE_ORIGIN}/forms/bangladesh/` },
+              ],
+            },
+          ];
+        } else {
+          const publishedCountries = getPublishedCountries();
+          const totalForms = getPublishedForms().length;
+          pageTitle =
+            locale === 'bn'
+              ? 'দেশভিত্তিক ফরম | VibeDesk'
+              : 'Forms by Country | VibeDesk';
+          pageDesc =
+            locale === 'bn'
+              ? `দেশ অনুযায়ী পূরণযোগ্য ও প্রিন্ট-রেডি দাপ্তরিক ফরম দেখুন। বর্তমানে বাংলাদেশের ${totalForms}টি ফরম উপলব্ধ।`
+              : `Browse fillable, print-ready official forms by country in your browser, starting with ${totalForms} forms for Bangladesh.`;
+          jsonLdGraph = [
+            {
+              '@type': 'CollectionPage',
+              name: 'Forms by Country',
+              alternateName: 'দেশভিত্তিক ফরম',
+              description: pageDesc,
+              url: canonicalUrl,
+              inLanguage: ['en', 'bn'],
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+                { '@type': 'ListItem', position: 2, name: 'Forms', item: canonicalUrl },
+              ],
+            },
+            {
+              '@type': 'ItemList',
+              name: 'Published Countries',
+              numberOfItems: publishedCountries.length,
+              itemListElement: publishedCountries.map((country, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: country.formsHeadingEn,
+                url: `${SITE_ORIGIN}${country.path}`,
+              })),
+            },
+          ];
+        }
+      } else if (seg === 'about') {
+        pageTitle = locale === 'bn' ? 'VibeDesk সম্পর্কে' : 'About VibeDesk – A SoftDows Venture';
+        pageDesc =
+          locale === 'bn'
+            ? 'VibeDesk কীভাবে ব্রাউজারের ভেতরেই নিরাপদে ফাইল, ফরম ও হিসাবের টুল তৈরি করে তা জানুন।'
+            : 'Learn how VibeDesk builds fast, privacy-first browser tools and official form fillers that run locally on your device.';
+      } else if (seg === 'contact') {
+        pageTitle = locale === 'bn' ? 'যোগাযোগ – VibeDesk' : 'Contact VibeDesk – Editorial & Technical Support';
+        pageDesc =
+          locale === 'bn'
+            ? 'টুলের মতামত, নতুন ফরমের অনুরোধ বা কারিগরি সহায়তার জন্য VibeDesk টিমের সাথে যোগাযোগ করুন।'
+            : 'Contact the VibeDesk engineering and editorial team for tool feedback, form requests, or support.';
+      } else if (seg === 'privacy') {
+        pageTitle = locale === 'bn' ? 'গোপনীয়তা নীতি – VibeDesk' : 'Privacy Policy – Local Browser Processing | VibeDesk';
+        pageDesc =
+          locale === 'bn'
+            ? 'VibeDesk কীভাবে আপনার ফাইল ব্রাউজারেই সুরক্ষিত রাখে এবং লোকাল স্টোরেজ ও বিজ্ঞাপন নীতিমালা অনুসরণ করে তা পড়ুন।'
+            : 'Read how VibeDesk protects your files with client-side browser processing, local storage controls, Google Analytics 4, and Google AdSense compliance.';
+      } else if (seg === 'cookies') {
+        pageTitle = locale === 'bn' ? 'কুকি ও লোকাল স্টোরেজ – VibeDesk' : 'Cookie & Local Storage Preferences | VibeDesk';
+        pageDesc =
+          locale === 'bn'
+            ? 'VibeDesk-এ আপনার লোকাল ব্রাউজার স্টোরেজ ও কুকি পছন্দ নিয়ন্ত্রণ করুন।'
+            : 'Manage your local browser storage preferences and advertising consent on VibeDesk.';
+      } else if (seg === 'terms') {
+        pageTitle = locale === 'bn' ? 'ব্যবহারের শর্তাবলি – VibeDesk' : 'Terms of Use | VibeDesk';
+        pageDesc =
+          locale === 'bn'
+            ? 'VibeDesk-এর ব্রাউজার টুলস ও সরকারি ফরম পূরণ সেবার ব্যবহারের শর্তাবলি।'
+            : 'Terms of service and usage guidelines for VibeDesk browser utilities and official form fillers.';
+      } else {
+        const cat = getCategoryBySlug(seg);
+        if (cat) {
+          const locCat = getLocalizedCategory(cat, locale);
+          pageTitle = `${locCat.name} | VibeDesk`;
+          pageDesc = locCat.description;
+          jsonLdGraph = [
+            {
+              '@type': 'CollectionPage',
+              name: locCat.name,
+              description: locCat.description,
+              url: canonicalUrl,
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+                { '@type': 'ListItem', position: 2, name: locCat.name, item: canonicalUrl },
               ],
             },
           ];
@@ -318,97 +428,138 @@ export default function App() {
       }
     } else if (segments.length === 2) {
       if (segments[0] === 'forms') {
-        const form = getFormBySlug(segments[1]);
-        if (form) {
-          pageTitle = form.seoMetadata.title;
-          pageDesc = form.seoMetadata.description;
-          pageLang = form.templateVariant === 'divorce-certificate-en' ? 'en' : 'bn';
+        const countryEntry = getCountryBySlug(segments[1]);
+        if (countryEntry) {
+          if (countryEntry.code === 'BD') {
+            pageTitle =
+              locale === 'bn'
+                ? 'বাংলাদেশের স্কুল ভর্তি ও উপবৃত্তির ফরম | VibeDesk'
+                : 'Bangladesh Forms – School Admission & HSP Stipend | VibeDesk';
+            pageDesc =
+              locale === 'bn'
+                ? `স্কুলে ভর্তির ফরম (৫ পৃষ্ঠা) ও HSP-MIS উপবৃত্তি ফরমসহ বাংলাদেশের ${countryEntry.formCount}টি পূরণযোগ্য সরকারি ও নাগরিক ফরম।`
+                : `Fill and print the Bangladesh school admission form, HSP-MIS stipend form, and ${countryEntry.formCount} verified local forms directly in your browser.`;
+          } else {
+            pageTitle =
+              locale === 'bn'
+                ? `${countryEntry.formsHeadingBn} | VibeDesk`
+                : `${countryEntry.formsHeadingEn} | VibeDesk`;
+            pageDesc = locale === 'bn' ? countryEntry.introBn : countryEntry.introEn;
+          }
+
           jsonLdGraph = [
             {
-              '@type': 'WebApplication',
-              name: form.title,
-              alternateName: form.bengaliTitle,
+              '@type': 'CollectionPage',
+              name: countryEntry.formsHeadingEn,
+              alternateName: countryEntry.formsHeadingBn,
+              description: pageDesc,
               url: canonicalUrl,
-              applicationCategory: 'UtilitiesApplication',
-              operatingSystem: 'All',
-              inLanguage: ['bn', 'en'],
-              description: form.seoMetadata.description,
-              featureList: form.verifiedCapabilities,
-              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
-              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-            },
-            {
-              '@type': 'HowTo',
-              name: `${form.bengaliTitle} — পূরণ ও ডাউনলোড পদ্ধতি`,
-              description: form.guidance.overviewBn,
-              inLanguage: pageLang,
-              step: [
-                {
-                  '@type': 'HowToStep',
-                  position: 1,
-                  text: 'প্রয়োজনীয় তথ্য বাংলা বা ইংরেজিতে নির্দিষ্ট ঘরগুলোতে পূরণ করুন (চাইলে ‘নমুনা’ বাটন দিয়ে উদাহরণ দেখতে পারেন)।',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 2,
-                  text: 'ডান পাশের লাইভ A4 প্রিভিউতে প্রতিটি দফা, নাম ও তারিখের বানান মূল কাগজপত্রের সাথে মিলিয়ে যাচাই করুন।',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 3,
-                  text: 'প্রয়োজন অনুযায়ী পূরণকৃত PDF, খালি PDF অথবা সম্পাদনাযোগ্য Word (.docx) ফাইল ডাউনলোড বা সরাসরি প্রিন্ট করুন।',
-                },
-              ],
+              inLanguage: ['en', 'bn'],
             },
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
-                { '@type': 'ListItem', position: 2, name: 'Form Filler', item: `${SITE_ORIGIN}/forms/` },
-                { '@type': 'ListItem', position: 3, name: form.bengaliTitle, item: canonicalUrl },
+                { '@type': 'ListItem', position: 2, name: 'Forms', item: `${SITE_ORIGIN}/forms/` },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: countryEntry.formsHeadingEn,
+                  item: canonicalUrl,
+                },
               ],
             },
             {
-              '@type': 'FAQPage',
-              mainEntity: form.faqs.map((f) => ({
-                '@type': 'Question',
-                name: f.question,
-                acceptedAnswer: { '@type': 'Answer', text: f.answer },
+              '@type': 'ItemList',
+              name: countryEntry.formsHeadingEn,
+              numberOfItems: countryEntry.forms.length,
+              itemListElement: countryEntry.forms.map((form, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: form.title,
+                url: `${SITE_ORIGIN}/forms/${form.slug}/`,
               })),
             },
           ];
         } else {
-          isNotFound = true;
+          const form = getFormBySlug(segments[1]);
+          if (form) {
+            if (form.slug === 'student-admission-registration') {
+              const admissionLocale = resolveRouteEffectiveLocale(locale, hasExplicitLocale, 'bn');
+              pageTitle =
+                admissionLocale === 'bn'
+                  ? 'শিক্ষার্থী ভর্তি ও নিবন্ধন ফরম পূরণ ও PDF প্রিন্ট | VibeDesk'
+                  : 'School Admission Form Bangladesh – Fill & Print PDF | VibeDesk';
+              pageDesc =
+                admissionLocale === 'bn'
+                  ? 'বাংলাদেশের মাধ্যমিক বিদ্যালয়ের ৫ পৃষ্ঠার শিক্ষার্থী ভর্তি, বোর্ড রেজিস্ট্রেশন (eSIF), উপবৃত্তি (HSP-MIS), UID ও প্রবেশপত্র ফরম অনলাইনে পূরণ ও A4 PDF প্রিন্ট করুন।'
+                  : form.seoMetadata.description;
+            } else {
+              pageTitle = locale === 'bn' ? `${form.bengaliTitle} | VibeDesk` : form.seoMetadata.title;
+              pageDesc = form.seoMetadata.description;
+            }
+            jsonLdGraph = [
+              {
+                '@type': 'WebApplication',
+                name: form.title,
+                alternateName: form.bengaliTitle,
+                url: canonicalUrl,
+                applicationCategory: 'UtilitiesApplication',
+                operatingSystem: 'All',
+                inLanguage: ['en', 'bn'],
+                description: form.seoMetadata.description,
+                featureList: form.verifiedCapabilities,
+                publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+                  { '@type': 'ListItem', position: 2, name: 'Forms', item: `${SITE_ORIGIN}/forms/` },
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: 'Bangladesh Forms',
+                    item: `${SITE_ORIGIN}/forms/bangladesh/`,
+                  },
+                  { '@type': 'ListItem', position: 4, name: form.title, item: canonicalUrl },
+                ],
+              },
+              {
+                '@type': 'FAQPage',
+                mainEntity: form.faqs.map((f) => ({
+                  '@type': 'Question',
+                  name: f.question,
+                  acceptedAnswer: { '@type': 'Answer', text: f.answer },
+                })),
+              },
+            ];
+          } else {
+            isNotFound = true;
+          }
         }
       } else {
         const resolved = resolveToolRouteOrAlias(segments[0], segments[1]);
         if (resolved) {
           const { tool, canonicalPath } = resolved;
           canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
-          pageTitle = tool.seoMetadata.title;
-          pageDesc = tool.seoMetadata.description;
+          const locTool = getLocalizedTool(tool, locale);
+          pageTitle = `${locTool.name} | VibeDesk`;
+          pageDesc = locTool.shortDescription || tool.seoMetadata.description;
           const cat = getCategoryBySlug(tool.category);
+          const locCat = cat ? getLocalizedCategory(cat, locale) : null;
           jsonLdGraph = [
             {
               '@type': 'SoftwareApplication',
-              name: tool.name,
+              name: locTool.name,
               url: canonicalUrl,
               applicationCategory: 'UtilitiesApplication',
               operatingSystem: 'All',
-              description: tool.seoMetadata.description,
+              description: pageDesc,
               featureList: tool.verifiedCapabilities,
               publisher: { '@id': `${SITE_ORIGIN}/#organization` },
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-            },
-            {
-              '@type': 'HowTo',
-              name: `How to Use ${tool.name}`,
-              description: tool.introduction,
-              step: tool.instructions.map((stepText, idx) => ({
-                '@type': 'HowToStep',
-                position: idx + 1,
-                text: stepText,
-              })),
             },
             {
               '@type': 'BreadcrumbList',
@@ -417,10 +568,10 @@ export default function App() {
                 {
                   '@type': 'ListItem',
                   position: 2,
-                  name: cat?.name || tool.category,
+                  name: locCat?.name || tool.category,
                   item: `${SITE_ORIGIN}/${tool.category}/`,
                 },
-                { '@type': 'ListItem', position: 3, name: tool.name, item: canonicalUrl },
+                { '@type': 'ListItem', position: 3, name: locTool.name, item: canonicalUrl },
               ],
             },
           ];
@@ -443,8 +594,11 @@ export default function App() {
     }
 
     if (isNotFound) {
-      pageTitle = '404 – Page Not Found | VibeDesk';
-      pageDesc = 'The requested utility or form route does not exist on VibeDesk.';
+      pageTitle = locale === 'bn' ? '৪০৪ – পাতা পাওয়া যায়নি | VibeDesk' : '404 – Page Not Found | VibeDesk';
+      pageDesc =
+        locale === 'bn'
+          ? 'অনুরোধকৃত টুল বা পাতা VibeDesk-এ পাওয়া যায়নি।'
+          : 'The requested utility or form route does not exist on VibeDesk.';
       canonicalUrl = `${SITE_ORIGIN}/`;
       jsonLdGraph = null;
       upsertMetaTag('name', 'robots', 'noindex, nofollow');
@@ -456,7 +610,11 @@ export default function App() {
       );
     }
 
-    document.documentElement.lang = pageLang;
+    const effectiveDocLang =
+      currentPath === '/forms/student-admission-registration/'
+        ? resolveRouteEffectiveLocale(locale, hasExplicitLocale, 'bn')
+        : locale;
+    document.documentElement.lang = effectiveDocLang;
     document.title = pageTitle;
     upsertMetaTag('name', 'description', pageDesc);
     upsertMetaTag('property', 'og:title', pageTitle);
@@ -468,8 +626,8 @@ export default function App() {
     upsertMetaTag('name', 'twitter:image', BRAND_LOGO_URL);
     upsertCanonical(canonicalUrl);
     setRouteJsonLd(jsonLdGraph);
-    trackVirtualPageView(currentPath, pageTitle, canonicalUrl, pageLang);
-  }, [currentPath, segments]);
+    trackVirtualPageView(currentPath, pageTitle, canonicalUrl, effectiveDocLang);
+  }, [currentPath, currentSearch, segments, locale, hasExplicitLocale]);
 
   const renderRouteContent = () => {
     if (segments.length === 0) {
@@ -480,47 +638,116 @@ export default function App() {
       const seg = segments[0];
       const seoCluster = getSeoClusterBySlug(seg);
       if (seoCluster) {
-        return <UpobrittiSeoPageView cluster={seoCluster} onNavigate={handleNavigate} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <UpobrittiSeoPageView cluster={seoCluster} onNavigate={handleNavigate} />
+          </Suspense>
+        );
       }
 
       if (seg === 'tools') {
-        return <CategoryView onNavigate={handleNavigate} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <CategoryView onNavigate={handleNavigate} />
+          </Suspense>
+        );
       }
       if (seg === 'forms') {
         return <FormsDirectoryView onNavigate={handleNavigate} searchQueryString={currentSearch} />;
       }
-      if (seg === 'about') return <StaticPagesView page="about" onNavigate={handleNavigate} />;
-      if (seg === 'contact') return <StaticPagesView page="contact" onNavigate={handleNavigate} />;
-      if (seg === 'privacy') return <StaticPagesView page="privacy" onNavigate={handleNavigate} />;
-      if (seg === 'cookies') return <StaticPagesView page="cookies" onNavigate={handleNavigate} />;
-      if (seg === 'terms') return <StaticPagesView page="terms" onNavigate={handleNavigate} />;
+      if (seg === 'about' || seg === 'contact' || seg === 'privacy' || seg === 'cookies' || seg === 'terms') {
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <StaticPagesView page={seg} onNavigate={handleNavigate} />
+          </Suspense>
+        );
+      }
 
       const cat = getCategoryBySlug(seg);
       if (cat) {
-        return <CategoryView category={cat} onNavigate={handleNavigate} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <CategoryView category={cat} onNavigate={handleNavigate} />
+          </Suspense>
+        );
       }
-      return <StaticPagesView page="404" onNavigate={handleNavigate} />;
+      return (
+        <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+          <StaticPagesView page="404" onNavigate={handleNavigate} />
+        </Suspense>
+      );
     }
 
     if (segments.length === 2) {
       if (segments[0] === 'forms') {
+        const countryEntry = getCountryBySlug(segments[1]);
+        if (countryEntry) {
+          return (
+            <CountryFormsView
+              countrySlug={countryEntry.slug}
+              onNavigate={handleNavigate}
+            />
+          );
+        }
+
         const form = getFormBySlug(segments[1]);
         if (form) {
           if (form.slug === 'hsp-mis-upobritti') {
-            return <UpobrittiFormView form={form} onNavigate={handleNavigate} />;
+            return (
+              <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+                <UpobrittiFormView form={form} onNavigate={handleNavigate} />
+              </Suspense>
+            );
           }
-          return <UniversalFormView form={form} onNavigate={handleNavigate} />;
+          if (form.slug === 'student-admission-registration') {
+            const admissionLocale = resolveRouteEffectiveLocale(locale, hasExplicitLocale, 'bn');
+            return (
+              <Suspense
+                fallback={
+                  <div className="max-w-[1200px] mx-auto px-4 py-12 text-sm text-[#4E5B55]">
+                    {admissionLocale === 'bn'
+                      ? 'শিক্ষার্থী ভর্তি ও নিবন্ধন ফরম লোড হচ্ছে...'
+                      : 'Loading Student Admission & Registration Form...'}
+                  </div>
+                }
+              >
+                <AdmissionFormView onNavigate={handleNavigate} />
+              </Suspense>
+            );
+          }
+          return (
+            <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+              <UniversalFormView form={form} onNavigate={handleNavigate} />
+            </Suspense>
+          );
         }
-        return <StaticPagesView page="404" onNavigate={handleNavigate} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <StaticPagesView page="404" onNavigate={handleNavigate} />
+          </Suspense>
+        );
       }
+
       const resolved = resolveToolRouteOrAlias(segments[0], segments[1]);
       if (resolved) {
-        return <ToolPageView tool={resolved.tool} onNavigate={handleNavigate} />;
+        return (
+          <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+            <ToolPageView tool={resolved.tool} onNavigate={handleNavigate} />
+          </Suspense>
+        );
       }
-      return <StaticPagesView page="404" onNavigate={handleNavigate} />;
+      return (
+        <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+          <StaticPagesView page="404" onNavigate={handleNavigate} />
+        </Suspense>
+      );
     }
 
-    return <StaticPagesView page="404" onNavigate={handleNavigate} />;
+    return (
+      <Suspense fallback={<RouteLoadingFallback locale={locale} />}>
+        <StaticPagesView page="404" onNavigate={handleNavigate} />
+      </Suspense>
+    );
   };
 
   return (
@@ -537,5 +764,13 @@ export default function App() {
         onNavigate={handleNavigate}
       />
     </Layout>
+  );
+}
+
+export default function App() {
+  return (
+    <LocaleProvider>
+      <AppContent />
+    </LocaleProvider>
   );
 }

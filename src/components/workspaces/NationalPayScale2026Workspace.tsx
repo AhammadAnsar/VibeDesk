@@ -20,6 +20,8 @@ import {
 import { SalaryCardModal } from './payscale2026/SalaryCardModal';
 import { GazetteReferenceAccordion } from './payscale2026/GazetteReferenceAccordion';
 import { PayScaleEditorialGuide } from './payscale2026/PayScaleEditorialGuide';
+import { SalaryArrearsPanel } from './calculators/SalaryArrearsPanel';
+import { useSiteLocale } from '../../context/LocaleContext';
 
 interface NationalPayScale2026WorkspaceProps {
   initialMode: 'govt' | 'mpo';
@@ -36,7 +38,11 @@ export function NationalPayScale2026Workspace({
   onNavigate,
 }: NationalPayScale2026WorkspaceProps) {
   const [mode, setMode] = useState<'govt' | 'mpo'>(initialMode);
-  const [locale, setLocale] = useState<PayCalcLocale>('bn');
+  const [showArrears, setShowArrears] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('mode') === 'arrears';
+  });
+  const { locale } = useSiteLocale();
 
   // Shared Core Inputs
   const [gradeId, setGradeId] = useState<string>(initialMode === 'mpo' ? '9' : '11');
@@ -204,6 +210,10 @@ export function NationalPayScale2026Workspace({
   const bn = locale === 'bn';
 
   const handleModeChange = (nextMode: 'govt' | 'mpo') => {
+    setShowArrears(false);
+    if (typeof window !== 'undefined' && window.location.search.includes('mode=arrears')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
     if (nextMode === mode) return;
     setMode(nextMode);
     if (nextMode === 'mpo') {
@@ -218,6 +228,15 @@ export function NationalPayScale2026Workspace({
       setGradeId('11');
       setStep2015OneBased(3);
       setRetirementAgeYears(59);
+    }
+  };
+
+  const handleOpenArrears = () => {
+    setShowArrears(true);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', 'arrears');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
     }
   };
 
@@ -298,18 +317,26 @@ export function NationalPayScale2026Workspace({
       {/* Top Quiet Navigation & Mode Switcher Bar */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <nav
-          aria-label={bn ? 'অবস্থান' : 'Breadcrumb'}
-          className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500"
+          aria-label={bn ? 'অবস্থান পথ' : 'Breadcrumb'}
+          className="flex items-center gap-1.5 text-sm text-[#435652]"
         >
           <a
             href="/"
             onClick={(e) => handleNavClick(e, '/')}
-            className="hover:text-slate-900 transition"
+            className="hover:text-[#075F53] hover:underline underline-offset-2 transition"
           >
             {bn ? 'হোম' : 'Home'}
           </a>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-          <span className="font-semibold text-slate-800">
+          <ChevronRight className="h-3.5 w-3.5 text-[#435652]/70" />
+          <a
+            href="/calculators/"
+            onClick={(e) => handleNavClick(e, '/calculators/')}
+            className="hover:text-[#075F53] hover:underline underline-offset-2 transition"
+          >
+            {bn ? 'ক্যালকুলেটর' : 'Calculators'}
+          </a>
+          <ChevronRight className="h-3.5 w-3.5 text-[#435652]/70" />
+          <span className="font-semibold text-[#182B29]">
             {mode === 'mpo'
               ? bn
                 ? 'এমপিও বেতন'
@@ -324,17 +351,17 @@ export function NationalPayScale2026Workspace({
           <div
             role="tablist"
             aria-label={bn ? 'ক্যালকুলেটর নির্বাচন' : 'Calculator Mode'}
-            className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5"
+            className="inline-flex rounded-lg border border-[#C7D3D0] bg-[#F5F7F6] p-0.5"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={mode === 'govt'}
+              aria-selected={!showArrears && mode === 'govt'}
               onClick={() => handleModeChange('govt')}
-              className={`rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition ${
-                mode === 'govt'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              className={`rounded-md px-3.5 py-2 text-xs sm:text-sm font-semibold transition min-h-[38px] ${
+                !showArrears && mode === 'govt'
+                  ? 'bg-[#075F53] text-white'
+                  : 'text-[#435652] hover:text-[#182B29]'
               }`}
             >
               {bn ? 'সরকারি' : 'Government'}
@@ -342,29 +369,49 @@ export function NationalPayScale2026Workspace({
             <button
               type="button"
               role="tab"
-              aria-selected={mode === 'mpo'}
+              aria-selected={!showArrears && mode === 'mpo'}
               onClick={() => handleModeChange('mpo')}
-              className={`rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition ${
-                mode === 'mpo'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              className={`rounded-md px-3.5 py-2 text-xs sm:text-sm font-semibold transition min-h-[38px] ${
+                !showArrears && mode === 'mpo'
+                  ? 'bg-[#075F53] text-white'
+                  : 'text-[#435652] hover:text-[#182B29]'
               }`}
             >
               {bn ? 'এমপিও' : 'MPO'}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showArrears}
+              onClick={handleOpenArrears}
+              className={`rounded-md px-3.5 py-2 text-xs sm:text-sm font-semibold transition min-h-[38px] ${
+                showArrears
+                  ? 'bg-[#075F53] text-white'
+                  : 'text-[#435652] hover:text-[#182B29]'
+              }`}
+            >
+              {bn ? 'বকেয়া বেতন' : 'Arrears'}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setLocale(bn ? 'en' : 'bn')}
-            data-testid="locale-toggle-btn"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
-          >
-            {bn ? 'English' : 'বাংলা'}
-          </button>
         </div>
       </div>
 
+      {showArrears ? (
+        <div className="space-y-6">
+          <div className="border-b border-[#E3EAE8] pb-3">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#182B29]">
+              {bn ? 'বকেয়া বেতন (এরিয়ার) ক্যালকুলেটর' : 'Salary Arrears Calculator'}
+            </h1>
+            <p className="mt-1 text-sm text-[#435652]">
+              {bn
+                ? 'মাসভিত্তিক পূর্বের মূল বেতন ও নতুন মূল বেতন, বাড়ি ভাড়া ও ভাতা তুলনা করে মোট প্রাপ্য বকেয়া হিসাব করুন।'
+                : 'Calculate month-by-month back pay between previous and revised basic salary, house rent, and allowances.'}
+            </p>
+          </div>
+          <SalaryArrearsPanel lang={locale} />
+        </div>
+      ) : (
+        <>
       {/* Main Distraction-Free Official Calculator Card */}
       <div className="rounded-2xl border border-slate-300 bg-white shadow-sm overflow-hidden">
         {/* Clean Official Header */}
@@ -913,6 +960,8 @@ export function NationalPayScale2026Workspace({
         customLogoDataUrl={customLogoDataUrl}
         onCustomLogoChange={setCustomLogoDataUrl}
       />
+        </>
+      )}
     </div>
   );
 }

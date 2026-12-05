@@ -20,7 +20,7 @@ function TickBox({ checked, label }: { checked: boolean; label?: string }) {
       <span
         className={`inline-flex items-center justify-center w-[19px] h-[19px] border-[1.45px] shrink-0 transition-colors ${
           checked
-            ? 'border-[#1E3A8A] bg-[#EEF2FF]'
+            ? 'border-[#1E3A8A] bg-[#EDF5F3]'
             : 'border-[#0F172A] bg-white'
         }`}
       >
@@ -88,7 +88,7 @@ function SurveyInlineOption({
     <span
       className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-[999px] transition-colors ${
         selected
-          ? 'border-[1.45px] border-[#1E3A8A] bg-[#EEF2FF] text-[#1E3A8A] font-bold'
+          ? 'border-[1.45px] border-[#1E3A8A] bg-[#EDF5F3] text-[#1E3A8A] font-bold'
           : 'text-[#0F172A]'
       }`}
     >

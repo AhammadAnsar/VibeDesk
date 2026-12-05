@@ -90,7 +90,7 @@ function drawTickBox(
   checked: boolean
 ) {
   ctx.save();
-  ctx.fillStyle = checked ? '#EEF2FF' : '#FFFFFF';
+  ctx.fillStyle = checked ? '#EAF2F6' : '#FFFFFF';
   ctx.strokeStyle = checked ? '#1E3A8A' : '#0F172A';
   ctx.lineWidth = 1.4;
   ctx.fillRect(x, y, size, size);
@@ -252,7 +252,7 @@ function drawRichSurveyRow(
       const pillY = curY - 1;
       const pillH = lineHeight - 1.5;
       ctx.save();
-      ctx.fillStyle = '#EEF2FF';
+      ctx.fillStyle = '#EAF2F6';
       ctx.strokeStyle = '#1E3A8A';
       ctx.lineWidth = 1.4;
       ctx.beginPath();

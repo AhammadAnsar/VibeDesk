@@ -7,10 +7,10 @@ import {
   searchPublishedTools,
 } from './toolRegistry';
 
-test('ToolRegistry Integrity: all 39 published tools have unique IDs, canonical paths, and non-colliding aliases', () => {
+test('ToolRegistry Integrity: all 75 published tools have unique IDs, canonical paths, and non-colliding aliases', () => {
   const integrity = validateToolRegistryIntegrity();
   assert.equal(integrity.valid, true, `Registry errors: ${integrity.errors.join(', ')}`);
-  assert.equal(integrity.publishedCount, 39);
+  assert.equal(integrity.publishedCount, 75);
 });
 
 test('Government Service Aliases resolve to their exact canonical tool definitions', () => {
@@ -87,6 +87,11 @@ test('Bilingual Search Discovery: Bangla & Banglish queries locate the new Gover
   assert.equal(searchPublishedTools('পুলিশ ক্লিয়ারেন্স চালান')[0]?.id, 'govt-service-readiness-checker');
   assert.equal(searchPublishedTools('জাতীয় বেতনস্কেল ২০২৬')[0]?.id, 'bd-salary-calculator');
   assert.equal(searchPublishedTools('এমপিও বেতন ক্যালকুলেটর')[0]?.id, 'mpo-salary-calculator');
-  assert.equal(getPublishedTools().length, 39);
+  assert.equal(searchPublishedTools('দলিল রেজিস্ট্রেশন খরচ')[0]?.id, 'deed-registration-fee-calculator');
+  assert.equal(searchPublishedTools('উত্তরাধিকার ক্যালকুলেটর')[0]?.id, 'inheritance-calculator');
+  assert.equal(searchPublishedTools('জাকাত ক্যালকুলেটর বিডি')[0]?.id, 'zakat-calculator');
+  assert.equal(searchPublishedTools('প্রেগনেন্সি ক্যালকুলেটর')[0]?.id, 'pregnancy-calculator');
+  assert.equal(searchPublishedTools('নেট রান রেট ক্যালকুলেটর')[0]?.id, 'cricket-nrr-calculator');
+  assert.equal(getPublishedTools().length, 75);
 });
 

@@ -1,88 +1,111 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { ToolDefinition, getCategoryBySlug } from '../data/toolRegistry';
+import { getLocalizedCategory, getLocalizedTool } from '../data/toolLocalization';
+import { useSiteLocale } from '../context/LocaleContext';
+import { toBanglaDigits } from '../utils/numberFormat';
 import { ToolIcon } from './ToolIcon';
+import { ToolThumbnail } from './ToolThumbnail';
 
 interface ToolCardProps {
   tool: ToolDefinition;
   onNavigate: (path: string) => void;
+  /** Compact icon-row card used ONLY for device-local Recents or slim quick-launch rows */
   compact?: boolean;
+  /** Optional custom href (e.g. mode deep-link like /calculators/land-calculator/?mode=khatian) */
+  hrefOverride?: string;
+  /** Optional localized title override for mode-specific catalogue entries */
+  titleOverride?: string;
+  /** Optional localized description override */
+  descriptionOverride?: string;
+  /** Optional thumbnail ID override */
+  thumbnailToolId?: string;
+  /** Show concise description below title (default true) */
+  showDescription?: boolean;
   usageCount?: number;
 }
 
-export function ToolCard({ tool, onNavigate, compact = false, usageCount }: ToolCardProps) {
+export function ToolCard({
+  tool,
+  onNavigate,
+  compact = false,
+  hrefOverride,
+  titleOverride,
+  descriptionOverride,
+  thumbnailToolId,
+  showDescription = true,
+  usageCount,
+}: ToolCardProps) {
+  const { locale } = useSiteLocale();
   const category = getCategoryBySlug(tool.category);
-  const href = `/${tool.category}/${tool.slug}/`;
+  const locTool = getLocalizedTool(tool, locale);
+  const locCat = category ? getLocalizedCategory(category, locale) : null;
+
+  const href = hrefOverride ?? `/${tool.category}/${tool.slug}/`;
+  const displayTitle = titleOverride ?? locTool.name;
+  const displayDesc = descriptionOverride ?? locTool.shortDescription;
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     onNavigate(href);
   };
 
-  const isTealAccent = tool.category === 'images' || tool.category === 'converters' || tool.category === 'file-utilities';
-
   if (compact) {
     return (
       <a
         href={href}
         onClick={handleClick}
-        className="group flex items-center justify-between gap-3.5 p-4 bg-white border border-[#E2E8F0] rounded-xl hover:border-[#4F46E5]/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+        className="group flex items-center justify-between gap-3 p-3.5 bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-xl transition-colors min-h-[60px]"
       >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-              isTealAccent
-                ? 'bg-[#14B8A6]/10 text-[#0D9488] group-hover:bg-[#14B8A6]/15'
-                : 'bg-[#4F46E5]/10 text-[#4F46E5] group-hover:bg-[#4F46E5]/15'
-            }`}
-          >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-lg bg-[#EDF5F3] text-[#075F53] flex items-center justify-center shrink-0">
             <ToolIcon name={tool.icon} className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors truncate">
-              {tool.name}
+            <h3 className="text-[15px] font-semibold text-[#182B29] group-hover:text-[#075F53] transition-colors truncate leading-snug">
+              {displayTitle}
             </h3>
-            <p className="text-xs text-[#64748B] truncate mt-0.5">
-              {category?.shortName}
-              {typeof usageCount === 'number' && usageCount > 0 ? ` · Used ${usageCount}×` : ''}
+            <p className="text-xs text-[#435652] truncate mt-0.5 tabular-nums">
+              {locCat?.shortName}
+              {typeof usageCount === 'number' && usageCount > 0
+                ? locale === 'bn'
+                  ? ` · ${toBanglaDigits(usageCount)} বার ব্যবহৃত`
+                  : ` · Used ${usageCount}×`
+                : ''}
             </p>
           </div>
         </div>
-        <ArrowUpRight className="w-4 h-4 text-[#64748B] group-hover:text-[#4F46E5] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        <ArrowRight
+          className="w-4 h-4 text-[#435652] group-hover:text-[#075F53] shrink-0"
+          aria-hidden="true"
+        />
       </a>
     );
   }
 
+  // Thumbnail App Card:
+  // - Entire card is ONE accessible <a> link (no redundant "Open" button)
+  // - On narrow mobile widths (< sm): clean horizontal thumbnail layout so long EN/BN titles never squeeze or wrap awkwardly while retaining the crisp 16:9 thumbnail!
+  // - On sm+ screens: crisp vertical catalogue card with full-width 320x180 SVG thumbnail above title + concise outcome.
   return (
     <a
       href={href}
       onClick={handleClick}
-      className="group flex flex-col justify-between p-5 bg-white border border-[#E2E8F0] rounded-xl hover:border-[#4F46E5]/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+      className="group flex flex-row sm:flex-col bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-xl overflow-hidden transition-colors"
     >
-      <div>
-        <div className="flex items-start justify-between gap-3 mb-3.5">
-          <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-              isTealAccent
-                ? 'bg-[#14B8A6]/10 text-[#0D9488] group-hover:bg-[#14B8A6]/15'
-                : 'bg-[#4F46E5]/10 text-[#4F46E5] group-hover:bg-[#4F46E5]/15'
-            }`}
-          >
-            <ToolIcon name={tool.icon} className="w-5 h-5" />
-          </div>
-          <ArrowUpRight className="w-4 h-4 text-[#64748B]/60 group-hover:text-[#4F46E5] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </div>
-        <h3 className="text-base font-semibold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors">
-          {tool.name}
-        </h3>
-        <p className="text-sm text-[#64748B] mt-1.5 leading-relaxed line-clamp-2">
-          {tool.shortDescription}
-        </p>
+      <div className="w-[126px] sm:w-full shrink-0 border-r sm:border-r-0 sm:border-b border-[#E3EAE8] bg-[#F5F7F6] flex items-center">
+        <ToolThumbnail toolId={thumbnailToolId ?? tool.id} />
       </div>
-      <div className="mt-4 pt-3 border-t border-[#E2E8F0]/60 flex items-center gap-2 text-xs text-[#64748B]">
-        <span>{category?.shortName}</span>
-        <span aria-hidden="true">·</span>
-        <span>{tool.subcategory}</span>
+
+      <div className="p-3.5 sm:p-4 flex flex-col justify-center sm:justify-start min-w-0 flex-1">
+        <h3 className="text-[15px] sm:text-base font-semibold text-[#182B29] group-hover:text-[#075F53] transition-colors leading-snug">
+          {displayTitle}
+        </h3>
+        {showDescription && displayDesc && (
+          <p className="text-[13px] sm:text-sm text-[#435652] mt-1 leading-relaxed line-clamp-2">
+            {displayDesc}
+          </p>
+        )}
       </div>
     </a>
   );

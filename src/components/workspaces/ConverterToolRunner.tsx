@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeftRight, Copy, Check, Download } from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
+import { useSiteLocale } from '../../context/LocaleContext';
 import {
   MEASUREMENT_UNITS,
   MeasurementCategory,
@@ -15,6 +16,8 @@ interface ConverterToolRunnerProps {
 }
 
 export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
   const [copied, setCopied] = useState(false);
 
   // 1. Measurement Converter state
@@ -34,18 +37,15 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
     'base64-encode' | 'base64-decode' | 'url-encode' | 'url-decode'
   >('base64-encode');
   const [codecInput, setCodecInput] = useState<string>(
-    'https://vibedesk.si/?workspace=calm&privacy=local'
+    'https://vibedesk.si/?workspace=local&mode=convert'
   );
 
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    setTimeout(() => setCopied(false), 1600);
   };
 
-  // ==========================================
-  // 1. UNIT & MEASUREMENT CONVERTER
-  // ==========================================
   if (tool.id === 'measurement-converter') {
     const units = MEASUREMENT_UNITS[measureCat];
     const safeFrom = units.some((u) => u.id === fromUnit) ? fromUnit : units[0].id;
@@ -59,40 +59,41 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
       setToUnit(nextUnits[1]?.id ?? nextUnits[0].id);
     };
 
-    const categories: Array<{ id: MeasurementCategory; label: string }> = [
-      { id: 'length', label: 'Length' },
-      { id: 'weight', label: 'Weight & Mass' },
-      { id: 'temperature', label: 'Temperature' },
-      { id: 'area', label: 'Area' },
-      { id: 'storage', label: 'Digital Storage' },
-      { id: 'speed', label: 'Speed' },
+    const categories: Array<{ id: MeasurementCategory; labelEn: string; labelBn: string }> = [
+      { id: 'length', labelEn: 'Length', labelBn: 'দৈর্ঘ্য' },
+      { id: 'weight', labelEn: 'Weight & Mass', labelBn: 'ওজন ও ভর' },
+      { id: 'temperature', labelEn: 'Temperature', labelBn: 'তাপমাত্রা' },
+      { id: 'area', labelEn: 'Area', labelBn: 'ক্ষেত্রফল' },
+      { id: 'storage', labelEn: 'Digital Storage', labelBn: 'ডেটা স্টোরেজ' },
+      { id: 'speed', labelEn: 'Speed', labelBn: 'গতিবেগ' },
     ];
 
+    const currentCat = categories.find((c) => c.id === measureCat);
+
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
-        {/* Category Switcher */}
-        <div className="flex flex-wrap gap-1.5 p-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
+        <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => handleCategorySelect(c.id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              aria-pressed={measureCat === c.id}
+              className={`px-3.5 py-2 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap min-h-[42px] ${
                 measureCat === c.id
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                  : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
               }`}
             >
-              {c.label}
+              {bn ? c.labelBn : c.labelEn}
             </button>
           ))}
         </div>
 
-        {/* Input -> From -> Swap -> To -> Result */}
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-end p-5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-          <div className="md:col-span-3 space-y-2">
-            <label htmlFor="unit-input-val" className="block text-xs font-semibold text-[#0F172A]">
-              From Value & Unit
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-end p-5 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8]">
+          <div className="md:col-span-3 space-y-1.5">
+            <label htmlFor="unit-input-val" className="block text-sm font-semibold text-[#182B29]">
+              {bn ? 'মান ও প্রাথমিক একক' : 'From value & unit'}
             </label>
             <div className="flex gap-2">
               <input
@@ -101,13 +102,13 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
                 step="any"
                 value={inputVal}
                 onChange={(e) => setInputVal(Number(e.target.value))}
-                className="w-1/2 px-3.5 py-2.5 text-base font-mono tabular-nums bg-white border border-[#E2E8F0] rounded-lg"
+                className="w-1/2 px-3.5 py-2.5 text-base font-mono tabular-nums bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[46px]"
               />
               <select
                 value={safeFrom}
                 onChange={(e) => setFromUnit(e.target.value)}
-                aria-label="From Unit"
-                className="w-1/2 px-3 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                aria-label={bn ? 'প্রাথমিক একক' : 'From unit'}
+                className="w-1/2 px-3 py-2.5 text-sm bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[46px]"
               >
                 {units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -125,26 +126,29 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
                 setFromUnit(safeTo);
                 setToUnit(safeFrom);
               }}
-              aria-label="Swap units"
-              className="p-2.5 bg-white hover:bg-[#E2E8F0]/40 border border-[#E2E8F0] rounded-lg text-[#4F46E5]"
+              aria-label={bn ? 'একক অদলবদল করুন' : 'Swap units'}
+              className="w-11 h-11 inline-flex items-center justify-center bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg text-[#075F53]"
             >
-              <ArrowLeftRight className="w-4 h-4" />
+              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="md:col-span-3 space-y-2">
-            <label className="block text-xs font-semibold text-[#0F172A]">
-              Converted Result & Target Unit
-            </label>
+          <div className="md:col-span-3 space-y-1.5">
+            <span className="block text-sm font-semibold text-[#182B29]">
+              {bn ? 'রূপান্তরিত ফল ও লক্ষ্য একক' : 'Converted result & target unit'}
+            </span>
             <div className="flex gap-2">
-              <div className="w-1/2 px-3.5 py-2.5 text-base font-bold font-mono tabular-nums bg-white border border-[#4F46E5]/40 text-[#4F46E5] rounded-lg flex items-center justify-between overflow-x-auto">
+              <div
+                aria-live="polite"
+                className="w-1/2 px-3.5 py-2.5 text-base font-bold font-mono tabular-nums bg-[#EDF5F3] border border-[#075F53]/40 text-[#075F53] rounded-lg flex items-center overflow-x-auto min-h-[46px]"
+              >
                 <span>{convertedVal}</span>
               </div>
               <select
                 value={safeTo}
                 onChange={(e) => setToUnit(e.target.value)}
-                aria-label="To Unit"
-                className="w-1/2 px-3 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                aria-label={bn ? 'লক্ষ্য একক' : 'To unit'}
+                className="w-1/2 px-3 py-2.5 text-sm bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[46px]"
               >
                 {units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -156,21 +160,22 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
           </div>
         </div>
 
-        {/* All-Unit Reference Table */}
         <div>
-          <h3 className="text-xs font-semibold text-[#0F172A] mb-2.5">
-            All Equivalent {categories.find((c) => c.id === measureCat)?.label} Units
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <h2 className="text-sm font-semibold text-[#182B29] mb-2.5">
+            {bn
+              ? `সকল সমতুল্য ${currentCat?.labelBn ?? ''} একক`
+              : `All equivalent ${currentCat?.labelEn.toLowerCase() ?? ''} units`}
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {units.map((u) => {
               const eqVal = convertMeasurement(inputVal, measureCat, safeFrom, u.id);
               return (
                 <div
                   key={u.id}
-                  className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col justify-between"
+                  className="p-3.5 rounded-xl border border-[#E3EAE8] bg-[#F5F7F6] flex flex-col justify-between"
                 >
-                  <span className="text-xs text-[#64748B]">{u.label}</span>
-                  <span className="text-sm font-bold font-mono tabular-nums text-[#0F172A] mt-1">
+                  <span className="text-xs text-[#435652]">{u.label}</span>
+                  <span className="text-base font-bold font-mono tabular-nums text-[#182B29] mt-1">
                     {eqVal} {u.symbol}
                   </span>
                 </div>
@@ -182,9 +187,6 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 2. CSV <-> JSON DATA CONVERTER
-  // ==========================================
   if (tool.id === 'csv-json-converter') {
     const conversion =
       dataDirection === 'csv-to-json' ? csvToJson(dataInput) : jsonToCsv(dataInput);
@@ -207,9 +209,9 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
     };
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
+          <div className="inline-flex rounded-lg border border-[#C7D3D0] overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -218,10 +220,11 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
                   'id,product,category,price,inStock\n101,Mechanical Keyboard,Hardware,129.50,true\n102,USB-C Dock,Accessories,74.00,true'
                 );
               }}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-lg ${
+              aria-pressed={dataDirection === 'csv-to-json'}
+              className={`px-4 py-2 text-sm font-semibold min-h-[42px] ${
                 dataDirection === 'csv-to-json'
-                  ? 'bg-white text-[#0F172A] shadow-2xs'
-                  : 'text-[#64748B]'
+                  ? 'bg-[#075F53] text-[#FFFFFF]'
+                  : 'bg-[#FFFFFF] text-[#182B29] hover:bg-[#F5F7F6]'
               }`}
             >
               CSV → JSON
@@ -234,10 +237,11 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
                   '[\n  {"id": 101, "product": "Mechanical Keyboard", "price": 129.5},\n  {"id": 102, "product": "USB-C Dock", "price": 74}\n]'
                 );
               }}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-lg ${
+              aria-pressed={dataDirection === 'json-to-csv'}
+              className={`px-4 py-2 text-sm font-semibold border-l border-[#C7D3D0] min-h-[42px] ${
                 dataDirection === 'json-to-csv'
-                  ? 'bg-white text-[#0F172A] shadow-2xs'
-                  : 'text-[#64748B]'
+                  ? 'bg-[#075F53] text-[#FFFFFF]'
+                  : 'bg-[#FFFFFF] text-[#182B29] hover:bg-[#F5F7F6]'
               }`}
             >
               JSON → CSV
@@ -249,46 +253,56 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
               type="button"
               onClick={() => copyText(outputText)}
               disabled={!outputText}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#F8FAFC] hover:bg-[#E2E8F0]/50 border border-[#E2E8F0] rounded-lg"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#FFFFFF] hover:bg-[#EDF5F3] text-[#182B29] border border-[#C7D3D0] rounded-lg min-h-[42px] disabled:opacity-40"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy Output'}</span>
+              {copied ? (
+                <Check className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              ) : (
+                <Copy className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              )}
+              <span>{copied ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি করুন' : 'Copy output'}</span>
             </button>
             <button
               type="button"
               onClick={handleDownloadData}
               disabled={!outputText}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[42px] disabled:opacity-40"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download {dataDirection === 'csv-to-json' ? '.JSON' : '.CSV'}</span>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {bn
+                  ? `${dataDirection === 'csv-to-json' ? '.JSON' : '.CSV'} ডাউনলোড`
+                  : `Download ${dataDirection === 'csv-to-json' ? '.JSON' : '.CSV'}`}
+              </span>
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="csv-json-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Input ({dataDirection === 'csv-to-json' ? 'CSV' : 'JSON'})
+            <label htmlFor="csv-json-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'ইনপুট' : 'Input'} ({dataDirection === 'csv-to-json' ? 'CSV' : 'JSON'})
             </label>
             <textarea
               id="csv-json-input"
               rows={10}
               value={dataInput}
               onChange={(e) => setDataInput(e.target.value)}
-              className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
           <div>
-            <label htmlFor="csv-json-output" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Converted Output ({conversion.rowCount} records)
+            <label htmlFor="csv-json-output" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn
+                ? `রূপান্তরিত আউটপুট (${conversion.rowCount}টি রেকর্ড)`
+                : `Converted output (${conversion.rowCount} records)`}
             </label>
             <textarea
               id="csv-json-output"
               rows={10}
               readOnly
               value={conversion.error ? `Error: ${conversion.error}` : outputText}
-              className="w-full p-3.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
         </div>
@@ -296,34 +310,33 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 3. BASE64 & URL ENCODER / DECODER
-  // ==========================================
+  // Base64 & URL Encoder / Decoder
   const codecResult = encodeDecodeText(codecInput, codecMode);
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5">
+    <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5 p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
+        <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: 'base64-encode', label: 'Base64 Encode' },
-              { id: 'base64-decode', label: 'Base64 Decode' },
-              { id: 'url-encode', label: 'URL Encode' },
-              { id: 'url-decode', label: 'URL Decode' },
+              { id: 'base64-encode', labelEn: 'Base64 Encode', labelBn: 'Base64 এনকোড' },
+              { id: 'base64-decode', labelEn: 'Base64 Decode', labelBn: 'Base64 ডিকোড' },
+              { id: 'url-encode', labelEn: 'URL Encode', labelBn: 'URL এনকোড' },
+              { id: 'url-decode', labelEn: 'URL Decode', labelBn: 'URL ডিকোড' },
             ] as const
           ).map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => setCodecMode(m.id)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg ${
+              aria-pressed={codecMode === m.id}
+              className={`px-3.5 py-2 text-sm font-semibold rounded-lg border min-h-[42px] ${
                 codecMode === m.id
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                  : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
               }`}
             >
-              {m.label}
+              {bn ? m.labelBn : m.labelEn}
             </button>
           ))}
         </div>
@@ -332,36 +345,36 @@ export function ConverterToolRunner({ tool }: ConverterToolRunnerProps) {
           type="button"
           onClick={() => copyText(codecResult.output)}
           disabled={!!codecResult.error}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[42px] disabled:opacity-40"
         >
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copied ? 'Copied to Clipboard' : 'Copy Output'}</span>
+          {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+          <span>{copied ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'আউটপুট কপি করুন' : 'Copy output'}</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="codec-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-            Source String
+          <label htmlFor="codec-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+            {bn ? 'মূল টেক্সট' : 'Source text'}
           </label>
           <textarea
             id="codec-input"
-            rows={6}
+            rows={7}
             value={codecInput}
             onChange={(e) => setCodecInput(e.target.value)}
-            className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+            className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
           />
         </div>
         <div>
-          <label htmlFor="codec-output" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-            Result
+          <label htmlFor="codec-output" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+            {bn ? 'ফলাফল' : 'Result'}
           </label>
           <textarea
             id="codec-output"
-            rows={6}
+            rows={7}
             readOnly
             value={codecResult.error || codecResult.output}
-            className="w-full p-3.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-xl"
+            className="w-full p-3.5 text-sm font-mono bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl text-[#182B29]"
           />
         </div>
       </div>

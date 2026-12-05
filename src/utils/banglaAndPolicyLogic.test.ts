@@ -146,7 +146,7 @@ test('validateToolRegistryIntegrity and resolveToolRouteOrAlias verify all 39 pu
   );
   const integrity = validateToolRegistryIntegrity();
   assert.equal(integrity.valid, true, `Registry errors: ${integrity.errors.join('; ')}`);
-  assert.equal(integrity.publishedCount, 39);
+  assert.equal(integrity.publishedCount, 75);
 
   // Verify alias routes resolve to canonical tool paths
   const teletalk = resolveToolRouteOrAlias('images', 'teletalk-photo-resizer');

@@ -13,18 +13,24 @@ import {
   VIBEDESK_ICON_PATH,
 } from '../utils/analytics';
 import { getFeaturedSiteLinks } from '../data/internalLinkGraph';
+import { useSiteLocale } from '../context/LocaleContext';
 
 interface StaticPagesViewProps {
   page: 'about' | 'contact' | 'privacy' | 'cookies' | 'terms' | '404';
   onNavigate: (path: string) => void;
 }
 
-const POLICY_LINKS: Array<{ page: StaticPagesViewProps['page']; label: string; path: string }> = [
-  { page: 'about', label: 'About VibeDesk', path: '/about/' },
-  { page: 'contact', label: 'Contact', path: '/contact/' },
-  { page: 'privacy', label: 'Privacy Policy', path: '/privacy/' },
-  { page: 'cookies', label: 'Cookie Preferences', path: '/cookies/' },
-  { page: 'terms', label: 'Terms of Use', path: '/terms/' },
+const POLICY_LINKS: Array<{
+  page: StaticPagesViewProps['page'];
+  labelEn: string;
+  labelBn: string;
+  path: string;
+}> = [
+  { page: 'about', labelEn: 'About VibeDesk', labelBn: 'আমাদের সম্পর্কে', path: '/about/' },
+  { page: 'contact', labelEn: 'Contact', labelBn: 'যোগাযোগ', path: '/contact/' },
+  { page: 'privacy', labelEn: 'Privacy Policy', labelBn: 'গোপনীয়তা নীতি', path: '/privacy/' },
+  { page: 'cookies', labelEn: 'Cookie Preferences', labelBn: 'কুকি পছন্দ', path: '/cookies/' },
+  { page: 'terms', labelEn: 'Terms of Use', labelBn: 'ব্যবহারের শর্তাবলি', path: '/terms/' },
 ];
 
 function StaticInternalLinksFooter({
@@ -34,17 +40,19 @@ function StaticInternalLinksFooter({
   currentPage: StaticPagesViewProps['page'];
   onNavigate: (path: string) => void;
 }) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
   const featured = getFeaturedSiteLinks();
   return (
     <section
-      aria-label="Explore VibeDesk"
-      className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4 mt-6 text-left"
+      aria-label={bn ? 'VibeDesk-এর অন্যান্য বিভাগ' : 'Explore VibeDesk'}
+      className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-6 space-y-4 mt-6 text-left"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-sm font-bold text-[#0F172A]">
-          Explore VibeDesk Workspaces
+        <h2 className="text-base font-bold text-[#182B29]">
+          {bn ? 'অন্যান্য ওয়ার্কস্পেস দেখুন' : 'Explore VibeDesk workspaces'}
         </h2>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-[#435652]">
           {POLICY_LINKS.filter((item) => item.page !== currentPage).map((item) => (
             <a
               key={item.path}
@@ -53,38 +61,54 @@ function StaticInternalLinksFooter({
                 e.preventDefault();
                 onNavigate(item.path);
               }}
-              className="hover:text-[#4F46E5] transition-colors font-medium"
+              className="hover:text-[#075F53] hover:underline underline-offset-2 transition-colors font-medium"
             >
-              {item.label}
+              {bn ? item.labelBn : item.labelEn}
             </a>
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        {featured.map((link) => (
-          <a
-            key={link.path}
-            href={link.path}
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate(link.path);
-            }}
-            className="group p-3 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-[#F8FAFC] hover:bg-white transition-colors"
-          >
-            <div className="text-xs font-semibold text-[#0F172A] group-hover:text-[#4F46E5]">
-              {link.label}
-            </div>
-            {link.sublabel && (
-              <div className="text-[11px] text-[#64748B] mt-0.5">{link.sublabel}</div>
-            )}
-          </a>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {featured.map((link) => {
+          const bnMap: Record<string, { label: string; sublabel: string }> = {
+            '/tools/': { label: 'সকল ব্রাউজার টুলস', sublabel: 'পিডিএফ, ছবি, হিসাব ও কনভার্টার' },
+            '/forms/': { label: 'দেশভিত্তিক সরকারি ফরম', sublabel: '৭৩টি পূরণযোগ্য সরকারি ফরম' },
+            '/forms/bangladesh/': { label: 'বাংলাদেশ সরকারি ফরম পূরণ', sublabel: '৭৩টি পূরণযোগ্য সরকারি ফরম' },
+            '/forms/?cat=marriage-family-law': { label: 'নিকাহনামা ও বিবাহ ফরম', sublabel: 'ফরম ১৬০১, ফরম ঘ ১, ফরম ছ ১' },
+            '/calculators/salary-calculator/': { label: 'জাতীয় বেতন স্কেল ২০২৬', sublabel: 'সরকারি ও এমপিও বেতন হিসাব' },
+            '/calculators/age-calculator/': { label: 'বয়স ক্যালকুলেটর', sublabel: 'চাকরির বয়সসীমা ও সঠিক বয়স' },
+            '/pdf/merge-pdf/': { label: 'পিডিএফ একত্র করুন', sublabel: 'ব্রাউজারে একাধিক পিডিএফ জুড়ুন' },
+          };
+          const localized = bn ? bnMap[link.path] : undefined;
+          return (
+            <a
+              key={link.path}
+              href={link.path}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(link.path);
+              }}
+              className="group p-3.5 rounded-xl border border-[#E3EAE8] hover:border-[#075F53] bg-[#F5F7F6] hover:bg-[#FFFFFF] transition-colors"
+            >
+              <div className="text-sm font-semibold text-[#182B29] group-hover:text-[#075F53]">
+                {localized ? localized.label : link.label}
+              </div>
+              {(localized?.sublabel || link.sublabel) && (
+                <div className="text-xs text-[#435652] mt-0.5">
+                  {localized ? localized.sublabel : link.sublabel}
+                </div>
+              )}
+            </a>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
   const [prefs, setPrefs] = useState(() => getPrivacyPreferences());
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -98,8 +122,8 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
 
   if (page === 'about') {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-10 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-6 sm:p-10 space-y-6">
           <div className="flex items-center gap-3">
             <img
               src={VIBEDESK_ICON_PATH}
@@ -155,7 +179,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                 href="https://softdows.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#4F46E5] font-medium hover:underline"
+                className="text-[#075F53] font-medium hover:underline"
               >
                 SoftDows
               </a>
@@ -183,7 +207,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-6">
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-10 space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#075F53]/10 text-[#075F53] flex items-center justify-center">
               <Mail className="w-5 h-5" />
             </div>
             <div>
@@ -197,7 +221,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
           <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] space-y-1.5">
             <div>
               <strong className="text-[#0F172A]">Direct Editorial &amp; Support Email:</strong>{' '}
-              <a href="mailto:contact@vibedesk.si" className="font-mono text-[#4F46E5] hover:underline">
+              <a href="mailto:contact@vibedesk.si" className="font-mono text-[#075F53] hover:underline">
                 contact@vibedesk.si
               </a>
             </div>
@@ -223,7 +247,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                   )}&body=${encodeURIComponent(
                     `From: ${contactName} (${contactEmail})\n\n${contactMessage}`
                   )}`}
-                  className="font-mono font-semibold text-[#4F46E5] underline"
+                  className="font-mono font-semibold text-[#075F53] underline"
                 >
                   contact@vibedesk.si
                 </a>
@@ -302,7 +326,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
               </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors"
               >
                 Prepare Message
               </button>
@@ -365,7 +389,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                   href="https://policies.google.com/technologies/partner-sites"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#4F46E5] underline"
+                  className="text-[#075F53] underline"
                 >
                   How Google uses information from sites that use our services
                 </a>
@@ -374,7 +398,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                   href="https://www.google.com/settings/ads"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#4F46E5] underline"
+                  className="text-[#075F53] underline"
                 >
                   Google Ads Settings
                 </a>{' '}
@@ -383,7 +407,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                   href="https://www.aboutads.info/choices/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#4F46E5] underline"
+                  className="text-[#075F53] underline"
                 >
                   www.aboutads.info
                 </a>
@@ -397,7 +421,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                     e.preventDefault();
                     onNavigate('/cookies/');
                   }}
-                  className="text-[#4F46E5] underline"
+                  className="text-[#075F53] underline"
                 >
                   Cookie Preferences
                 </a>{' '}
@@ -472,7 +496,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                 onChange={(e) =>
                   setPrefs((prev) => ({ ...prev, localHistoryEnabled: e.target.checked }))
                 }
-                className="w-5 h-5 accent-[#4F46E5] rounded mt-1"
+                className="w-5 h-5 accent-[#075F53] rounded mt-1"
               />
             </div>
 
@@ -492,7 +516,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
                 onChange={(e) =>
                   setPrefs((prev) => ({ ...prev, advertisingConsent: e.target.checked }))
                 }
-                className="w-5 h-5 accent-[#4F46E5] rounded mt-1"
+                className="w-5 h-5 accent-[#075F53] rounded mt-1"
               />
             </div>
           </div>
@@ -513,7 +537,7 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
             <button
               type="button"
               onClick={handleSavePrefs}
-              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg"
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-lg"
             >
               Save Preferences
             </button>
@@ -571,30 +595,34 @@ export function StaticPagesView({ page, onNavigate }: StaticPagesViewProps) {
 
   // 404 Page
   return (
-    <div className="max-w-xl mx-auto px-4 sm:px-6 py-20 text-center">
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 sm:p-12 space-y-4">
-        <span className="font-mono text-xs font-semibold text-[#4F46E5]">404 · Page Not Found</span>
-        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
-          We couldn&apos;t find that tool or page
+    <div className="max-w-xl mx-auto px-4 sm:px-6 py-16 text-center">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-8 sm:p-10 space-y-4">
+        <span className={`text-xs font-semibold text-[#075F53] tabular-nums ${bn ? '' : 'font-mono'}`}>
+          {bn ? '৪০৪ · পাতা পাওয়া যায়নি' : '404 · Page Not Found'}
+        </span>
+        <h1 className="text-2xl font-bold text-[#182B29]">
+          {bn ? 'এই টুল বা পাতাটি খুঁজে পাওয়া যায়নি' : "We couldn't find that tool or page"}
         </h1>
-        <p className="text-sm text-[#64748B]">
-          The utility or form you requested may have moved or is not part of the published catalog.
+        <p className="text-base text-[#435652]">
+          {bn
+            ? 'আপনার খোঁজা পাতাটি সরানো হয়ে থাকতে পারে অথবা ক্যাটালগে নেই।'
+            : 'The tool or form you requested may have moved or is not part of the published catalogue.'}
         </p>
-        <div className="pt-3 flex items-center justify-center gap-3">
+        <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to VibeDesk Home</span>
+            <span>{bn ? 'হোমে ফিরে যান' : 'Back to VibeDesk Home'}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('/forms/')}
-            className="px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+            className="px-4 py-2.5 text-sm font-semibold text-[#182B29] bg-[#F5F7F6] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[44px]"
           >
-            Browse Forms
+            {bn ? 'সরকারি ফরম দেখুন' : 'Browse Forms'}
           </button>
         </div>
       </div>

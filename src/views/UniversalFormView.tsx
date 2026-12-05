@@ -39,6 +39,21 @@ import {
   ExportOverlayState,
   INITIAL_EXPORT_OVERLAY,
 } from '../components/forms/ExportProgressOverlay';
+import {
+  type BdAddressIndex,
+  loadBdAddressIndex,
+} from '../utils/bangladeshAddressService';
+
+function isSinglePlaceAddressField(field: SmartFormField): boolean {
+  if (field.type === 'textarea' || field.type === 'select') return false;
+  const k = field.key.toLowerCase();
+  return (
+    k.includes('district') ||
+    k.includes('upazila') ||
+    k.includes('policestation') ||
+    k === 'birthplace'
+  );
+}
 
 interface UniversalFormViewProps {
   form: FormDefinition;
@@ -133,6 +148,24 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
   }, []);
 
   const fields = getFieldsForFormSeed(form.seed);
+  const hasPlaceField = fields.some(isSinglePlaceAddressField);
+  const [bdIndex, setBdIndex] = useState<BdAddressIndex | null>(null);
+
+  useEffect(() => {
+    if (!hasPlaceField) return;
+    let active = true;
+    loadBdAddressIndex()
+      .then((idx) => {
+        if (active) setBdIndex(idx);
+      })
+      .catch(() => {
+        // Offline / fetch failure keeps manual entry fully usable
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasPlaceField]);
+
   const groupedFields: Array<{ groupName: string; items: SmartFormField[] }> = [];
   for (const f of fields) {
     const gName = f.groupBn || 'প্রয়োজনীয় তথ্য';
@@ -347,7 +380,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                 onClick={handleLoadSample}
                 className="inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-[38px] px-2 sm:px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
                 <span>নমুনা</span>
               </button>
 
@@ -384,7 +417,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                 onClick={() => runExport('pdf', 'blank')}
                 className="inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-[38px] px-2 sm:px-3 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
               >
-                <FileText className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                <FileText className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
                 <span>খালি PDF</span>
               </button>
 
@@ -407,14 +440,14 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                 onClick={handlePrint}
                 className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
-                <Printer className="w-4 h-4 text-[#4F46E5]" />
+                <Printer className="w-4 h-4 text-[#075F53]" />
                 <span>প্রিন্ট</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => runExport('pdf', 'filled')}
-                className="hidden lg:inline-flex items-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="hidden lg:inline-flex items-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
                 <Download className="w-4 h-4" />
                 <span>PDF ডাউনলোড</span>
@@ -449,13 +482,13 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                           value={values.fields[field.key] ?? ''}
                           onChange={(e) => updateField(field.key, e.target.value)}
                           placeholder={field.placeholder || ''}
-                          className="w-full px-3 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-xl focus:outline-none transition-colors"
+                          className="w-full px-3 py-2.5 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#075F53] rounded-xl focus:outline-none transition-colors"
                         />
                       ) : field.type === 'select' && field.options ? (
                         <select
                           value={values.fields[field.key] ?? ''}
                           onChange={(e) => updateField(field.key, e.target.value)}
-                          className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-xl focus:outline-none transition-colors"
+                          className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#075F53] rounded-xl focus:outline-none transition-colors"
                         >
                           <option value="">নির্বাচন করুন...</option>
                           {field.options.map((opt) => (
@@ -467,10 +500,11 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                       ) : (
                         <input
                           type="text"
+                          list={isSinglePlaceAddressField(field) && bdIndex ? 'universal-bd-districts' : undefined}
                           value={values.fields[field.key] ?? ''}
                           onChange={(e) => updateField(field.key, e.target.value)}
                           placeholder={field.placeholder || ''}
-                          className={`w-full min-h-[44px] px-3 py-2 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-xl focus:outline-none transition-colors ${
+                          className={`w-full min-h-[44px] px-3 py-2 text-base sm:text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#075F53] rounded-xl focus:outline-none transition-colors ${
                             field.mono ? 'font-mono tabular-nums' : 'font-bengali'
                           }`}
                         />
@@ -480,6 +514,17 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                 </div>
               </div>
             ))}
+            {bdIndex && (
+              <datalist id="universal-bd-districts">
+                {bdIndex.districts.map((d) => (
+                  <option
+                    key={d.id}
+                    value={d.nameBn}
+                    label={`${d.nameBn} — ${d.nameEn}${d.aliases.length ? ` (${d.aliases[0]})` : ''}`}
+                  />
+                ))}
+              </datalist>
+            )}
 
             {/* Optional Photo & Signature */}
             {(form.supportsPhoto || form.supportsSignature) && (
@@ -502,7 +547,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                       )}
                     </div>
                     <label className="cursor-pointer flex items-center gap-3 p-3.5 bg-[#F8FAFC] hover:bg-white border border-dashed border-[#CBD5E1] rounded-xl">
-                      <Upload className="w-4 h-4 text-[#4F46E5] shrink-0" />
+                      <Upload className="w-4 h-4 text-[#075F53] shrink-0" />
                       <span className="text-xs font-medium text-[#0F172A]">
                         {values.photoDataUrl ? 'নতুন ছবি পরিবর্তন করুন' : 'পাসপোর্ট ছবি আপলোড করুন (JPG / PNG)'}
                       </span>
@@ -657,7 +702,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                         e.preventDefault();
                         onNavigate(`/forms/?cat=${form.categoryId}`);
                       }}
-                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                      className="text-xs font-semibold text-[#075F53] hover:underline"
                     >
                       এই বিভাগের সব ফরম দেখুন →
                     </a>
@@ -671,17 +716,17 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                           e.preventDefault();
                           onNavigate(`/forms/${sib.slug}/`);
                         }}
-                        className="group p-4 bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-xl transition-colors flex flex-col justify-between gap-2"
+                        className="group p-4 bg-white border border-[#E2E8F0] hover:border-[#075F53]/50 rounded-xl transition-colors flex flex-col justify-between gap-2"
                       >
                         <div className="space-y-1">
                           {sib.formCode && (
                             <div className="text-[11px] text-[#64748B] truncate">{sib.formCode}</div>
                           )}
-                          <div className="text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
+                          <div className="text-sm font-bold text-[#0F172A] group-hover:text-[#075F53] leading-snug">
                             {sib.bengaliTitle}
                           </div>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#075F53]">
                           <span>ফরম খুলুন</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>
@@ -703,7 +748,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                         e.preventDefault();
                         onNavigate('/tools/');
                       }}
-                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                      className="text-xs font-semibold text-[#075F53] hover:underline"
                     >
                       সব টুলস →
                     </a>
@@ -717,12 +762,12 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                           e.preventDefault();
                           onNavigate(`/${t.category}/${t.slug}/`);
                         }}
-                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 transition-colors flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#075F53]/45 transition-colors flex items-center justify-between gap-2"
                       >
                         <span className="text-xs font-semibold text-[#0F172A] font-sans truncate">
                           {t.name}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -739,7 +784,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                         e.preventDefault();
                         onNavigate('/forms/');
                       }}
-                      className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                      className="text-xs font-semibold text-[#075F53] hover:underline"
                     >
                       সকল ফরম →
                     </a>
@@ -753,12 +798,12 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
                           e.preventDefault();
                           onNavigate(`/forms/${cf.slug}/`);
                         }}
-                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 transition-colors flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#075F53]/45 transition-colors flex items-center justify-between gap-2"
                       >
                         <span className="text-xs font-semibold text-[#0F172A] truncate">
                           {cf.bengaliTitle}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -778,12 +823,12 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
         >
           {mobileTab === 'edit' ? (
             <>
-              <Eye className="w-4 h-4 text-[#4F46E5]" />
+              <Eye className="w-4 h-4 text-[#075F53]" />
               <span>ফরম দেখুন</span>
             </>
           ) : (
             <>
-              <Edit3 className="w-4 h-4 text-[#4F46E5]" />
+              <Edit3 className="w-4 h-4 text-[#075F53]" />
               <span>তথ্য লিখুন</span>
             </>
           )}
@@ -792,7 +837,7 @@ export function UniversalFormView({ form, onNavigate }: UniversalFormViewProps) 
         <button
           type="button"
           onClick={() => runExport('pdf', 'filled')}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#4F46E5] rounded-lg whitespace-nowrap"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#075F53] rounded-lg whitespace-nowrap"
         >
           <Download className="w-4 h-4" />
           <span>PDF ডাউনলোড</span>

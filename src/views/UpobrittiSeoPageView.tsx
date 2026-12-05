@@ -95,7 +95,7 @@ export function UpobrittiSeoPageView({
               e.preventDefault();
               onNavigate('/forms/hsp-mis-upobritti/');
             }}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors whitespace-nowrap"
           >
             <FileText className="w-4 h-4" />
             <span>অনলাইনে উপবৃত্তির ফরম পূরণ করুন</span>
@@ -172,7 +172,7 @@ export function UpobrittiSeoPageView({
                       key={idx}
                       className="flex items-start gap-3 text-[15px] text-[#0F172A] leading-[1.75] p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"
                     >
-                      <span className="font-mono text-xs font-bold text-[#4F46E5] bg-white border border-[#E2E8F0] rounded-lg px-2 py-1 shrink-0 mt-0.5">
+                      <span className="font-mono text-xs font-bold text-[#075F53] bg-white border border-[#E2E8F0] rounded-lg px-2 py-1 shrink-0 mt-0.5">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span>{step}</span>
@@ -269,7 +269,7 @@ export function UpobrittiSeoPageView({
         <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
           {/* Interactive Form Tool Launch Card */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4">
-            <div className="text-xs font-semibold text-[#4F46E5] font-sans">
+            <div className="text-xs font-semibold text-[#075F53] font-sans">
               VibeDesk Form Filler Tool
             </div>
             <h2 className="text-lg font-bold text-[#0F172A] leading-snug">
@@ -284,7 +284,7 @@ export function UpobrittiSeoPageView({
                 e.preventDefault();
                 onNavigate('/forms/hsp-mis-upobritti/');
               }}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors"
             >
               <span>ফরম ফিলার ওপেন করুন</span>
               <ArrowRight className="w-4 h-4" />
@@ -299,7 +299,7 @@ export function UpobrittiSeoPageView({
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
-                    className="hover:text-[#4F46E5] transition-colors block py-0.5 leading-snug"
+                    className="hover:text-[#075F53] transition-colors block py-0.5 leading-snug"
                   >
                     {s.heading}
                   </a>
@@ -311,7 +311,7 @@ export function UpobrittiSeoPageView({
           {/* Related SEO Clusters */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#4F46E5]" />
+              <BookOpen className="w-4 h-4 text-[#075F53]" />
               <h2 className="text-sm font-bold text-[#0F172A]">
                 সমন্বিত উপবৃত্তির আরও গাইড
               </h2>
@@ -325,9 +325,9 @@ export function UpobrittiSeoPageView({
                     e.preventDefault();
                     onNavigate(rel.path);
                   }}
-                  className="block p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 transition-colors"
+                  className="block p-3 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#075F53]/50 transition-colors"
                 >
-                  <div className="text-xs font-semibold text-[#4F46E5]">
+                  <div className="text-xs font-semibold text-[#075F53]">
                     {rel.targetKeyword}
                   </div>
                   <div className="text-sm font-semibold text-[#0F172A] mt-0.5 leading-snug">
@@ -359,7 +359,7 @@ export function UpobrittiSeoPageView({
                       e.preventDefault();
                       onNavigate(item.path);
                     }}
-                    className="flex items-center justify-between gap-2 py-1.5 text-[#334155] hover:text-[#4F46E5] font-medium transition-colors"
+                    className="flex items-center justify-between gap-2 py-1.5 text-[#334155] hover:text-[#075F53] font-medium transition-colors"
                   >
                     <span>{item.label}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-60" />

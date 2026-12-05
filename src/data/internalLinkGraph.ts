@@ -87,12 +87,14 @@ const FORM_CATEGORY_TO_TOOL_IDS: Record<FormCategoryId, string[]> = {
 
 const TOOL_CATEGORY_TO_FORM_SLUGS: Record<ToolCategorySlug, string[]> = {
   pdf: [
+    'student-admission-registration',
     'marriage-kabinnama-form',
     'hsp-mis-upobritti',
     'divorce-notice-form',
     'voter-transfer-form-13',
   ],
   images: [
+    'student-admission-registration',
     'hsp-mis-upobritti',
     'marriage-certificate-form-d1',
     'birth-registration-new',
@@ -166,7 +168,8 @@ export function getRelatedFormsForToolCategory(categorySlug: ToolCategorySlug): 
 export function getFeaturedSiteLinks(): InternalLinkItem[] {
   return [
     { label: 'All Browser Tools Directory', sublabel: 'PDF, Image, Math & Converters', path: '/tools/' },
-    { label: 'Bangladesh Official Form Filler', sublabel: '72 Fillable Official Forms', path: '/forms/' },
+    { label: 'Bangladesh Official Forms', sublabel: '73 Fillable Official Forms', path: '/forms/bangladesh/' },
+    { label: 'Student Admission Form (5-Page PDF)', sublabel: 'eSIF, Stipend, UID & Admit Card', path: '/forms/student-admission-registration/' },
     { label: 'Nikahnama & Marriage Forms', sublabel: 'Form 1601, Form D 1, Form G 1', path: '/forms/?cat=marriage-family-law' },
     { label: 'Govt Pay Scale 2026 Calculator', sublabel: 'S.R.O. 347-Law/2026', path: '/calculators/salary-calculator/' },
     { label: 'MPO Teacher Salary Calculator', sublabel: 'DSHE Circular 2026', path: '/calculators/mpo-salary-calculator/' },

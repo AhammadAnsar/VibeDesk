@@ -30,29 +30,52 @@ export interface SalaryExportMeta {
 }
 
 const CARD_PALETTE = {
-  ivory: '#FBF8F1',
-  paper: '#F6F1E5',
+  // Modern Salary Card Palette (exact match to reference)
+  outerMint: '#EDF4F2',
   white: '#FFFFFF',
-  navy: '#0B2840',
-  navyMuted: '#2C4961',
-  emerald: '#127A4E',
-  crimson: '#C93B2B',
-  tealSoft: '#E3F1F4',
-  tealBorder: '#B9DCE3',
-  tealDivider: '#B6D4DC',
-  goldWarm: '#C9963B',
-  goldLight: '#F3E5C2',
-  outerBorder: '#DCD2BC',
-  rowDivider: '#DFD8C8',
-  colDivider: '#C9DFD6',
-  footerRule: '#9AC5D0',
-  stripBorder: '#E5DEC9',
+  cardBorder: '#DAE6E3',
+  ink: '#142B2D',
+  inkBody: '#1D3436',
+  inkMuted: '#4A6163',
+  inkSubtle: '#5C7274',
+  divider: '#D5E1DF',
+  bannerLeft: '#E9F3F0',
+  bannerStripe: '#BFE1D3',
+  tealDark: '#0B524E',
+  tealDarker: '#094A46',
+  tealLightText: '#D2EAE5',
+  tealMutedText: '#B8DDD6',
+  tableBorder: '#C6D8D4',
+  tableHeaderBg: '#E4EFEC',
+  tableRowDivider: '#D8E4E1',
+  tableIncBg: '#E9F3EF',
+  tableIncText: '#0B5E4F',
+  crimson: '#C53929',
+  chevron1: '#E4F0EC',
+  chevron2: '#D5E9E1',
+  chevron3: '#C1E2D3',
+  footerRule: '#D7E3E0',
+  // Statement A4 compatibility aliases (harmonized teal-first palette)
+  ivory: '#FFFFFF',
+  paper: '#F4F9F7',
+  navy: '#0B524E',
+  navyMuted: '#4A6163',
+  emerald: '#0B5E4F',
+  tealSoft: '#E4F0EC',
+  tealBorder: '#C6D8D4',
+  tealDivider: '#CFE0DC',
+  goldWarm: '#BFE1D3',
+  goldLight: '#E9F3EF',
+  outerBorder: '#DAE6E3',
+  rowDivider: '#D8E4E1',
+  colDivider: '#D5E1DF',
+  stripBorder: '#D2E2DE',
 };
 
-const FONT_BODY_BN = '"Anek Bangla", "Noto Serif Bengali", "Plus Jakarta Sans", sans-serif';
-const FONT_BODY_EN = '"Plus Jakarta Sans", "Anek Bangla", sans-serif';
-const FONT_SERIF_BN = '"Noto Serif Bengali", "Anek Bangla", serif';
-const FONT_SERIF_EN = '"Plus Jakarta Sans", "Noto Serif Bengali", sans-serif';
+const FONT_BODY_BN = '"Noto Sans Bengali", "Anek Bangla", "Source Sans 3", sans-serif';
+const FONT_BODY_EN = '"Source Sans 3", "Noto Sans Bengali", sans-serif';
+const FONT_SERIF_BN = '"Noto Sans Bengali", "Anek Bangla", "Source Sans 3", sans-serif';
+const FONT_SERIF_EN = '"Source Sans 3", "Noto Sans Bengali", sans-serif';
 
 function fmtMoney(amount: number, locale: PayCalcLocale): string {
   const formatted = Math.round(amount).toLocaleString('en-IN');
@@ -61,6 +84,17 @@ function fmtMoney(amount: number, locale: PayCalcLocale): string {
 
 function fmtNum(n: number | string, locale: PayCalcLocale): string {
   return locale === 'bn' ? toBanglaDigits(n) : String(n);
+}
+
+function formatCompactGrade(gradeId: string, gradeNumber: number, locale: PayCalcLocale): string {
+  const bn = locale === 'bn';
+  if (gradeNumber >= 1) {
+    return fmtNum(gradeNumber, locale);
+  }
+  if (gradeId === 'cabinet_sec') {
+    return bn ? 'বি-১' : 'S-1';
+  }
+  return bn ? 'বি-২' : 'S-2';
 }
 
 async function ensureFontsLoaded(): Promise<void> {
@@ -174,10 +208,10 @@ function drawSecurityPaperBackground(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  outerMargin = 20
+  outerMargin = 16
 ) {
-  // Warm backdrop
-  ctx.fillStyle = '#E7E1D3';
+  // Clean soft mint backdrop
+  ctx.fillStyle = CARD_PALETTE.outerMint;
   ctx.fillRect(0, 0, width, height);
 
   const cardX = outerMargin;
@@ -185,91 +219,21 @@ function drawSecurityPaperBackground(
   const cardW = width - outerMargin * 2;
   const cardH = height - outerMargin * 2;
 
-  // Main paper card shape
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26, CARD_PALETTE.ivory, CARD_PALETTE.outerBorder, 1.5);
-
   ctx.save();
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26);
-  ctx.clip();
-
-  // Diagonal subtle guilloche lines (-45deg) batched into one path for fast canvas rendering
-  ctx.strokeStyle = 'rgba(11, 40, 64, 0.02)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let d = -height; d < width + height; d += 12) {
-    ctx.moveTo(d, 0);
-    ctx.lineTo(d + height, height);
-  }
-  ctx.stroke();
-
-  // Top-right warm gold radial glow
-  const goldGlow = ctx.createRadialGradient(
-    width * 0.9,
-    height * 0.12,
-    10,
-    width * 0.9,
-    height * 0.12,
-    width * 0.45
+  ctx.shadowColor = 'rgba(11, 82, 78, 0.08)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 6;
+  drawRoundedRect(
+    ctx,
+    cardX,
+    cardY,
+    cardW,
+    cardH,
+    18,
+    CARD_PALETTE.white,
+    CARD_PALETTE.cardBorder,
+    1.5
   );
-  goldGlow.addColorStop(0, 'rgba(201, 150, 59, 0.14)');
-  goldGlow.addColorStop(1, 'rgba(201, 150, 59, 0)');
-  ctx.fillStyle = goldGlow;
-  ctx.fillRect(cardX, cardY, cardW, cardH);
-
-  // Bottom-left soft emerald glow
-  const emeraldGlow = ctx.createRadialGradient(
-    width * 0.1,
-    height * 0.9,
-    10,
-    width * 0.1,
-    height * 0.9,
-    width * 0.45
-  );
-  emeraldGlow.addColorStop(0, 'rgba(18, 122, 78, 0.08)');
-  emeraldGlow.addColorStop(1, 'rgba(18, 122, 78, 0)');
-  ctx.fillStyle = emeraldGlow;
-  ctx.fillRect(cardX, cardY, cardW, cardH);
-
-  ctx.restore();
-
-  // Inner Gold Double Frame
-  const innerM = outerMargin + 10;
-  const innerW = width - innerM * 2;
-  const innerH = height - innerM * 2;
-  drawRoundedRect(ctx, innerM, innerM, innerW, innerH, 20, undefined, 'rgba(201, 150, 59, 0.5)', 1.5);
-
-  // Top gradient accent strip clipped inside inner frame
-  ctx.save();
-  drawRoundedRect(ctx, innerM, innerM, innerW, innerH, 20);
-  ctx.clip();
-  const topGrad = ctx.createLinearGradient(innerM, 0, innerM + innerW, 0);
-  topGrad.addColorStop(0, CARD_PALETTE.navy);
-  topGrad.addColorStop(0.5, CARD_PALETTE.emerald);
-  topGrad.addColorStop(1, CARD_PALETTE.goldWarm);
-  ctx.fillStyle = topGrad;
-  ctx.fillRect(innerM, innerM, innerW, 7);
-
-  // Subtle giant Taka watermark on right side
-  const wmX = width - innerM - 130;
-  const wmY = innerM + 260;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(11, 40, 64, 0.045)';
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath();
-  ctx.arc(wmX, wmY, 128, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.lineWidth = 1.25;
-  ctx.beginPath();
-  ctx.arc(wmX, wmY, 110, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(11, 40, 64, 0.04)';
-  ctx.font = `800 165px ${FONT_SERIF_BN}`;
-  const tW = ctx.measureText('৳').width;
-  ctx.fillText('৳', wmX - tW / 2, wmY + 56);
-  ctx.restore();
-
   ctx.restore();
 }
 
@@ -287,6 +251,39 @@ function drawContainedLogo(
   ctx.drawImage(img, centerX - dw / 2, centerY - dh / 2, dw, dh);
 }
 
+function drawVibeDeskMarkVector(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const s = size / 32;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // Blue V mark
+  ctx.fillStyle = '#0B5ED7';
+  ctx.beginPath();
+  ctx.moveTo(5, 7);
+  ctx.lineTo(14.5, 26.5);
+  ctx.quadraticCurveTo(15.2, 27.6, 15.9, 26.5);
+  ctx.lineTo(23.5, 11);
+  ctx.lineTo(18.5, 11);
+  ctx.lineTo(15.2, 18);
+  ctx.lineTo(10.3, 7);
+  ctx.closePath();
+  ctx.fill();
+  // Emerald sparkle
+  ctx.fillStyle = '#17B890';
+  ctx.beginPath();
+  ctx.moveTo(25.5, 3.5);
+  ctx.lineTo(26.5, 6.2);
+  ctx.lineTo(29.2, 7.2);
+  ctx.lineTo(26.5, 8.2);
+  ctx.lineTo(25.5, 10.9);
+  ctx.lineTo(24.5, 8.2);
+  ctx.lineTo(21.8, 7.2);
+  ctx.lineTo(24.5, 6.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawVibeDeskFooterOnCanvas(
   ctx: CanvasRenderingContext2D,
   logo: HTMLImageElement | null,
@@ -299,39 +296,34 @@ function drawVibeDeskFooterOnCanvas(
   ctx.strokeStyle = CARD_PALETTE.footerRule;
   ctx.lineWidth = 1.25;
   ctx.beginPath();
-  ctx.moveTo(x, y - 18);
-  ctx.lineTo(x + width, y - 18);
+  ctx.moveTo(x, y - 24);
+  ctx.lineTo(x + width, y - 24);
   ctx.stroke();
 
-  let tx = x;
   if (logo) {
-    ctx.drawImage(logo, x, y - 6, 26, 26);
-    tx = x + 34;
+    drawContainedLogo(ctx, logo, x + 13, y + 6, 26, 26);
   } else {
-    drawRoundedRect(ctx, x, y - 6, 26, 26, 6, CARD_PALETTE.navy);
-    ctx.fillStyle = CARD_PALETTE.goldWarm;
-    ctx.font = `700 15px ${FONT_BODY_EN}`;
-    ctx.fillText('V', x + 7.5, y + 12);
-    tx = x + 34;
+    drawVibeDeskMarkVector(ctx, x, y - 7, 26);
   }
 
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 18px ${FONT_BODY_EN}`;
+  const tx = x + 36;
+  ctx.fillStyle = CARD_PALETTE.ink;
+  ctx.font = `700 19px ${FONT_BODY_EN}`;
   ctx.fillText('VibeDesk', tx, y + 13);
 
   const bw = ctx.measureText('VibeDesk').width;
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `500 16px ${FONT_BODY_EN}`;
-  ctx.fillText(' • vibedesk.si', tx + bw, y + 13);
+  ctx.fillStyle = CARD_PALETTE.inkMuted;
+  ctx.font = `400 18px ${FONT_BODY_EN}`;
+  ctx.fillText('  vibedesk.si', tx + bw, y + 13);
 
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 16px ${fontBody}`;
+  ctx.fillStyle = CARD_PALETTE.inkMuted;
+  ctx.font = `500 17px ${fontBody}`;
   const rw = ctx.measureText(rightTag).width;
   ctx.fillText(rightTag, x + width - rw, y + 13);
 }
 
 /**
- * Renders the 1080×1080 Square Security-Paper Salary Card PNG matching the reference HTML design
+ * Renders the 1200×1000 (6:5) Modern Salary Card PNG matching the approved reference design
  */
 export function renderOfficialSalaryCardCanvas(params: {
   meta: SalaryExportMeta;
@@ -344,577 +336,537 @@ export function renderOfficialSalaryCardCanvas(params: {
   const { meta, govtResult, mpoResult, timeline, logo = null, customLogo = null } = params;
   const bn = meta.locale === 'bn';
   const fontBody = bn ? FONT_BODY_BN : FONT_BODY_EN;
-  const fontSerif = bn ? FONT_SERIF_BN : FONT_SERIF_EN;
 
+  const W = 1200;
+  const H = 1000;
   const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1080;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  drawSecurityPaperBackground(ctx, 1080, 1080, 18);
+  // Outer mint canvas + crisp white rounded card
+  drawSecurityPaperBackground(ctx, W, H, 12);
 
-  const padX = 64;
-  const innerW = 1080 - padX * 2;
+  const padX = 56;
+  const innerW = W - padX * 2;
   const fixation = govtResult ? govtResult.fixation : mpoResult!.fixation;
   const gradeRow = getGradeScaleRow(fixation.gradeId);
   const shortGrade = formatShortGradeName(gradeRow, meta.locale);
 
-  // 1. Header Left Column (Category Tag, Main Title, Grade/Step Pill, Bar, Name/Designation/School)
-  let curY = 62;
+  // =========================================================================
+  // 1. HEADER: Left Logo + Title/Subtitle | Right Grade | Step
+  // =========================================================================
+  const headerTop = 44;
+  if (customLogo) {
+    drawContainedLogo(ctx, customLogo, padX + 34, headerTop + 36, 68, 68);
+  }
 
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 17px ${fontBody}`;
-  const catPrefix =
-    meta.mode === 'mpo'
-      ? bn
-        ? 'এমপিও শিক্ষক ও কর্মচারী'
-        : 'MPO Teacher & Staff'
-      : bn
-      ? 'সরকারি কর্মচারী'
-      : 'Government Employee';
-  const catSuffix = bn ? 'জাতীয় বেতনস্কেল ২০২৬' : 'National Pay Scale 2026';
-  ctx.fillText(catPrefix, padX, curY);
-  const cpw = ctx.measureText(catPrefix).width;
-  ctx.fillStyle = CARD_PALETTE.goldWarm;
-  ctx.font = `700 18px ${fontBody}`;
-  ctx.fillText(' · ', padX + cpw, curY);
-  const dotW = ctx.measureText(' · ').width;
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 17px ${fontBody}`;
-  ctx.fillText(catSuffix, padX + cpw + dotW, curY);
-
-  curY += 46;
-
-  // Main Title
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `800 44px ${fontSerif}`;
-  ctx.fillText(
+  const titleX = customLogo ? padX + 86 : padX;
+  const cardTitle =
     meta.mode === 'mpo'
       ? bn
         ? 'এমপিও স্যালারি কার্ড'
         : 'MPO Salary Card'
       : bn
       ? 'সরকারি স্যালারি কার্ড'
-      : 'Official Salary Card',
-    padX,
-    curY
-  );
+      : 'Government Salary Card';
+  const cardSubtitle =
+    meta.mode === 'mpo'
+      ? bn
+        ? 'এমপিও শিক্ষক ও কর্মচারী · জাতীয় বেতনস্কেল ২০২৬'
+        : 'MPO Teacher & Staff · National Pay Scale 2026'
+      : bn
+      ? 'সরকারি কর্মচারী · জাতীয় বেতনস্কেল ২০২৬'
+      : 'Government Employee · National Pay Scale 2026';
 
-  curY += 18;
+  ctx.fillStyle = CARD_PALETTE.ink;
+  ctx.font = `700 37px ${fontBody}`;
+  ctx.fillText(truncateText(ctx, cardTitle, 640), titleX, headerTop + 32);
 
-  // Grade & Step Badge Pill
-  const gradeStepText = bn
-    ? `${shortGrade} · ধাপ-${toBanglaDigits(fixation.determinedStep2026On1July2026)}`
-    : `${shortGrade} · Step ${fixation.determinedStep2026On1July2026}`;
-  ctx.font = `700 18px ${fontBody}`;
-  const pillW = ctx.measureText(gradeStepText).width + 44;
-  drawRoundedRect(
-    ctx,
-    padX,
-    curY,
-    pillW,
-    34,
-    17,
-    'rgba(11, 40, 64, 0.06)',
-    'rgba(11, 40, 64, 0.16)',
-    1
-  );
-  ctx.fillStyle = CARD_PALETTE.emerald;
+  ctx.fillStyle = CARD_PALETTE.inkMuted;
+  ctx.font = `500 18.5px ${fontBody}`;
+  ctx.fillText(truncateText(ctx, cardSubtitle, 660), titleX, headerTop + 68);
+
+  // Right Grade | Step Stat Columns
+  const divX = W - padX - 110;
+  ctx.strokeStyle = CARD_PALETTE.divider;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(padX + 16, curY + 17, 4.5, 0, Math.PI * 2);
+  ctx.moveTo(divX, headerTop + 6);
+  ctx.lineTo(divX, headerTop + 70);
+  ctx.stroke();
+
+  const gradeCenterX = divX - 58;
+  const stepCenterX = divX + 56;
+  const gradeVal = formatCompactGrade(fixation.gradeId, fixation.gradeNumber, meta.locale);
+  const stepVal = fmtNum(fixation.determinedStep2026On1July2026, meta.locale);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = CARD_PALETTE.inkSubtle;
+  ctx.font = `500 16px ${fontBody}`;
+  ctx.fillText(bn ? 'গ্রেড' : 'Grade', gradeCenterX, headerTop + 24);
+  ctx.fillText(bn ? 'ধাপ' : 'Step', stepCenterX, headerTop + 24);
+
+  ctx.fillStyle = CARD_PALETTE.ink;
+  ctx.font = `700 32px ${fontBody}`;
+  ctx.fillText(gradeVal, gradeCenterX, headerTop + 64);
+  ctx.fillText(stepVal, stepCenterX, headerTop + 64);
+  ctx.textAlign = 'left';
+
+  // =========================================================================
+  // 2. SPLIT ANGLED HERO BANNER (Soft Mint Left | Slanted Mint Stripe | Deep Teal Right)
+  // =========================================================================
+  const heroY = 148;
+  const heroH = 190;
+
+  ctx.save();
+  drawRoundedRect(ctx, padX, heroY, innerW, heroH, 16);
+  ctx.clip();
+
+  // Left soft mint base
+  ctx.fillStyle = CARD_PALETTE.bannerLeft;
+  ctx.fillRect(padX, heroY, innerW, heroH);
+
+  // Slanted light mint divider stripe
+  const stripeTopX = padX + 606;
+  const stripeBotX = padX + 544;
+  const stripeWidth = 18;
+  ctx.fillStyle = CARD_PALETTE.bannerStripe;
+  ctx.beginPath();
+  ctx.moveTo(stripeTopX, heroY);
+  ctx.lineTo(stripeTopX + stripeWidth, heroY);
+  ctx.lineTo(stripeBotX + stripeWidth, heroY + heroH);
+  ctx.lineTo(stripeBotX, heroY + heroH);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.fillText(gradeStepText, padX + 28, curY + 23);
 
-  curY += 48;
+  // Right deep teal panel
+  const tealGrad = ctx.createLinearGradient(
+    stripeTopX + stripeWidth,
+    heroY,
+    padX + innerW,
+    heroY + heroH
+  );
+  tealGrad.addColorStop(0, '#0C5652');
+  tealGrad.addColorStop(1, CARD_PALETTE.tealDarker);
+  ctx.fillStyle = tealGrad;
+  ctx.beginPath();
+  ctx.moveTo(stripeTopX + stripeWidth - 1, heroY);
+  ctx.lineTo(padX + innerW, heroY);
+  ctx.lineTo(padX + innerW, heroY + heroH);
+  ctx.lineTo(stripeBotX + stripeWidth - 1, heroY + heroH);
+  ctx.closePath();
+  ctx.fill();
 
-  // Navy + Gold Accent Bar
-  drawRoundedRect(ctx, padX, curY, 68, 3.5, 2, CARD_PALETTE.navy);
-  drawRoundedRect(ctx, padX + 74, curY, 24, 3.5, 2, CARD_PALETTE.goldWarm);
-
-  curY += 46;
-
-  // Employee Name, Designation & Institution (No placeholder text when omitted)
+  // Left pane text: Name, Designation, Workplace (or Grade / Scale fallback)
   const empName = meta.employeeName?.trim() || '';
   const empDesig = meta.designation?.trim() || '';
   const empWork = meta.workplace?.trim() || '';
+  const hasIdentity = Boolean(empName || empDesig || empWork);
 
-  if (empName) {
-    ctx.fillStyle = CARD_PALETTE.navy;
-    ctx.font = `700 34px ${fontSerif}`;
-    ctx.fillText(truncateText(ctx, empName, 620), padX, curY);
-    curY += 32;
+  const leftLines: Array<{ text: string; font: string; color: string; lineH: number }> = hasIdentity
+    ? [
+        ...(empName
+          ? [{ text: empName, font: `700 35px ${fontBody}`, color: CARD_PALETTE.ink, lineH: 46 }]
+          : []),
+        ...(empDesig
+          ? [
+              {
+                text: empDesig,
+                font: `600 22px ${fontBody}`,
+                color: CARD_PALETTE.inkBody,
+                lineH: 34,
+              },
+            ]
+          : []),
+        ...(empWork
+          ? [
+              {
+                text: empWork,
+                font: `500 19.5px ${fontBody}`,
+                color: CARD_PALETTE.inkMuted,
+                lineH: 30,
+              },
+            ]
+          : []),
+      ]
+    : [
+        { text: shortGrade, font: `700 30px ${fontBody}`, color: CARD_PALETTE.ink, lineH: 42 },
+        {
+          text:
+            meta.mode === 'mpo'
+              ? bn
+                ? 'এমপিও শিক্ষক ও কর্মচারী'
+                : 'MPO Teacher & Staff'
+              : bn
+              ? 'সরকারি কর্মকর্তা ও কর্মচারী'
+              : 'Government Officer & Staff',
+          font: `600 20px ${fontBody}`,
+          color: CARD_PALETTE.inkBody,
+          lineH: 32,
+        },
+        {
+          text: meta.locationLabel,
+          font: `500 18px ${fontBody}`,
+          color: CARD_PALETTE.inkMuted,
+          lineH: 28,
+        },
+      ];
+
+  const totalTextH = leftLines.reduce((sum, l) => sum + l.lineH, 0);
+  let ly = heroY + (heroH - totalTextH) / 2 + 28;
+  for (const line of leftLines) {
+    ctx.fillStyle = line.color;
+    ctx.font = line.font;
+    ctx.fillText(truncateText(ctx, line.text, 505), padX + 34, ly);
+    ly += line.lineH;
   }
 
-  if (empDesig) {
-    ctx.fillStyle = 'rgba(11, 40, 64, 0.9)';
-    ctx.font = `600 19px ${fontBody}`;
-    ctx.fillText(truncateText(ctx, empDesig, 620), padX, curY);
-    curY += 27;
-  }
-
-  if (empWork) {
-    ctx.fillStyle = CARD_PALETTE.navyMuted;
-    ctx.font = `500 18px ${fontBody}`;
-    ctx.fillText(truncateText(ctx, empWork, 620), padX, curY);
-  }
-
-  // 1B. Top-Right Official Authority Logo Frame (Only Logo) & Gazette Pill
-  const crestBoxW = 224;
-  const crestBoxX = 1080 - padX - crestBoxW;
-  const crestBoxY = 54;
-  const crestBoxH = 182;
-  drawRoundedRect(
-    ctx,
-    crestBoxX,
-    crestBoxY,
-    crestBoxW,
-    crestBoxH,
-    18,
-    'rgba(255, 255, 255, 0.82)',
-    'rgba(201, 150, 59, 0.42)',
-    1.25
-  );
-
-  const crestCenterX = crestBoxX + crestBoxW / 2;
-  const crestCenterY = crestBoxY + crestBoxH / 2;
-  const activeLogo = customLogo;
-
-  if (activeLogo) {
-    drawContainedLogo(ctx, activeLogo, crestCenterX, crestCenterY, 150, 148);
-  }
-
-  // Small Coin Badge below Logo Box
-  const coinBadgeY = crestBoxY + crestBoxH + 14;
-  const coinBadgeH = 44;
-  drawRoundedRect(
-    ctx,
-    crestBoxX - 6,
-    coinBadgeY,
-    crestBoxW + 6,
-    coinBadgeH,
-    12,
-    'rgba(18, 122, 78, 0.1)',
-    'rgba(18, 122, 78, 0.3)',
-    1
-  );
-  // Gold coin circle
-  ctx.beginPath();
-  ctx.arc(crestBoxX + 18, coinBadgeY + 22, 13, 0, Math.PI * 2);
-  ctx.fillStyle = '#E6B85C';
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#9A6B19';
-  ctx.stroke();
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `800 15px ${FONT_SERIF_BN}`;
-  ctx.fillText('৳', crestBoxX + 13, coinBadgeY + 27);
-
-  ctx.fillStyle = CARD_PALETTE.emerald;
-  ctx.font = `700 ${bn ? '12.5px' : '11px'} ${bn ? fontBody : FONT_BODY_EN}`;
-  ctx.fillText(bn ? 'গেজেট অনুযায়ী' : 'GAZETTE ESTIMATE', crestBoxX + 40, coinBadgeY + 18);
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 14px ${fontBody}`;
-  ctx.fillText(bn ? 'সম্ভাব্য স্কেল হিসাব' : 'Estimated Scale', crestBoxX + 40, coinBadgeY + 37);
-
-  // 2. Hero Net Payable Callout Box
-  curY = 330;
-  const heroH = 154;
-  const heroGrad = ctx.createLinearGradient(padX, curY, padX + innerW, curY + heroH);
-  heroGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-  heroGrad.addColorStop(0.5, '#F7F3E8');
-  heroGrad.addColorStop(1, '#EFE8D5');
-  drawRoundedRect(
-    ctx,
-    padX,
-    curY,
-    innerW,
-    heroH,
-    18,
-    heroGrad,
-    'rgba(201, 150, 59, 0.45)',
-    1.25
-  );
-
-  // Right decorative currency circle inside Net Pay box
-  const coinX = padX + innerW - 76;
-  const coinY = curY + heroH / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(coinX, coinY, 44, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(243, 229, 194, 0.45)';
-  ctx.fill();
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = 'rgba(201, 150, 59, 0.6)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(coinX, coinY, 32, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(11, 40, 64, 0.2)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(11, 40, 64, 0.78)';
-  ctx.font = `800 38px ${FONT_SERIF_BN}`;
-  const tw = ctx.measureText('৳').width;
-  ctx.fillText('৳', coinX - tw / 2, coinY + 13);
-  ctx.restore();
-
-  // Hero top label with emerald circle ৳
-  ctx.beginPath();
-  ctx.arc(padX + 34, curY + 34, 11, 0, Math.PI * 2);
-  ctx.fillStyle = CARD_PALETTE.emerald;
-  ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `700 13px ${FONT_SERIF_BN}`;
-  ctx.fillText('৳', padX + 30, curY + 39);
-
-  const heroTitle =
-    meta.mode === 'mpo'
-      ? bn
-        ? 'মাসিক নিট ব্যাংক প্রাপ্য  |  ১০% কর্তন বাদে'
-        : 'Net Monthly Bank Pay  |  After 10% Deduction'
-      : bn
-      ? 'মাসিক মোট বেতন ও ভাতা  |  ২০২৬ স্কেল'
-      : 'Monthly Gross Salary  |  2026 Scale';
-
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 18px ${fontBody}`;
-  ctx.fillText(heroTitle, padX + 54, curY + 40);
-
+  // Right pane text: Primary Monthly Salary
   const primaryAmount =
     meta.mode === 'mpo'
       ? mpoResult!.netBankReceivableMonthly2026
       : govtResult!.full2026GazetteSnapshot.grossMonthlySalary;
 
-  const amountWords =
+  const rightTextX = padX + 662;
+  const heroPayLabel =
     meta.mode === 'mpo'
       ? bn
-        ? mpoResult!.netBankInWordsBn
-        : mpoResult!.netBankInWordsEn
+        ? 'মাসিক নিট ব্যাংক প্রাপ্য'
+        : 'Monthly Net Bank Pay'
       : bn
-      ? govtResult!.full2026GrossInWordsBn
-      : govtResult!.full2026GrossInWordsEn;
+      ? 'মাসিক মোট বেতন ও ভাতা'
+      : 'Monthly Gross Salary';
+  const heroPayCaption =
+    meta.mode === 'mpo'
+      ? bn
+        ? '১০% কর্তন বাদে · সম্ভাব্য হিসাব'
+        : 'After 10% Deduction · Estimated'
+      : bn
+      ? '২০২৬ পূর্ণাঙ্গ স্কেল · সম্ভাব্য হিসাব'
+      : 'Full 2026 Scale · Estimated';
 
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `800 66px ${fontSerif}`;
-  ctx.fillText(fmtMoney(primaryAmount, meta.locale), padX + 26, curY + 108);
+  ctx.fillStyle = CARD_PALETTE.tealLightText;
+  ctx.font = `500 19.5px ${fontBody}`;
+  ctx.fillText(heroPayLabel, rightTextX, heroY + 46);
 
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 19px ${fontBody}`;
-  ctx.fillText(truncateText(ctx, amountWords, innerW - 160), padX + 26, curY + 140);
+  const amountStr = fmtMoney(primaryAmount, meta.locale);
+  let amountFontSize = 64;
+  ctx.font = `700 ${amountFontSize}px ${fontBody}`;
+  while (amountFontSize > 44 && ctx.measureText(amountStr).width > 395) {
+    amountFontSize -= 2;
+    ctx.font = `700 ${amountFontSize}px ${fontBody}`;
+  }
+  ctx.fillStyle = CARD_PALETTE.white;
+  ctx.fillText(amountStr, rightTextX, heroY + 122);
 
-  curY += heroH + 24;
+  ctx.fillStyle = CARD_PALETTE.tealMutedText;
+  ctx.font = `500 18px ${fontBody}`;
+  ctx.fillText(truncateText(ctx, heroPayCaption, 400), rightTextX, heroY + 162);
 
-  // 3. Two-Column Breakdown: Left (মূল বেতন) & Right (ভাতা ও কর্তন)
-  const colGap = 48;
-  const colW = (innerW - colGap) / 2;
-  const leftX = padX;
-  const rightX = padX + colW + colGap;
+  ctx.restore();
 
-  // Vertical divider between left & right column
-  ctx.strokeStyle = CARD_PALETTE.colDivider;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX + colW + colGap / 2, curY + 4);
-  ctx.lineTo(padX + colW + colGap / 2, curY + 210);
-  ctx.stroke();
+  // =========================================================================
+  // 3. TWIN EQUAL-HEIGHT BORDERED TABLES (মূল বেতন | ভাতা ও কর্তন)
+  // =========================================================================
+  const tableY = 374;
+  const tableH = 250;
+  const tableGap = 26;
+  const tableW = (innerW - tableGap) / 2; // 531px each
+  const tableHeaderH = 50;
+  const tableBodyH = tableH - tableHeaderH; // 200px
+  const colSplit = Math.round(tableW * 0.625); // 332px label | 199px amount
 
-  // Left Column Header
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 24px ${fontSerif}`;
-  ctx.fillText(bn ? 'মূল বেতন' : 'Basic Pay', leftX, curY + 22);
+  const drawStructuredTable = (
+    tx: number,
+    title: string,
+    rows: Array<{ label: string; value: string; isPositive?: boolean; isNeg?: boolean }>
+  ) => {
+    ctx.save();
+    drawRoundedRect(ctx, tx, tableY, tableW, tableH, 12);
+    ctx.clip();
 
-  const leftTag = bn ? 'তুলনামূলক স্কেল' : 'Scale Comparison';
-  ctx.font = `600 12.5px ${fontBody}`;
-  const lTagW = ctx.measureText(leftTag).width + 20;
-  drawRoundedRect(
-    ctx,
-    leftX + colW - lTagW,
-    curY + 2,
-    lTagW,
-    24,
-    12,
-    CARD_PALETTE.paper,
-    '#E2D9C4',
-    1
-  );
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.fillText(leftTag, leftX + colW - lTagW + 10, curY + 18);
+    // Base white surface
+    ctx.fillStyle = CARD_PALETTE.white;
+    ctx.fillRect(tx, tableY, tableW, tableH);
 
-  const basicRows = [
+    // Header bar
+    ctx.fillStyle = CARD_PALETTE.tableHeaderBg;
+    ctx.fillRect(tx, tableY, tableW, tableHeaderH);
+
+    ctx.fillStyle = CARD_PALETTE.ink;
+    ctx.font = `700 20px ${fontBody}`;
+    ctx.fillText(title, tx + 22, tableY + 33);
+
+    ctx.fillStyle = CARD_PALETTE.inkMuted;
+    ctx.font = `500 17px ${fontBody}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(bn ? 'পরিমাণ' : 'Amount', tx + tableW - 22, tableY + 32);
+    ctx.textAlign = 'left';
+
+    // Header bottom divider
+    ctx.strokeStyle = CARD_PALETTE.tableBorder;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(tx, tableY + tableHeaderH);
+    ctx.lineTo(tx + tableW, tableY + tableHeaderH);
+    ctx.stroke();
+
+    const rowH = tableBodyH / rows.length;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const ry = tableY + tableHeaderH + i * rowH;
+
+      if (r.isPositive) {
+        ctx.fillStyle = CARD_PALETTE.tableIncBg;
+        ctx.fillRect(tx, ry, tableW, rowH);
+      }
+
+      const textBaselineY = ry + rowH / 2 + 7;
+
+      ctx.fillStyle = r.isPositive ? CARD_PALETTE.tableIncText : CARD_PALETTE.inkBody;
+      ctx.font = `${r.isPositive ? '600' : '500'} 19px ${fontBody}`;
+      ctx.fillText(truncateText(ctx, r.label, colSplit - 34), tx + 22, textBaselineY);
+
+      ctx.fillStyle = r.isNeg
+        ? CARD_PALETTE.crimson
+        : r.isPositive
+        ? CARD_PALETTE.tableIncText
+        : CARD_PALETTE.ink;
+      ctx.font = `${r.isPositive ? '700' : '500'} 20px ${fontBody}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(r.value, tx + tableW - 22, textBaselineY);
+      ctx.textAlign = 'left';
+
+      if (i < rows.length - 1) {
+        ctx.strokeStyle = CARD_PALETTE.tableRowDivider;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(tx, ry + rowH);
+        ctx.lineTo(tx + tableW, ry + rowH);
+        ctx.stroke();
+      }
+    }
+
+    // Vertical column divider running top to bottom
+    ctx.strokeStyle = CARD_PALETTE.tableRowDivider;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(tx + colSplit, tableY);
+    ctx.lineTo(tx + colSplit, tableY + tableH);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Crisp outer border
+    drawRoundedRect(ctx, tx, tableY, tableW, tableH, 12, undefined, CARD_PALETTE.tableBorder, 1.35);
+  };
+
+  const leftRows = [
     {
-      lbl: bn
-        ? `২০১৫ (ধাপ-${toBanglaDigits(fixation.step2015OneBased)})`
+      label: bn
+        ? `২০১৫ (ধাপ ${toBanglaDigits(fixation.step2015OneBased)})`
         : `2015 (Step ${fixation.step2015OneBased})`,
-      val: fmtMoney(fixation.basic2015On30June2026, meta.locale),
-      emerald: false,
+      value: fmtMoney(fixation.basic2015On30June2026, meta.locale),
     },
     {
-      lbl: bn
-        ? `২০২৬ (ধাপ-${toBanglaDigits(fixation.determinedStep2026On1July2026)})`
+      label: bn
+        ? `২০২৬ (ধাপ ${toBanglaDigits(fixation.determinedStep2026On1July2026)})`
         : `2026 (Step ${fixation.determinedStep2026On1July2026})`,
-      val: fmtMoney(fixation.determinedBasic2026On1July2026, meta.locale),
-      emerald: false,
+      value: fmtMoney(fixation.determinedBasic2026On1July2026, meta.locale),
     },
     {
-      lbl: bn ? 'বেতন বৃদ্ধি' : 'Pay Increase',
-      val: `+${fmtMoney(fixation.totalFullScaleBasicIncrease, meta.locale)}`,
-      emerald: true,
+      label: bn ? 'বেতন বৃদ্ধি' : 'Pay Increase',
+      value: `+${fmtMoney(fixation.totalFullScaleBasicIncrease, meta.locale)}`,
+      isPositive: true,
     },
   ];
 
-  let leftRowY = curY + 56;
-  for (let i = 0; i < basicRows.length; i++) {
-    const r = basicRows[i];
-    ctx.fillStyle = CARD_PALETTE.navy;
-    ctx.font = `${r.emerald ? '600' : '500'} 19px ${fontBody}`;
-    ctx.fillText(r.lbl, leftX, leftRowY);
-
-    ctx.fillStyle = r.emerald ? CARD_PALETTE.emerald : CARD_PALETTE.navy;
-    ctx.font = `700 ${r.emerald ? '21px' : '19px'} ${fontBody}`;
-    const vw = ctx.measureText(r.val).width;
-    ctx.fillText(r.val, leftX + colW - vw, leftRowY);
-
-    if (i < basicRows.length - 1) {
-      ctx.strokeStyle = CARD_PALETTE.rowDivider;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(leftX, leftRowY + 14);
-      ctx.lineTo(leftX + colW, leftRowY + 14);
-      ctx.stroke();
-    }
-    leftRowY += 44;
-  }
-
-  // Right Column Header
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 24px ${fontSerif}`;
-  ctx.fillText(bn ? 'ভাতা ও কর্তন' : 'Allowances & Deductions', rightX, curY + 22);
-
-  const rightTag = bn ? 'মাসিক ও উৎসব' : 'Monthly & Bonus';
-  ctx.font = `600 12.5px ${fontBody}`;
-  const rTagW = ctx.measureText(rightTag).width + 20;
-  drawRoundedRect(
-    ctx,
-    rightX + colW - rTagW,
-    curY + 2,
-    rTagW,
-    24,
-    12,
-    CARD_PALETTE.paper,
-    '#E2D9C4',
-    1
-  );
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.fillText(rightTag, rightX + colW - rTagW + 10, curY + 18);
-
-  const rightRows: Array<{ lbl: string; val: string; neg?: boolean }> =
+  const rightRows =
     meta.mode === 'mpo'
       ? [
           {
-            lbl: bn ? 'বাড়ি ভাড়া ভাতা' : 'House Rent',
-            val: fmtMoney(mpoResult!.houseRentAllowance, meta.locale),
+            label: bn ? 'বাড়ি ভাড়া ভাতা' : 'House Rent',
+            value: fmtMoney(mpoResult!.houseRentAllowance, meta.locale),
           },
           {
-            lbl: bn ? 'চিকিৎসা ভাতা' : 'Medical Allowance',
-            val: fmtMoney(mpoResult!.medicalAllowance, meta.locale),
+            label: bn ? 'চিকিৎসা ভাতা' : 'Medical Allowance',
+            value: fmtMoney(mpoResult!.medicalAllowance, meta.locale),
           },
           {
-            lbl: bn ? 'অবসর ও কল্যাণ (১০%)' : 'Retirement & Welfare (10%)',
-            val: `-${fmtMoney(mpoResult!.totalMandatoryDeduction10Percent, meta.locale)}`,
-            neg: true,
+            label: bn ? 'অবসর ও কল্যাণ (১০%)' : 'Retirement & Welfare (10%)',
+            value: `\u2212${fmtMoney(mpoResult!.totalMandatoryDeduction10Percent, meta.locale)}`,
+            isNeg: true,
           },
           {
-            lbl: bn ? 'উৎসব ভাতা (প্রতিটি)' : 'Festival Bonus (Each)',
-            val: fmtMoney(mpoResult!.festivalBonusEach, meta.locale),
+            label: bn ? 'উৎসব ভাতা (প্রতিটি)' : 'Festival Bonus (Each)',
+            value: fmtMoney(mpoResult!.festivalBonusEach, meta.locale),
           },
         ]
       : [
           {
-            lbl: bn
+            label: bn
               ? `বাড়ি ভাড়া (${toBanglaDigits(govtResult!.houseRentRate2026Percent)}%)`
               : `House Rent (${govtResult!.houseRentRate2026Percent}%)`,
-            val: fmtMoney(govtResult!.full2026GazetteSnapshot.houseRentAllowance, meta.locale),
+            value: fmtMoney(govtResult!.full2026GazetteSnapshot.houseRentAllowance, meta.locale),
           },
           {
-            lbl: bn ? 'চিকিৎসা ভাতা' : 'Medical Allowance',
-            val: fmtMoney(govtResult!.full2026GazetteSnapshot.medicalAllowance, meta.locale),
+            label: bn ? 'চিকিৎসা ভাতা' : 'Medical Allowance',
+            value: fmtMoney(govtResult!.full2026GazetteSnapshot.medicalAllowance, meta.locale),
           },
           {
-            lbl: bn ? 'মোবাইল ও শিক্ষা ভাতা' : 'Mobile & Education',
-            val: fmtMoney(
+            label: bn ? 'মোবাইল ও শিক্ষা ভাতা' : 'Mobile & Education',
+            value: fmtMoney(
               govtResult!.full2026GazetteSnapshot.mobileAllowance +
                 govtResult!.full2026GazetteSnapshot.educationAllowance,
               meta.locale
             ),
           },
           {
-            lbl: bn ? 'উৎসব ভাতা (প্রতিটি)' : 'Festival Bonus (Each)',
-            val: fmtMoney(govtResult!.full2026GazetteSnapshot.festivalBonusEach, meta.locale),
+            label: bn ? 'উৎসব ভাতা (প্রতিটি)' : 'Festival Bonus (Each)',
+            value: fmtMoney(govtResult!.full2026GazetteSnapshot.festivalBonusEach, meta.locale),
           },
         ];
 
-  let rightRowY = curY + 56;
-  for (let i = 0; i < rightRows.length; i++) {
-    const r = rightRows[i];
-    ctx.fillStyle = CARD_PALETTE.navy;
-    ctx.font = `500 18.5px ${fontBody}`;
-    ctx.fillText(truncateText(ctx, r.lbl, colW - 115), rightX, rightRowY);
+  drawStructuredTable(padX, bn ? 'মূল বেতন' : 'Basic Pay', leftRows);
+  drawStructuredTable(padX + tableW + tableGap, bn ? 'ভাতা ও কর্তন' : 'Allowances & Deductions', rightRows);
 
-    ctx.fillStyle = r.neg ? CARD_PALETTE.crimson : CARD_PALETTE.navy;
-    ctx.font = `700 19px ${fontBody}`;
-    const vw = ctx.measureText(r.val).width;
-    ctx.fillText(r.val, rightX + colW - vw, rightRowY);
+  // =========================================================================
+  // 4. PHASED BASIC PAY CHEVRON PROGRESSION (ধাপভিত্তিক বেতন)
+  // =========================================================================
+  const phaseHeadingY = 678;
+  ctx.fillStyle = CARD_PALETTE.ink;
+  ctx.font = `700 24px ${fontBody}`;
+  ctx.fillText(bn ? 'ধাপভিত্তিক বেতন' : 'Phased Basic Pay', padX, phaseHeadingY);
 
-    if (i < rightRows.length - 1) {
-      ctx.strokeStyle = CARD_PALETTE.rowDivider;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(rightX, rightRowY + 13);
-      ctx.lineTo(rightX + colW, rightRowY + 13);
-      ctx.stroke();
-    }
-    rightRowY += 42;
-  }
+  const chevY = 700;
+  const chevH = 100;
+  const chevMidY = chevY + chevH / 2;
+  const tipDepth = 26;
+  const gap = 10;
+  const r = 10;
 
-  curY += 226;
+  const seg1End = padX + Math.round(innerW * 0.318); // ~402
+  const seg2Start = seg1End + gap;
+  const seg2End = padX + Math.round(innerW * 0.65); // ~763
+  const seg3Start = seg2End + gap;
+  const seg3Right = padX + innerW;
 
-  // 4. Soft Teal Phased Salary Banner Box (ধাপভিত্তিক বেতন)
-  const phaseBoxH = 122;
-  drawRoundedRect(
-    ctx,
-    padX,
-    curY,
-    innerW,
-    phaseBoxH,
-    18,
-    'rgba(227, 241, 244, 0.9)',
-    CARD_PALETTE.tealBorder,
-    1.25
-  );
+  // Segment 1 (rounded left, chevron tip right)
+  ctx.fillStyle = CARD_PALETTE.chevron1;
+  ctx.beginPath();
+  ctx.moveTo(padX + r, chevY);
+  ctx.lineTo(seg1End, chevY);
+  ctx.lineTo(seg1End + tipDepth, chevMidY);
+  ctx.lineTo(seg1End, chevY + chevH);
+  ctx.lineTo(padX + r, chevY + chevH);
+  ctx.quadraticCurveTo(padX, chevY + chevH, padX, chevY + chevH - r);
+  ctx.lineTo(padX, chevY + r);
+  ctx.quadraticCurveTo(padX, chevY, padX + r, chevY);
+  ctx.closePath();
+  ctx.fill();
 
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 21px ${fontSerif}`;
-  ctx.fillText(bn ? 'ধাপভিত্তিক বেতন' : 'Phased Basic Pay', padX + 26, curY + 34);
+  // Segment 2 (notched left, chevron tip right)
+  ctx.fillStyle = CARD_PALETTE.chevron2;
+  ctx.beginPath();
+  ctx.moveTo(seg2Start, chevY);
+  ctx.lineTo(seg2End, chevY);
+  ctx.lineTo(seg2End + tipDepth, chevMidY);
+  ctx.lineTo(seg2End, chevY + chevH);
+  ctx.lineTo(seg2Start, chevY + chevH);
+  ctx.lineTo(seg2Start + tipDepth, chevMidY);
+  ctx.closePath();
+  ctx.fill();
 
-  const phaseTag = bn ? 'বাস্তবায়ন পর্যায়' : 'Rollout Phases';
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 13.5px ${fontBody}`;
-  ctx.fillText(phaseTag, padX + innerW - 26 - ctx.measureText(phaseTag).width, curY + 32);
+  // Segment 3 (notched left, rounded right)
+  ctx.fillStyle = CARD_PALETTE.chevron3;
+  ctx.beginPath();
+  ctx.moveTo(seg3Start, chevY);
+  ctx.lineTo(seg3Right - r, chevY);
+  ctx.quadraticCurveTo(seg3Right, chevY, seg3Right, chevY + r);
+  ctx.lineTo(seg3Right, chevY + chevH - r);
+  ctx.quadraticCurveTo(seg3Right, chevY + chevH, seg3Right - r, chevY + chevH);
+  ctx.lineTo(seg3Start, chevY + chevH);
+  ctx.lineTo(seg3Start + tipDepth, chevMidY);
+  ctx.closePath();
+  ctx.fill();
 
   const phases = [
     {
+      x: padX + 28,
       title: bn
-        ? `জুলাই ২০২৬ (${toBanglaDigits(fixation.phase1RatioPercent)}%)`
-        : `Jul 2026 (${fixation.phase1RatioPercent}%)`,
+        ? `জুলাই ২০২৬ · ${toBanglaDigits(fixation.phase1RatioPercent)}%`
+        : `Jul 2026 · ${fixation.phase1RatioPercent}%`,
       amount: fmtMoney(fixation.phase1PayableBasicJulDec2026, meta.locale),
-      emerald: false,
     },
     {
+      x: seg2Start + tipDepth + 24,
       title: bn
-        ? `জানুয়ারি ২০২৭ (${toBanglaDigits(fixation.phase2RatioPercent)}%)`
-        : `Jan 2027 (${fixation.phase2RatioPercent}%)`,
+        ? `জানুয়ারি ২০২৭ · ${toBanglaDigits(fixation.phase2RatioPercent)}%`
+        : `Jan 2027 · ${fixation.phase2RatioPercent}%`,
       amount: fmtMoney(fixation.phase2PayableBasicJanJun2027, meta.locale),
-      emerald: false,
     },
     {
-      title: bn ? 'জুলাই ২০২৭ (১০০%)' : 'Jul 2027 (100%)',
+      x: seg3Start + tipDepth + 24,
+      title: bn ? 'জুলাই ২০২৭ · ১০০%' : 'Jul 2027 · 100%',
       amount: fmtMoney(fixation.phase3PayableBasicJul2027Onwards, meta.locale),
-      emerald: true,
     },
   ];
 
-  const pColW = (innerW - 52) / 3;
-  for (let i = 0; i < 3; i++) {
-    const px = padX + 26 + i * pColW + (i > 0 ? 18 : 0);
-    if (i > 0) {
-      ctx.strokeStyle = CARD_PALETTE.tealDivider;
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(padX + 26 + i * pColW, curY + 52);
-      ctx.lineTo(padX + 26 + i * pColW, curY + 104);
-      ctx.stroke();
-    }
-    ctx.fillStyle = CARD_PALETTE.navyMuted;
-    ctx.font = `500 16px ${fontBody}`;
-    ctx.fillText(phases[i].title, px, curY + 68);
+  for (const p of phases) {
+    ctx.fillStyle = '#2A4244';
+    ctx.font = `500 17.5px ${fontBody}`;
+    ctx.fillText(p.title, p.x, chevY + 38);
 
-    ctx.fillStyle = phases[i].emerald ? CARD_PALETTE.emerald : CARD_PALETTE.navy;
-    ctx.font = `800 28px ${fontSerif}`;
-    ctx.fillText(phases[i].amount, px, curY + 102);
+    ctx.fillStyle = CARD_PALETTE.tealDark;
+    ctx.font = `700 30px ${fontBody}`;
+    ctx.fillText(p.amount, p.x, chevY + 78);
   }
 
-  curY += phaseBoxH + 16;
-
-  // 5. Retirement & Last Basic Summary Strip
-  const retStripH = 44;
-  drawRoundedRect(
-    ctx,
-    padX,
-    curY,
-    innerW,
-    retStripH,
-    12,
-    CARD_PALETTE.paper,
-    CARD_PALETTE.stripBorder,
-    1
-  );
-
+  // =========================================================================
+  // 5. RETIREMENT & FINAL BASIC LINE + QUIET DISCLAIMER
+  // =========================================================================
   const retDateTxt =
     meta.retirementDateLabel ||
     (bn ? timeline.retirementFiscalYearBn : timeline.retirementFiscalYearEn);
 
-  const retStripStr =
-    meta.mode === 'mpo'
+  const metaY = 852;
+  ctx.fillStyle = '#2A4244';
+  ctx.font = `500 18.5px ${fontBody}`;
+  const leftMeta = bn ? `অবসর · ${retDateTxt}` : `Retirement · ${retDateTxt}`;
+  ctx.fillText(leftMeta, padX, metaY);
+
+  const rightMeta =
+    meta.mode === 'govt'
       ? bn
-        ? `অবসর: ${retDateTxt}   •   শেষ মূল বেতন: ${fmtMoney(
+        ? `শেষ মূল বেতন · ${fmtMoney(
             timeline.finalBasicAtRetirement,
             'bn'
-          )}`
-        : `Retirement: ${retDateTxt}   •   Final Basic: ${fmtMoney(
+          )}   ·   পেনশন · ${fmtMoney(timeline.estimatedMonthlyNetPensionAtRetirement, 'bn')}`
+        : `Final Basic · ${fmtMoney(
             timeline.finalBasicAtRetirement,
             'en'
-          )}`
+          )}   ·   Pension · ${fmtMoney(timeline.estimatedMonthlyNetPensionAtRetirement, 'en')}`
       : bn
-      ? `অবসর: ${retDateTxt}   •   শেষ মূল বেতন: ${fmtMoney(
-          timeline.finalBasicAtRetirement,
-          'bn'
-        )}   •   আনুমানিক পেনশন: ${fmtMoney(
-          timeline.estimatedMonthlyNetPensionAtRetirement,
-          'bn'
-        )}`
-      : `Retirement: ${retDateTxt}   •   Final Basic: ${fmtMoney(
-          timeline.finalBasicAtRetirement,
-          'en'
-        )}   •   Est. Pension: ${fmtMoney(
-          timeline.estimatedMonthlyNetPensionAtRetirement,
-          'en'
-        )}`;
+      ? `শেষ মূল বেতন · ${fmtMoney(timeline.finalBasicAtRetirement, 'bn')}`
+      : `Final Basic · ${fmtMoney(timeline.finalBasicAtRetirement, 'en')}`;
 
-  ctx.fillStyle = CARD_PALETTE.navy;
-  ctx.font = `700 17px ${fontBody}`;
-  ctx.fillText(
-    truncateText(ctx, retStripStr, innerW - 36),
-    540 - Math.min(innerW - 36, ctx.measureText(retStripStr).width) / 2,
-    curY + 28
-  );
+  ctx.textAlign = 'right';
+  ctx.fillText(truncateText(ctx, rightMeta, 640), padX + innerW, metaY);
+  ctx.textAlign = 'left';
 
-  // 6. Mandatory Disclaimer Notice above Footer
-  curY += retStripH + 22;
   const disclaimerText = bn
-    ? 'ডিসক্লেইমার: এটি কোনো অফিসিয়াল ডিক্লারেশন নয়, শুধু গেজেট অনুযায়ী সম্ভাব্য হিসাব।'
-    : 'Disclaimer: This is not an official declaration; only an estimated calculation based on the Gazette.';
+    ? 'গেজেট অনুযায়ী সম্ভাব্য হিসাব। এটি কোনো আনুষ্ঠানিক ঘোষণা নয়।'
+    : 'Estimated calculation based on the Gazette. This is not an official announcement.';
 
-  ctx.fillStyle = CARD_PALETTE.navyMuted;
-  ctx.font = `600 14.5px ${fontBody}`;
-  const dTrunc = truncateText(ctx, disclaimerText, innerW);
-  ctx.fillText(dTrunc, 540 - ctx.measureText(dTrunc).width / 2, curY + 14);
+  ctx.fillStyle = CARD_PALETTE.inkSubtle;
+  ctx.font = `400 16px ${fontBody}`;
+  ctx.fillText(truncateText(ctx, disclaimerText, innerW), padX, 892);
 
-  // 7. VibeDesk Footer Branding Bar
-  drawVibeDeskFooterOnCanvas(ctx, logo, padX, 1008, innerW, meta.locationLabel, fontBody);
+  // =========================================================================
+  // 6. FOOTER HAIRLINE & VIBEDESK BRANDING
+  // =========================================================================
+  drawVibeDeskFooterOnCanvas(ctx, logo, padX, 944, innerW, meta.locationLabel, fontBody);
 
   return canvas;
 }

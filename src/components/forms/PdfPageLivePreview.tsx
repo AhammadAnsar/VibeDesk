@@ -65,7 +65,7 @@ export function PdfPageLivePreview({
               onClick={() => onChangePage(p.idx)}
               className={`min-h-[38px] sm:min-h-[32px] px-1.5 sm:px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors text-center whitespace-nowrap ${
                 pageIndex === p.idx
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-[#075F53] text-white'
                   : 'text-[#64748B] hover:text-[#0F172A] bg-white/80 hover:bg-white border border-[#E2E8F0]/70'
               }`}
             >
@@ -83,12 +83,12 @@ export function PdfPageLivePreview({
         >
           {zoom === 'fit' ? (
             <>
-              <ZoomIn className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <ZoomIn className="w-3.5 h-3.5 text-[#075F53]" />
               <span>Zoom</span>
             </>
           ) : (
             <>
-              <ZoomOut className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <ZoomOut className="w-3.5 h-3.5 text-[#075F53]" />
               <span>Fit</span>
             </>
           )}

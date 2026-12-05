@@ -3,6 +3,7 @@
   <url><loc>https://vibedesk.si/</loc><priority>1.0</priority></url>
   <url><loc>https://vibedesk.si/tools/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/forms/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/bangladesh/</loc><priority>0.95</priority></url>
   <url><loc>https://vibedesk.si/pdf/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/images/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/calculators/</loc><priority>0.9</priority></url>
@@ -46,6 +47,42 @@
   <url><loc>https://vibedesk.si/calculators/electricity-bill-calculator/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/calculators/brta-driving-licence-fee/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/calculators/government-service-readiness/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/timber-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/gold-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/brick-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/tiles-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/soil-sand-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/rod-weight-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/house-cost-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/cash-out-charge-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/compound-interest-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/budget-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/daily-profit-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/deed-registration-fee-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/land-tax-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/brta-vehicle-fee-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/pension-gratuity-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/prl-retirement-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/gpf-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/sanchaypatra-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/dps-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/income-tax-calculator/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/calculators/postal-rate-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/insurance-premium-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/ibas-tada-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/inheritance-calculator/</loc><priority>0.95</priority></url>
+  <url><loc>https://vibedesk.si/calculators/zakat-calculator/</loc><priority>0.95</priority></url>
+  <url><loc>https://vibedesk.si/calculators/pregnancy-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/period-ovulation-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/bmi-calculator/</loc><priority>0.85</priority></url>
+  <url><loc>https://vibedesk.si/calculators/calorie-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/egfr-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/solar-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/cattle-weight-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/bearing-size-finder/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/cricket-nrr-calculator/</loc><priority>0.8</priority></url>
+  <url><loc>https://vibedesk.si/calculators/zodiac-calculator/</loc><priority>0.75</priority></url>
+  <url><loc>https://vibedesk.si/calculators/calculator-buying-exam-guide/</loc><priority>0.85</priority></url>
   <url><loc>https://vibedesk.si/file-utilities/zip-creator/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/file-utilities/file-checksum/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/somonnito-upobritti-kormosuchi/</loc><priority>0.9</priority></url>
@@ -68,6 +105,7 @@
   <url><loc>https://vibedesk.si/forms/family-certificate-form/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/up-trade-license/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/hsp-mis-upobritti/</loc><priority>0.9</priority></url>
+  <url><loc>https://vibedesk.si/forms/student-admission-registration/</loc><priority>0.9</priority></url>
   <url><loc>https://vibedesk.si/forms/school-college-madrasa-admission/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/pmeat-vorti-sohayota/</loc><priority>0.8</priority></url>
   <url><loc>https://vibedesk.si/forms/board-univ-form-fillup/</loc><priority>0.8</priority></url>

@@ -5,13 +5,12 @@ import {
   RotateCw,
   FlipHorizontal,
   FlipVertical,
-  Sparkles,
+  Image as ImageIcon,
   Copy,
   Check,
-  Lock,
-  Unlock,
 } from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
+import { useSiteLocale } from '../../context/LocaleContext';
 
 interface ImageToolRunnerProps {
   tool: ToolDefinition;
@@ -65,10 +64,15 @@ function rgbToHsl(r: number, g: number, b: number): string {
 }
 
 export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
+
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [naturalWidth, setNaturalWidth] = useState<number>(0);
   const [naturalHeight, setNaturalHeight] = useState<number>(0);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [previewCompare, setPreviewCompare] = useState<'processed' | 'original'>('processed');
 
   // Output state
   const [outputUrl, setOutputUrl] = useState<string | null>(null);
@@ -85,7 +89,7 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [lockAspect, setLockAspect] = useState<boolean>(true);
   const [resizeFitMode, setResizeFitMode] = useState<'crop' | 'pad' | 'stretch'>('crop');
-  const [targetMaxKb, setTargetMaxKb] = useState<number>(0); // 0 = manual quality slider; >0 = binary-search max decimal KB
+  const [targetMaxKb, setTargetMaxKb] = useState<number>(0);
   const [activeJobPreset, setActiveJobPreset] = useState<string>('custom');
   const [achievedQualityPct, setAchievedQualityPct] = useState<number>(78);
   const [rotation, setRotation] = useState<number>(0);
@@ -101,9 +105,9 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     x: number;
     y: number;
   }>({
-    hex: '#4F46E5',
-    rgb: 'rgb(79, 70, 229)',
-    hsl: 'hsl(243, 75%, 59%)',
+    hex: '#075F53',
+    rgb: 'rgb(7, 95, 83)',
+    hsl: 'hsl(172, 86%, 20%)',
     x: 0,
     y: 0,
   });
@@ -118,6 +122,7 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     setFlipH(false);
     setFlipV(false);
     setCropPreset('none');
+    setPreviewCompare('processed');
     setOutputFormat(tool.id === 'convert-image' ? 'image/webp' : 'image/jpeg');
   }, [tool.id]);
 
@@ -132,6 +137,7 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       setNaturalHeight(img.naturalHeight);
       setTargetWidth(img.naturalWidth);
       setTargetHeight(img.naturalHeight);
+      setPreviewCompare('processed');
 
       if (tool.id === 'image-inspector-color-picker' && inspectorCanvasRef.current) {
         const c = inspectorCanvasRef.current;
@@ -163,34 +169,37 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     canvas.height = 800;
     const ctx = canvas.getContext('2d')!;
 
-    // Draw rich geometric architectural scene for compression/inspection
+    // Calm paper & deep-teal architectural sample composition
     const grad = ctx.createLinearGradient(0, 0, 1200, 800);
-    grad.addColorStop(0, '#4F46E5');
-    grad.addColorStop(0.55, '#0D9488');
-    grad.addColorStop(1, '#0F172A');
+    grad.addColorStop(0, '#075F53');
+    grad.addColorStop(0.55, '#2E6F95');
+    grad.addColorStop(1, '#182B29');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1200, 800);
 
-    // Subtle geometric grid circles
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    // Muted terracotta & maize geometric highlights
+    ctx.fillStyle = '#B85D3B';
     ctx.beginPath();
-    ctx.arc(920, 260, 180, 0, Math.PI * 2);
+    ctx.arc(920, 240, 140, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = '#C9922E';
+    ctx.fillRect(140, 150, 260, 260);
+
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(80, 520, 1040, 200);
 
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = '#182B29';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('VibeDesk High-Resolution Sample Image', 120, 605);
-    ctx.fillStyle = '#64748B';
+    ctx.fillText('VibeDesk Sample Image', 120, 605);
+    ctx.fillStyle = '#435652';
     ctx.font = '26px sans-serif';
-    ctx.fillText('1200 × 800 px · Local Browser Canvas Pipeline', 120, 660);
+    ctx.fillText('1200 x 800 px · Local Browser Canvas', 120, 660);
 
     canvas.toBlob(
       (blob) => {
         if (blob) {
-          const sample = new File([blob], 'vibedesk-sample-studio.png', { type: 'image/png' });
+          const sample = new File([blob], 'vibedesk-sample.png', { type: 'image/png' });
           loadSelectedImage(sample);
         }
       },
@@ -198,7 +207,6 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     );
   };
 
-  // Re-render processed image whenever parameters change
   useEffect(() => {
     if (!sourceUrl || !naturalWidth || !naturalHeight || tool.id === 'image-inspector-color-picker') {
       return;
@@ -247,7 +255,6 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
 
       if (tool.id === 'resize-image' && !lockAspect) {
         if (resizeFitMode === 'crop') {
-          // Center-crop source to match destW / destH ratio without stretching
           const targetRatio = destW / destH;
           const srcRatio = sw / sh;
           let cropW = sw;
@@ -263,13 +270,11 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
           }
           ctx.drawImage(img, cropX, cropY, cropW, cropH, -destW / 2, -destH / 2, destW, destH);
         } else if (resizeFitMode === 'pad') {
-          // Contain inside destW x destH with white letterbox padding
           const scale = Math.min(destW / sw, destH / sh);
           const drawW = Math.round(sw * scale);
           const drawH = Math.round(sh * scale);
           ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
         } else {
-          // Exact stretch
           ctx.drawImage(img, sx, sy, sw, sh, -destW / 2, -destH / 2, destW, destH);
         }
       } else {
@@ -289,9 +294,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       let chosenBlob: Blob | null = null;
       let usedQualityPct = quality;
 
-      // Binary search quality if Target Max KB is set (> 0) and format supports lossy quantization
       if (targetMaxKb > 0 && outputFormat !== 'image/png') {
-        const targetBytes = targetMaxKb * 1000; // Use strict decimal KB (100 KB = 100,000 bytes) so it passes both 1000 & 1024 portal checks!
+        const targetBytes = targetMaxKb * 1000;
         let low = 0.08;
         let high = 0.94;
         let bestUnderTarget: { blob: Blob; q: number } | null = null;
@@ -306,9 +310,9 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
           }
           if (candidate.size <= targetBytes) {
             bestUnderTarget = { blob: candidate, q: mid };
-            low = mid; // Try higher quality while staying <= targetBytes
+            low = mid;
           } else {
-            high = mid; // Need stronger compression
+            high = mid;
           }
         }
         if (bestUnderTarget) {
@@ -381,6 +385,15 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
     setTimeout(() => setCopiedToken(null), 1500);
   };
 
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f && f.type.startsWith('image/')) {
+      loadSelectedImage(f);
+    }
+  };
+
   const ext =
     outputFormat === 'image/png' ? 'png' : outputFormat === 'image/webp' ? 'webp' : 'jpg';
   const savingsPercent =
@@ -389,23 +402,38 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
       : 0;
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
-      {/* Dropzone */}
+    <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7">
       {!sourceFile ? (
-        <div className="rounded-xl p-8 text-center transition-colors bg-[#F8FAFC]">
-          <div className="w-12 h-12 rounded-xl bg-[#14B8A6]/10 text-[#0D9488] flex items-center justify-center mx-auto mb-3">
-            <Upload className="w-6 h-6" />
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-xl p-7 sm:p-10 text-center transition-colors ${
+            isDragging
+              ? 'border-[#075F53] bg-[#EDF5F3]'
+              : 'border-[#C7D3D0] bg-[#F5F7F6]/60 hover:border-[#075F53]/60'
+          }`}
+        >
+          <div className="w-12 h-12 rounded-xl bg-[#FFFFFF] border border-[#E3EAE8] text-[#075F53] flex items-center justify-center mx-auto mb-3">
+            <Upload className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Select a JPG, PNG, or WebP image
+          <h2 className="text-lg font-semibold text-[#182B29]">
+            {bn
+              ? 'JPG, PNG বা WebP ছবি বেছে নিন, অথবা এখানে ছেড়ে দিন'
+              : 'Choose a JPG, PNG, or WebP image, or drop it here'}
           </h2>
-          <p className="text-xs text-[#64748B] mt-1">
-            Instant client-side processing with live before/after size comparison
+          <p className="text-sm text-[#435652] mt-1">
+            {bn
+              ? 'সব কাজ সরাসরি আপনার ব্রাউজারে হবে — ছবি সার্ভারে পাঠানো হয় না।'
+              : 'Processed locally in your browser with live size comparison.'}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg transition-colors whitespace-nowrap shrink-0">
-              <Upload className="w-4 h-4" />
-              <span>Choose Image</span>
+            <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]">
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span>{bn ? 'ছবি বেছে নিন' : 'Choose Image'}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -419,21 +447,22 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
             <button
               type="button"
               onClick={handleLoadSampleArtwork}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
             >
-              <Sparkles className="w-4 h-4 text-[#0D9488]" />
-              <span>Load Sample Image</span>
+              <ImageIcon className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              <span>{bn ? 'নমুনা ছবি দিয়ে দেখুন' : 'Try sample image'}</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* Header Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-            <div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">{sourceFile.name}</h3>
-              <p className="text-xs text-[#64748B] tabular-nums">
-                Original: {naturalWidth} × {naturalHeight} px · {formatBytes(sourceFile.size)}
+        <div className="space-y-5">
+          {/* Top File Meta Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E3EAE8]">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-[#182B29] truncate">{sourceFile.name}</h2>
+              <p className="text-sm text-[#435652] tabular-nums">
+                {bn ? 'মূল ছবি:' : 'Original:'} {naturalWidth} × {naturalHeight} px ·{' '}
+                {formatBytes(sourceFile.size)}
               </p>
             </div>
             <button
@@ -443,37 +472,43 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                 setSourceUrl(null);
                 setOutputUrl(null);
               }}
-              className="px-3 py-1.5 text-xs font-medium text-[#64748B] hover:text-[#0F172A] border border-[#E2E8F0] rounded-lg"
+              className="px-3.5 py-2 text-sm font-semibold text-[#182B29] bg-[#FFFFFF] hover:bg-[#F5F7F6] border border-[#C7D3D0] rounded-lg min-h-[40px]"
             >
-              Change Image
+              {bn ? 'অন্য ছবি নিন' : 'Change image'}
             </button>
           </div>
 
-          {/* Inspector & Color Picker Mode */}
           {tool.id === 'image-inspector-color-picker' ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
-                <p className="text-xs font-medium text-[#64748B] mb-2">
-                  Click anywhere on the image below to sample pixel color values:
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Primary Image Canvas Surface */}
+              <div className="lg:col-span-7 space-y-2">
+                <p className="text-sm text-[#435652]">
+                  {bn
+                    ? 'যেকোনো পিক্সেলের রঙের কোড দেখতে ছবির ওপর ক্লিক করুন:'
+                    : 'Click anywhere on the image to sample pixel color values:'}
                 </p>
-                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-2">
+                <div className="border border-[#C7D3D0] rounded-xl overflow-hidden bg-[#F5F7F6] flex items-center justify-center p-3">
                   <canvas
                     ref={inspectorCanvasRef}
                     onClick={handleCanvasSampleClick}
-                    className="max-h-[420px] w-auto cursor-crosshair rounded-lg"
+                    className="max-h-[460px] max-w-full w-auto cursor-crosshair rounded-lg"
                   />
                 </div>
               </div>
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
-                  <h4 className="text-xs font-semibold text-[#0F172A]">Sampled Pixel Color</h4>
+
+              {/* Controls / Sampled Readings Beside Canvas on Desktop, Below on Mobile */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] space-y-3">
+                  <h3 className="text-sm font-semibold text-[#182B29]">
+                    {bn ? 'নির্বাচিত পিক্সেলের রং' : 'Sampled pixel color'}
+                  </h3>
                   <div className="flex items-center gap-3">
                     <div
-                      className="w-12 h-12 rounded-xl border border-[#E2E8F0] shrink-0"
+                      className="w-12 h-12 rounded-lg border border-[#C7D3D0] shrink-0"
                       style={{ backgroundColor: sampledColor.hex }}
                     />
-                    <div className="text-xs text-[#64748B] tabular-nums">
-                      Coordinates: X {sampledColor.x}, Y {sampledColor.y}
+                    <div className="text-sm text-[#435652] tabular-nums">
+                      X {sampledColor.x}, Y {sampledColor.y}
                     </div>
                   </div>
 
@@ -484,24 +519,24 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                   ].map((row) => (
                     <div
                       key={row.label}
-                      className="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-[#E2E8F0] rounded-lg"
+                      className="flex items-center justify-between gap-2 px-3 py-2 bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg"
                     >
-                      <span className="text-xs font-mono text-[#0F172A]">{row.val}</span>
+                      <span className="text-sm font-mono text-[#182B29]">{row.val}</span>
                       <button
                         type="button"
                         onClick={() => copyColorValue(row.val)}
                         aria-label={`Copy ${row.label} color`}
-                        className="text-xs font-medium text-[#4F46E5] inline-flex items-center gap-1"
+                        className="text-xs font-semibold text-[#075F53] hover:underline inline-flex items-center gap-1 min-h-[32px] px-2"
                       >
                         {copiedToken === row.val ? (
                           <>
-                            <Check className="w-3.5 h-3.5 text-[#059669]" />
-                            <span className="text-[#059669]">Copied</span>
+                            <Check className="w-3.5 h-3.5 text-[#075F53]" />
+                            <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3.5 h-3.5" />
-                            <span>Copy</span>
+                            <span>{bn ? 'কপি' : 'Copy'}</span>
                           </>
                         )}
                       </button>
@@ -509,48 +544,149 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                   ))}
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 text-xs">
-                  <h4 className="font-semibold text-[#0F172A]">Intrinsic Image Properties</h4>
-                  <div className="flex justify-between text-[#64748B] tabular-nums">
-                    <span>Dimensions</span>
-                    <span className="font-mono text-[#0F172A]">
+                <div className="p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] space-y-2 text-sm">
+                  <h3 className="font-semibold text-[#182B29]">
+                    {bn ? 'ছবির তথ্য' : 'Image details'}
+                  </h3>
+                  <div className="flex justify-between text-[#435652] tabular-nums">
+                    <span>{bn ? 'মাপ' : 'Dimensions'}</span>
+                    <span className="font-mono text-[#182B29]">
                       {naturalWidth} × {naturalHeight} px
                     </span>
                   </div>
-                  <div className="flex justify-between text-[#64748B] tabular-nums">
-                    <span>Megapixels</span>
-                    <span className="font-mono text-[#0F172A]">
+                  <div className="flex justify-between text-[#435652] tabular-nums">
+                    <span>{bn ? 'মেগাপিক্সেল' : 'Megapixels'}</span>
+                    <span className="font-mono text-[#182B29]">
                       {((naturalWidth * naturalHeight) / 1e6).toFixed(2)} MP
                     </span>
                   </div>
-                  <div className="flex justify-between text-[#64748B] tabular-nums">
-                    <span>File Size</span>
-                    <span className="font-mono text-[#0F172A]">{formatBytes(sourceFile.size)}</span>
+                  <div className="flex justify-between text-[#435652] tabular-nums">
+                    <span>{bn ? 'ফাইল সাইজ' : 'File size'}</span>
+                    <span className="font-mono text-[#182B29]">{formatBytes(sourceFile.size)}</span>
                   </div>
-                  <div className="flex justify-between text-[#64748B]">
-                    <span>MIME Type</span>
-                    <span className="font-mono text-[#0F172A]">{sourceFile.type || 'image/*'}</span>
+                  <div className="flex justify-between text-[#435652]">
+                    <span>{bn ? 'ধরন' : 'MIME type'}</span>
+                    <span className="font-mono text-[#182B29]">{sourceFile.type || 'image/*'}</span>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <>
-              {/* Controls Panel */}
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Resize & Teletalk BD Job Presets Controls */}
+            /* Primary Image Canvas (left on desktop, top on mobile) + Settings Panel (right on desktop, below on mobile) */
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Live Image Preview Canvas */}
+              <div className="lg:col-span-7 space-y-3">
+                <div className="rounded-xl border border-[#C7D3D0] bg-[#F5F7F6] overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#FFFFFF] border-b border-[#E3EAE8]">
+                    <div className="inline-flex rounded-lg border border-[#C7D3D0] overflow-hidden text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCompare('processed')}
+                        aria-pressed={previewCompare === 'processed'}
+                        className={`px-3 py-1.5 min-h-[34px] transition-colors ${
+                          previewCompare === 'processed'
+                            ? 'bg-[#075F53] text-[#FFFFFF]'
+                            : 'bg-[#FFFFFF] text-[#182B29] hover:bg-[#F5F7F6]'
+                        }`}
+                      >
+                        {bn ? `আউটপুট (${ext.toUpperCase()})` : `Processed (${ext.toUpperCase()})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCompare('original')}
+                        aria-pressed={previewCompare === 'original'}
+                        className={`px-3 py-1.5 min-h-[34px] border-l border-[#C7D3D0] transition-colors ${
+                          previewCompare === 'original'
+                            ? 'bg-[#075F53] text-[#FFFFFF]'
+                            : 'bg-[#FFFFFF] text-[#182B29] hover:bg-[#F5F7F6]'
+                        }`}
+                      >
+                        {bn ? 'মূল ছবি' : 'Original'}
+                      </button>
+                    </div>
+
+                    {outputSize > 0 && (
+                      <div className="text-xs sm:text-sm font-mono font-semibold text-[#182B29] tabular-nums">
+                        {previewCompare === 'original' ? (
+                          <span>
+                            {naturalWidth} × {naturalHeight} px · {formatBytes(sourceFile.size)}
+                          </span>
+                        ) : (
+                          <span className="text-[#075F53]">
+                            {outputWidth} × {outputHeight} px · {formatBytes(outputSize)}
+                            {savingsPercent > 0 ? ` (-${savingsPercent}%)` : ''}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 flex items-center justify-center min-h-[260px] sm:min-h-[360px]">
+                    <img
+                      src={previewCompare === 'original' ? sourceUrl! : outputUrl ?? sourceUrl!}
+                      alt={
+                        previewCompare === 'original'
+                          ? bn
+                            ? 'মূল ছবির প্রিভিউ'
+                            : 'Original image preview'
+                          : bn
+                          ? 'প্রস্তুত ছবির প্রিভিউ'
+                          : 'Processed image preview'
+                      }
+                      className="max-h-[400px] max-w-full object-contain bg-[#FFFFFF] rounded-lg border border-[#E3EAE8]"
+                    />
+                  </div>
+                </div>
+
+                {/* Actual Output Size Summary + Export Bar */}
+                {outputUrl && (
+                  <div className="p-4 rounded-xl border border-[#075F53]/35 bg-[#EDF5F3] flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5 tabular-nums">
+                      <div className="text-sm font-semibold text-[#182B29]">
+                        {bn ? 'ডাউনলোডের জন্য প্রস্তুত' : 'Ready to download'}
+                      </div>
+                      <div className="text-xs sm:text-sm text-[#435652] font-mono">
+                        {outputWidth} × {outputHeight} px · {(outputSize / 1000).toFixed(1)} KB (
+                        {formatBytes(outputSize)})
+                        {targetMaxKb > 0
+                          ? outputSize <= targetMaxKb * 1000
+                            ? ` · <= ${targetMaxKb} KB (Q${achievedQualityPct}%)`
+                            : ` · > ${targetMaxKb} KB`
+                          : ''}
+                      </div>
+                    </div>
+                    <a
+                      href={outputUrl}
+                      download={`${sourceFile.name.replace(/\.[^.]+$/, '')}-vibedesk.${ext}`}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <span>
+                        {bn
+                          ? `${ext.toUpperCase()} ছবি ডাউনলোড করুন`
+                          : `Download ${ext.toUpperCase()}`}
+                      </span>
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Settings Panel Beside Canvas on Desktop, Below on Mobile */}
+              <div className="lg:col-span-5 p-4 sm:p-5 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] space-y-5">
                 {tool.id === 'resize-image' && (
-                  <div className="md:col-span-2 space-y-4">
-                    {/* Verified Bangladesh Application Presets */}
+                  <div className="space-y-4">
                     <div>
-                      <span className="block text-xs font-semibold text-[#0F172A] mb-2">
-                        Verified Bangladesh Government Portal &amp; Teletalk Presets (Profile Photos vs. Supporting Scans)
+                      <span className="block text-sm font-semibold text-[#182B29] mb-2">
+                        {bn
+                          ? 'বাংলাদেশ সরকারি পোর্টাল ও টেলিটক প্রিসেট'
+                          : 'Bangladesh portal & Teletalk presets'}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {[
                           {
                             id: 'teletalk-photo',
-                            label: 'Teletalk Job Photo (300×300 · ≤100 KB)',
+                            labelEn: 'Teletalk Photo (300×300 · ≤100 KB)',
+                            labelBn: 'টেলিটক ছবি (৩০০×৩০০ · ≤১০০ KB)',
                             w: 300,
                             h: 300,
                             maxKb: 100,
@@ -558,7 +694,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                           },
                           {
                             id: 'teletalk-sig',
-                            label: 'Teletalk Signature (300×80 · ≤60 KB)',
+                            labelEn: 'Teletalk Signature (300×80 · ≤60 KB)',
+                            labelBn: 'টেলিটক স্বাক্ষর (৩০০×৮০ · ≤৬০ KB)',
                             w: 300,
                             h: 80,
                             maxKb: 60,
@@ -566,7 +703,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                           },
                           {
                             id: 'passport-bd',
-                            label: 'Passport / BDRIS / myGov Photo (450×570 · ≤100 KB)',
+                            labelEn: 'Passport / BDRIS (450×570 · ≤100 KB)',
+                            labelBn: 'পাসপোর্ট / জন্মনিবন্ধন (৪৫০×৫৭০)',
                             w: 450,
                             h: 570,
                             maxKb: 100,
@@ -574,7 +712,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                           },
                           {
                             id: 'gov-attachment-scan',
-                            label: 'e-Mutation / Police Clearance Scan (1200×1600 · ≤200 KB)',
+                            labelEn: 'e-Mutation Scan (1200×1600 · ≤200 KB)',
+                            labelBn: 'ই-নামজারি স্ক্যান (১২০০×১৬০০)',
                             w: 1200,
                             h: 1600,
                             maxKb: 200,
@@ -582,7 +721,8 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                           },
                           {
                             id: 'custom',
-                            label: 'Original / Custom Pixels',
+                            labelEn: 'Custom pixels',
+                            labelBn: 'নিজের মাপ',
                             w: naturalWidth,
                             h: naturalHeight,
                             maxKb: 0,
@@ -603,24 +743,28 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                                 setOutputFormat('image/jpeg');
                               }
                             }}
-                            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                            className={`px-3 py-2 text-xs font-semibold rounded-lg border transition-colors min-h-[38px] text-left ${
                               activeJobPreset === preset.id
-                                ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                                : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#4F46E5]'
+                                ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                                : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:border-[#075F53]'
                             }`}
                           >
-                            {preset.label}
+                            {bn ? preset.labelBn : preset.labelEn}
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          Width (px)
+                        <label
+                          htmlFor="img-width-input"
+                          className="block text-sm font-semibold text-[#182B29] mb-1"
+                        >
+                          {bn ? 'প্রস্থ (px)' : 'Width (px)'}
                         </label>
                         <input
+                          id="img-width-input"
                           type="number"
                           min={16}
                           max={8000}
@@ -633,15 +777,18 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                               setTargetHeight(Math.round((w * naturalHeight) / naturalWidth));
                             }
                           }}
-                          aria-label="Width in pixels"
-                          className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
+                          className="w-full px-3 py-2 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg font-mono tabular-nums min-h-[44px]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          Height (px)
+                        <label
+                          htmlFor="img-height-input"
+                          className="block text-sm font-semibold text-[#182B29] mb-1"
+                        >
+                          {bn ? 'উচ্চতা (px)' : 'Height (px)'}
                         </label>
                         <input
+                          id="img-height-input"
                           type="number"
                           min={16}
                           max={8000}
@@ -654,38 +801,53 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                               setTargetWidth(Math.round((h * naturalWidth) / naturalHeight));
                             }
                           }}
-                          aria-label="Height in pixels"
-                          className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono tabular-nums"
+                          className="w-full px-3 py-2 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg font-mono tabular-nums min-h-[44px]"
                         />
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                       <div>
-                        <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          Aspect Fit Mode
+                        <label
+                          htmlFor="img-fit-select"
+                          className="block text-sm font-semibold text-[#182B29] mb-1"
+                        >
+                          {bn ? 'রেশিও ফিট মোড' : 'Aspect fit mode'}
                         </label>
                         <select
+                          id="img-fit-select"
                           value={lockAspect ? 'locked' : resizeFitMode}
                           onChange={(e) => {
                             const val = e.target.value;
                             if (val === 'locked') {
                               setLockAspect(true);
                               if (naturalWidth > 0) {
-                                setTargetHeight(Math.round((targetWidth * naturalHeight) / naturalWidth));
+                                setTargetHeight(
+                                  Math.round((targetWidth * naturalHeight) / naturalWidth)
+                                );
                               }
                             } else {
                               setLockAspect(false);
                               setResizeFitMode(val as 'crop' | 'pad' | 'stretch');
                             }
                           }}
-                          aria-label="Aspect Fit Mode"
-                          className="w-full px-2.5 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg"
+                          className="w-full px-3 py-2 text-sm bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                         >
-                          <option value="crop">Center-Crop (No Distortion)</option>
-                          <option value="pad">Fit &amp; White Pad (Signatures)</option>
-                          <option value="locked">Lock Original Aspect Ratio</option>
-                          <option value="stretch">Exact Stretch to W×H</option>
+                          <option value="crop">
+                            {bn ? 'সেন্টার-ক্রপ (বিকৃতি ছাড়া)' : 'Center-crop (no stretch)'}
+                          </option>
+                          <option value="pad">
+                            {bn ? 'সাদা প্যাডিং (স্বাক্ষরের জন্য)' : 'Fit & white pad'}
+                          </option>
+                          <option value="locked">
+                            {bn ? 'মূল অনুপাত লক রাখুন' : 'Lock original aspect ratio'}
+                          </option>
+                          <option value="stretch">
+                            {bn ? 'নির্দিষ্ট মাপে টেনে বসান' : 'Exact stretch to W×H'}
+                          </option>
                         </select>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         {[0.5, 0.75].map((pct) => (
                           <button
                             key={pct}
@@ -696,7 +858,7 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                               setTargetWidth(Math.round(naturalWidth * pct));
                               setTargetHeight(Math.round(naturalHeight * pct));
                             }}
-                            className="flex-1 px-2.5 py-2 text-xs font-semibold bg-white border border-[#E2E8F0] rounded-lg hover:border-[#4F46E5]"
+                            className="flex-1 px-3 py-2 text-sm font-semibold bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg hover:border-[#075F53] min-h-[44px]"
                           >
                             {pct * 100}%
                           </button>
@@ -704,18 +866,17 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                       </div>
                     </div>
 
-                    {/* Target Max KB Ceiling Selector */}
-                    <div className="pt-2 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-[#0F172A] mr-1">
-                          Target Max File Size:
-                        </span>
+                    <div className="pt-2 border-t border-[#E3EAE8] space-y-2">
+                      <span className="block text-sm font-semibold text-[#182B29]">
+                        {bn ? 'সর্বোচ্চ ফাইল সাইজ লক্ষ্য' : 'Target max file size'}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
                         {[
-                          { kb: 0, label: 'Manual Slider' },
+                          { kb: 0, label: bn ? 'ম্যানুয়াল' : 'Manual' },
                           { kb: 30, label: '≤ 30 KB' },
                           { kb: 50, label: '≤ 50 KB' },
-                          { kb: 60, label: '≤ 60 KB (Sig)' },
-                          { kb: 100, label: '≤ 100 KB (Photo)' },
+                          { kb: 60, label: '≤ 60 KB' },
+                          { kb: 100, label: '≤ 100 KB' },
                           { kb: 200, label: '≤ 200 KB' },
                         ].map((opt) => (
                           <button
@@ -727,120 +888,115 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                                 setOutputFormat('image/jpeg');
                               }
                             }}
-                            className={`px-2.5 py-1 text-xs font-semibold rounded-md border transition-colors ${
+                            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border min-h-[36px] transition-colors ${
                               targetMaxKb === opt.kb
-                                ? 'bg-[#0D9488] text-white border-[#0D9488]'
-                                : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                                ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                                : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:border-[#075F53]'
                             }`}
                           >
                             {opt.label}
                           </button>
                         ))}
                       </div>
-
-                      {outputSize > 0 && (
-                        <div
-                          className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-md border ${
-                            targetMaxKb === 0 || outputSize <= targetMaxKb * 1000
-                              ? 'bg-[#059669]/10 border-[#059669]/30 text-[#059669]'
-                              : 'bg-[#DC2626]/10 border-[#DC2626]/30 text-[#DC2626]'
-                          }`}
-                        >
-                          {outputWidth}×{outputHeight}px · {(outputSize / 1000).toFixed(1)} KB (
-                          {(outputSize / 1024).toFixed(1)} KiB)
-                          {targetMaxKb > 0
-                            ? outputSize <= targetMaxKb * 1000
-                              ? ` ✓ ≤ ${targetMaxKb} KB (Q${achievedQualityPct}%)`
-                              : ` ⚠ Exceeds ${targetMaxKb} KB`
-                            : ''}
-                        </div>
-                      )}
                     </div>
                   </div>
                 )}
 
-                {/* Crop & Rotate Controls */}
                 {tool.id === 'crop-rotate-image' && (
-                  <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => setRotation((r) => (r + 90) % 360)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-[#E2E8F0] rounded-lg hover:border-[#4F46E5]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg hover:border-[#075F53] min-h-[42px]"
                       >
-                        <RotateCw className="w-4 h-4 text-[#4F46E5]" />
-                        <span>Rotate +90°</span>
+                        <RotateCw className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+                        <span>{bn ? 'ঘোরান +৯০°' : 'Rotate +90°'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setFlipH((f) => !f)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-lg ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold border rounded-lg min-h-[42px] ${
                           flipH
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                            : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                            ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                            : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0]'
                         }`}
                       >
-                        <FlipHorizontal className="w-4 h-4" />
-                        <span>Flip Horizontal</span>
+                        <FlipHorizontal className="w-4 h-4" aria-hidden="true" />
+                        <span>{bn ? 'আড়াআড়ি উল্টান' : 'Flip H'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setFlipV((f) => !f)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-lg ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold border rounded-lg min-h-[42px] ${
                           flipV
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                            : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                            ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                            : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0]'
                         }`}
                       >
-                        <FlipVertical className="w-4 h-4" />
-                        <span>Flip Vertical</span>
+                        <FlipVertical className="w-4 h-4" aria-hidden="true" />
+                        <span>{bn ? 'লম্বালম্বি উল্টান' : 'Flip V'}</span>
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-[#64748B] mr-1">Crop Ratio:</span>
-                      {(['none', '1:1', '16:9', '4:3'] as const).map((ratio) => (
-                        <button
-                          key={ratio}
-                          type="button"
-                          onClick={() => setCropPreset(ratio)}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${
-                            cropPreset === ratio
-                              ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                              : 'bg-white text-[#0F172A] border-[#E2E8F0]'
-                          }`}
-                        >
-                          {ratio === 'none' ? 'Original' : ratio}
-                        </button>
-                      ))}
+                    <div className="space-y-2">
+                      <span className="block text-sm font-semibold text-[#182B29]">
+                        {bn ? 'ক্রপ অনুপাত' : 'Crop ratio'}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {(['none', '1:1', '16:9', '4:3'] as const).map((ratio) => (
+                          <button
+                            key={ratio}
+                            type="button"
+                            onClick={() => setCropPreset(ratio)}
+                            className={`px-3.5 py-2 text-sm font-semibold rounded-lg border min-h-[40px] ${
+                              cropPreset === ratio
+                                ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                                : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0]'
+                            }`}
+                          >
+                            {ratio === 'none' ? (bn ? 'মূল মাপ' : 'Original') : ratio}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {/* Output Format & Quality */}
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    Output Image Format
+                  <label
+                    htmlFor="img-format-select"
+                    className="block text-sm font-semibold text-[#182B29] mb-1.5"
+                  >
+                    {bn ? 'আউটপুট ফরম্যাট' : 'Output format'}
                   </label>
                   <select
+                    id="img-format-select"
                     value={outputFormat}
                     onChange={(e) =>
                       setOutputFormat(e.target.value as 'image/jpeg' | 'image/webp' | 'image/png')
                     }
-                    aria-label="Output Image Format"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                    className="w-full px-3 py-2 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                   >
-                    <option value="image/jpeg">JPEG (.jpg) — Best for Photos</option>
-                    <option value="image/webp">WebP (.webp) — Modern High Compression</option>
-                    <option value="image/png">PNG (.png) — Lossless Graphics</option>
+                    <option value="image/jpeg">
+                      {bn ? 'JPEG (.jpg) — ছবির জন্য উপযোগী' : 'JPEG (.jpg) — Best for photos'}
+                    </option>
+                    <option value="image/webp">
+                      {bn ? 'WebP (.webp) — ছোট ফাইল সাইজ' : 'WebP (.webp) — Modern compression'}
+                    </option>
+                    <option value="image/png">
+                      {bn ? 'PNG (.png) — লসলেস গ্রাফিক্স' : 'PNG (.png) — Lossless graphics'}
+                    </option>
                   </select>
                 </div>
 
                 {outputFormat !== 'image/png' && (
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A] mb-1.5">
-                      <label htmlFor="img-quality-slider">Compression Quality</label>
-                      <span className="font-mono text-[#4F46E5] tabular-nums">{quality}%</span>
+                    <div className="flex items-center justify-between text-sm font-semibold text-[#182B29] mb-1.5">
+                      <label htmlFor="img-quality-slider">
+                        {bn ? 'কম্প্রেশন কোয়ালিটি' : 'Compression quality'}
+                      </label>
+                      <span className="font-mono text-[#075F53] tabular-nums">{quality}%</span>
                     </div>
                     <input
                       id="img-quality-slider"
@@ -848,62 +1004,16 @@ export function ImageToolRunner({ tool }: ImageToolRunnerProps) {
                       min={15}
                       max={95}
                       value={quality}
-                      onChange={(e) => setQuality(Number(e.target.value))}
-                      className="w-full accent-[#4F46E5]"
+                      onChange={(e) => {
+                        setTargetMaxKb(0);
+                        setQuality(Number(e.target.value));
+                      }}
+                      className="w-full accent-[#075F53]"
                     />
                   </div>
                 )}
               </div>
-
-              {/* Before / After Comparison & Download Bar */}
-              {outputUrl && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
-                      <div className="flex items-center justify-between text-xs text-[#64748B] mb-2 tabular-nums">
-                        <span className="font-semibold text-[#0F172A]">Original</span>
-                        <span>
-                          {naturalWidth} × {naturalHeight} px · {formatBytes(sourceFile.size)}
-                        </span>
-                      </div>
-                      <img
-                        src={sourceUrl!}
-                        alt="Original preview"
-                        className="w-full h-48 object-contain bg-white rounded-lg border border-[#E2E8F0]"
-                      />
-                    </div>
-
-                    <div className="p-3 rounded-xl border border-[#059669]/30 bg-[#059669]/5">
-                      <div className="flex items-center justify-between text-xs text-[#64748B] mb-2 tabular-nums">
-                        <span className="font-semibold text-[#0F172A]">
-                          Processed ({ext.toUpperCase()})
-                        </span>
-                        <span className="font-semibold text-[#059669]">
-                          {outputWidth} × {outputHeight} px · {formatBytes(outputSize)}
-                          {savingsPercent > 0 ? ` (-${savingsPercent}%)` : ''}
-                        </span>
-                      </div>
-                      <img
-                        src={outputUrl}
-                        alt="Processed output preview"
-                        className="w-full h-48 object-contain bg-white rounded-lg border border-[#E2E8F0]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <a
-                      href={outputUrl}
-                      download={`${sourceFile.name.replace(/\.[^.]+$/, '')}-vibedesk.${ext}`}
-                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#059669] hover:bg-[#047857] rounded-xl transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download {ext.toUpperCase()} Image</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-            </>
+            </div>
           )}
         </div>
       )}

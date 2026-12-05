@@ -1,0 +1,32 @@
+{
+  "edition": "v2026-01",
+  "effectiveDate": "2026-04-01",
+  "sources": [
+    {
+      "name": "Bangladesh Bank Scheduled Banks List",
+      "publisher": "Bangladesh Bank",
+      "url": "https://www.bb.org.bd/en/index.php/financialactivity/bankfi"
+    },
+    {
+      "name": "Bangladesh Bank BEFTN Operating Rules (v2)",
+      "publisher": "Bangladesh Bank — Payment Systems Department",
+      "url": "https://www.bb.org.bd/aboutus/regulationguideline/beftn_operatingrules_v2.pdf"
+    },
+    {
+      "name": "Bangladesh Bank Mobile Financial Services (MFS) Providers",
+      "publisher": "Bangladesh Bank",
+      "url": "https://www.bb.org.bd/en/index.php/financialactivity/mfsdata"
+    }
+  ],
+  "importScript": "scripts/build-bd-bank-shards.mjs",
+  "counts": {
+    "scheduledBanks": 61,
+    "mfsProviders": 13,
+    "banksWithBranchShards": 11,
+    "verifiedRoutingBranches": 40
+  },
+  "coverageDisclosure": {
+    "en": "Includes 61 Bangladesh Bank scheduled banks (SOCB, SDB, Conventional & Islami PCB, FCB) and 13 BB-recognized MFS providers. Agent banking is NOT artificially restricted without an official service-specific roster. Partial BEFTN 9-digit routing branch shards cover 11 major banks (40 branches); for all other branches, manual branch entry and optional 9-digit BEFTN routing validation are available. Bangladesh Bank reporting branch codes (geo_bank.pdf) are never converted into BEFTN routing numbers.",
+    "bn": "বাংলাদেশ ব্যাংকের তালিকাভুক্ত 61টি তফসিলি ব্যাংক এবং 13টি অনুমোদিত এমএফএস সেবাদাতা যুক্ত আছে। 11টি প্রধান ব্যাংকের 40টি শাখার যাচাইকৃত ৯-ডিজিটের বিইএফটিএন রাউটিং নম্বর যুক্ত রয়েছে; অন্যান্য শাখার জন্য সরাসরি শাখার নাম ও ঐচ্ছিক ৯-ডিজিটের রাউটিং নম্বর লেখার সুবিধা খোলা আছে।"
+  }
+}

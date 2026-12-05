@@ -6,9 +6,9 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowLeftRight,
-  Sparkles,
 } from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
+import { useSiteLocale } from '../../context/LocaleContext';
 import {
   computeLineDiff,
   formatAndValidateJson,
@@ -30,7 +30,9 @@ interface TextToolRunnerProps {
 }
 
 export function TextToolRunner({ tool }: TextToolRunnerProps) {
-  const [copied, setCopied] = useState(false);
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // 1. Text Compare state
   const [leftText, setLeftText] = useState(
@@ -43,13 +45,13 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
 
   // 2. JSON Formatter state
   const [jsonInput, setJsonInput] = useState(
-    '{"brand":"VibeDesk","domain":"https://vibedesk.si","parentVenture":"SoftDows","privacyFirst":true,"categories":["PDF","Images","Calculators","Converters"]}'
+    '{"brand":"VibeDesk","domain":"https://vibedesk.si","localOnly":true,"categories":["PDF","Images","Calculators","Converters"]}'
   );
   const [jsonIndent, setJsonIndent] = useState<number | 'minify'>(2);
 
   // 3. Word Counter state
   const [proseInput, setProseInput] = useState(
-    'VibeDesk is a calm digital workspace where everyday tasks happen right inside your browser. Every utility is built for speed, clarity, and complete local privacy without uploading personal files to remote servers.'
+    'VibeDesk runs everyday PDF, image, form, and calculator utilities directly in your browser without uploading files to remote servers.'
   );
 
   // 4. Case & Line Cleaner state
@@ -73,15 +75,12 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
   );
   const [takaAmountInput, setTakaAmountInput] = useState<string>('125500');
 
-  const copyToClipboard = (val: string) => {
+  const copyToClipboard = (val: string, key = 'main') => {
     navigator.clipboard.writeText(val);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1600);
   };
 
-  // ==========================================
-  // 1. TEXT & CODE DIFF COMPARE
-  // ==========================================
   if (tool.id === 'text-compare') {
     const diffResult = computeLineDiff(leftText, rightText);
     const visibleDiffs = onlyShowChanges
@@ -89,74 +88,82 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
       : diffResult.diffs;
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="diff-left" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Original Text / Code
+            <label htmlFor="diff-left" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'মূল লেখা / কোড' : 'Original text / code'}
             </label>
             <textarea
               id="diff-left"
               rows={8}
               value={leftText}
               onChange={(e) => setLeftText(e.target.value)}
-              className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
           <div>
-            <label htmlFor="diff-right" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Modified Text / Code
+            <label htmlFor="diff-right" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'পরিবর্তিত লেখা / কোড' : 'Modified text / code'}
             </label>
             <textarea
               id="diff-right"
               rows={8}
               value={rightText}
               onChange={(e) => setRightText(e.target.value)}
-              className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
-          <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
-            <span className="font-semibold text-[#059669]">+{diffResult.addedCount} added</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E3EAE8]">
+          <div className="flex items-center gap-4 text-sm font-mono tabular-nums">
+            <span className="font-semibold text-[#075F53]">
+              +{diffResult.addedCount} {bn ? 'যোগ হয়েছে' : 'added'}
+            </span>
             <span aria-hidden="true">·</span>
-            <span className="font-semibold text-[#DC2626]">-{diffResult.removedCount} removed</span>
+            <span className="font-semibold text-[#9D3028]">
+              -{diffResult.removedCount} {bn ? 'বাদ পড়েছে' : 'removed'}
+            </span>
             <span aria-hidden="true">·</span>
-            <span className="text-[#64748B]">{diffResult.unchangedCount} unchanged</span>
+            <span className="text-[#435652]">
+              {diffResult.unchangedCount} {bn ? 'অপরিবর্তিত' : 'unchanged'}
+            </span>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-[#182B29] cursor-pointer min-h-[40px]">
             <input
               type="checkbox"
               checked={onlyShowChanges}
               onChange={(e) => setOnlyShowChanges(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
-            <span>Only show modified lines</span>
+            <span>{bn ? 'শুধু পরিবর্তিত লাইন দেখুন' : 'Only show modified lines'}</span>
           </label>
         </div>
 
-        <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-[#F8FAFC] font-mono text-xs">
+        <div className="border border-[#C7D3D0] rounded-xl overflow-hidden bg-[#F5F7F6] font-mono text-xs sm:text-sm">
           {visibleDiffs.length === 0 ? (
-            <div className="p-6 text-center text-[#64748B]">No differences found.</div>
+            <div className="p-6 text-center text-[#435652]">
+              {bn ? 'কোনো পার্থক্য পাওয়া যায়নি।' : 'No differences found.'}
+            </div>
           ) : (
-            <div className="divide-y divide-[#E2E8F0]/60 max-h-[400px] overflow-y-auto">
+            <div className="divide-y divide-[#E3EAE8] max-h-[420px] overflow-y-auto">
               {visibleDiffs.map((line, idx) => (
                 <div
                   key={idx}
                   className={`flex items-start px-3 py-1.5 ${
                     line.type === 'added'
-                      ? 'bg-[#059669]/10 text-[#059669]'
+                      ? 'bg-[#EDF5F3] text-[#075F53]'
                       : line.type === 'removed'
-                      ? 'bg-[#DC2626]/10 text-[#DC2626]'
-                      : 'bg-white text-[#0F172A]'
+                      ? 'bg-[#FDF2F1] text-[#9D3028]'
+                      : 'bg-[#FFFFFF] text-[#182B29]'
                   }`}
                 >
-                  <span className="w-8 shrink-0 text-[#64748B] select-none tabular-nums">
+                  <span className="w-8 shrink-0 text-[#435652] select-none tabular-nums">
                     {line.leftLineNumber ?? ''}
                   </span>
-                  <span className="w-8 shrink-0 text-[#64748B] select-none tabular-nums">
+                  <span className="w-8 shrink-0 text-[#435652] select-none tabular-nums">
                     {line.rightLineNumber ?? ''}
                   </span>
                   <span className="w-5 shrink-0 font-bold select-none">
@@ -172,9 +179,6 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 2. JSON FORMATTER & VALIDATOR
-  // ==========================================
   if (tool.id === 'json-formatter-validator') {
     const res = formatAndValidateJson(jsonInput, jsonIndent);
 
@@ -190,27 +194,28 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
     };
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-5">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { id: 2, label: '2 Spaces' },
-                { id: 4, label: '4 Spaces' },
-                { id: 'minify', label: 'Minify' },
+                { id: 2, labelEn: '2 Spaces', labelBn: '২ স্পেস' },
+                { id: 4, labelEn: '4 Spaces', labelBn: '৪ স্পেস' },
+                { id: 'minify', labelEn: 'Minify', labelBn: 'মিনিফাই' },
               ] as const
             ).map((opt) => (
               <button
                 key={String(opt.id)}
                 type="button"
                 onClick={() => setJsonIndent(opt.id)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg border ${
+                aria-pressed={jsonIndent === opt.id}
+                className={`px-3.5 py-2 text-sm font-semibold rounded-lg border min-h-[42px] ${
                   jsonIndent === opt.id
-                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                    : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
+                    ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                    : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
                 }`}
               >
-                {opt.label}
+                {bn ? opt.labelBn : opt.labelEn}
               </button>
             ))}
           </div>
@@ -218,67 +223,81 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => copyToClipboard(res.formatted)}
+              onClick={() => copyToClipboard(res.formatted, 'json')}
               disabled={!res.valid}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] text-[#182B29] rounded-lg min-h-[42px] disabled:opacity-40"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy JSON'}</span>
+              {copiedKey === 'json' ? (
+                <Check className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              ) : (
+                <Copy className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+              )}
+              <span>
+                {copiedKey === 'json'
+                  ? bn
+                    ? 'কপি হয়েছে'
+                    : 'Copied'
+                  : bn
+                  ? 'JSON কপি করুন'
+                  : 'Copy JSON'}
+              </span>
             </button>
             <button
               type="button"
               onClick={handleDownloadJson}
               disabled={!res.valid}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[42px] disabled:opacity-40"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download .JSON</span>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>{bn ? '.JSON ডাউনলোড' : 'Download .JSON'}</span>
             </button>
           </div>
         </div>
 
-        {/* Status Indicator */}
         <div
-          className={`flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs ${
+          aria-live="polite"
+          className={`flex items-center justify-between px-4 py-3 rounded-xl border text-sm ${
             res.valid
-              ? 'bg-[#059669]/5 border-[#059669]/25 text-[#059669]'
-              : 'bg-[#DC2626]/5 border-[#DC2626]/25 text-[#DC2626]'
+              ? 'bg-[#EDF5F3] border-[#075F53]/35 text-[#075F53]'
+              : 'bg-[#FDF2F1] border-[#9D3028]/35 text-[#9D3028]'
           }`}
         >
           <div className="flex items-center gap-2 font-semibold">
             {res.valid ? (
               <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Valid RFC-8259 JSON</span>
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                <span>{bn ? 'সঠিক RFC-8259 JSON' : 'Valid RFC-8259 JSON'}</span>
               </>
             ) : (
               <>
-                <AlertCircle className="w-4 h-4" />
-                <span>Syntax Error: {res.error}</span>
+                <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {bn ? 'সিনট্যাক্স ত্রুটি:' : 'Syntax error:'} {res.error}
+                </span>
               </>
             )}
           </div>
           {res.valid && (
-            <span className="font-mono tabular-nums text-[#0F172A]">{res.sizeBytes} bytes</span>
+            <span className="font-mono tabular-nums text-[#182B29]">{res.sizeBytes} bytes</span>
           )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="json-raw-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Raw JSON Input
+            <label htmlFor="json-raw-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'কাঁচা JSON ইনপুট' : 'Raw JSON input'}
             </label>
             <textarea
               id="json-raw-input"
               rows={12}
               value={jsonInput}
               onChange={(e) => setJsonInput(e.target.value)}
-              className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
           <div>
-            <label htmlFor="json-formatted-output" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-              Formatted Output
+            <label htmlFor="json-formatted-output" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+              {bn ? 'সাজানো আউটপুট' : 'Formatted output'}
             </label>
             <textarea
               id="json-formatted-output"
@@ -286,7 +305,7 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
               readOnly
               value={res.valid ? res.formatted : ''}
               placeholder={res.error || ''}
-              className="w-full p-3.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-xl"
+              className="w-full p-3.5 text-sm font-mono bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl text-[#182B29]"
             />
           </div>
         </div>
@@ -294,27 +313,27 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 3. WORD & CHARACTER COUNTER
-  // ==========================================
   if (tool.id === 'word-character-counter') {
     const metrics = analyzeTextMetrics(proseInput);
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: 'Words', value: metrics.words },
-            { label: 'Characters', value: metrics.characters },
-            { label: 'No Spaces', value: metrics.charactersNoSpaces },
-            { label: 'Sentences', value: metrics.sentences },
-            { label: 'Paragraphs', value: metrics.paragraphs },
-            { label: 'Reading Time', value: `${metrics.readingTimeMinutes} min` },
+            { label: bn ? 'শব্দ' : 'Words', value: metrics.words },
+            { label: bn ? 'অক্ষর' : 'Characters', value: metrics.characters },
+            { label: bn ? 'স্পেস ছাড়া' : 'No spaces', value: metrics.charactersNoSpaces },
+            { label: bn ? 'বাক্য' : 'Sentences', value: metrics.sentences },
+            { label: bn ? 'অনুচ্ছেদ' : 'Paragraphs', value: metrics.paragraphs },
+            {
+              label: bn ? 'পড়ার সময়' : 'Reading time',
+              value: bn ? `${toBanglaDigits(metrics.readingTimeMinutes)} মিনিট` : `${metrics.readingTimeMinutes} min`,
+            },
           ].map((stat) => (
-            <div key={stat.label} className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
-              <span className="text-xs text-[#64748B]">{stat.label}</span>
-              <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
-                {stat.value}
+            <div key={stat.label} className="p-4 rounded-xl border border-[#E3EAE8] bg-[#F5F7F6]">
+              <span className="text-xs font-medium text-[#435652]">{stat.label}</span>
+              <div className="text-xl font-bold font-mono tabular-nums text-[#182B29] mt-1">
+                {typeof stat.value === 'number' && bn ? toBanglaDigits(stat.value) : stat.value}
               </div>
             </div>
           ))}
@@ -322,15 +341,15 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label htmlFor="word-counter-textarea" className="text-xs font-semibold text-[#0F172A]">
-              Type or paste your text below
+            <label htmlFor="word-counter-textarea" className="text-sm font-semibold text-[#182B29]">
+              {bn ? 'নিচে আপনার লেখা টাইপ বা পেস্ট করুন' : 'Type or paste your text below'}
             </label>
             <button
               type="button"
               onClick={() => setProseInput('')}
-              className="text-xs font-medium text-[#64748B] hover:text-[#DC2626]"
+              className="text-sm font-semibold text-[#9D3028] hover:underline"
             >
-              Clear Text
+              {bn ? 'মুছে ফেলুন' : 'Clear text'}
             </button>
           </div>
           <textarea
@@ -338,17 +357,16 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
             rows={10}
             value={proseInput}
             onChange={(e) => setProseInput(e.target.value)}
-            placeholder="Start typing or paste your document here..."
-            className="w-full p-4 text-sm leading-relaxed bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:outline-2 focus:outline-[#4F46E5]"
+            placeholder={
+              bn ? 'এখানে লেখা শুরু করুন বা পেস্ট করুন...' : 'Start typing or paste your text here...'
+            }
+            className="w-full p-4 text-base leading-relaxed bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
           />
         </div>
       </div>
     );
   }
 
-  // ==========================================
-  // 5. BIJOY ⇄ UNICODE & BANGLA TAKA WORDS CONVERTER
-  // ==========================================
   if (tool.id === 'bijoy-unicode-converter') {
     const convertedText =
       banglaTab === 'uni-to-bijoy'
@@ -378,8 +396,8 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
     };
 
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+      <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3EAE8] pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -389,13 +407,14 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                 }
                 setBanglaTab('uni-to-bijoy');
               }}
-              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+              aria-pressed={banglaTab === 'uni-to-bijoy'}
+              className={`px-4 py-2 text-sm font-semibold rounded-lg border min-h-[42px] transition-colors ${
                 banglaTab === 'uni-to-bijoy'
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+                  ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                  : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
               }`}
             >
-              Unicode → Bijoy (ANSI)
+              {bn ? 'ইউনিকোড → বিজয় (ANSI)' : 'Unicode → Bijoy (ANSI)'}
             </button>
             <button
               type="button"
@@ -405,24 +424,26 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                 }
                 setBanglaTab('bijoy-to-uni');
               }}
-              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+              aria-pressed={banglaTab === 'bijoy-to-uni'}
+              className={`px-4 py-2 text-sm font-semibold rounded-lg border min-h-[42px] transition-colors ${
                 banglaTab === 'bijoy-to-uni'
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+                  ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                  : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
               }`}
             >
-              Bijoy (ANSI) → Unicode
+              {bn ? 'বিজয় (ANSI) → ইউনিকোড' : 'Bijoy (ANSI) → Unicode'}
             </button>
             <button
               type="button"
               onClick={() => setBanglaTab('taka-words')}
-              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
+              aria-pressed={banglaTab === 'taka-words'}
+              className={`px-4 py-2 text-sm font-semibold rounded-lg border min-h-[42px] transition-colors ${
                 banglaTab === 'taka-words'
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+                  ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                  : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0] hover:bg-[#F5F7F6]'
               }`}
             >
-              Number to Taka Words (কথায় টাকা)
+              {bn ? 'কথায় টাকা (অঙ্ক → কথা)' : 'Number to Taka words'}
             </button>
           </div>
 
@@ -431,10 +452,10 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
               <button
                 type="button"
                 onClick={handleSwapDirection}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/50 border border-[#E2E8F0] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[40px]"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#4F46E5]" />
-                <span>Swap Input &amp; Output</span>
+                <ArrowLeftRight className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+                <span>{bn ? 'অদলবদল করুন' : 'Swap'}</span>
               </button>
               <button
                 type="button"
@@ -445,10 +466,9 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                       : 'Avgvi †mvbvi evsjv, Avwg †Zvgvq fv‡jvevwm| 2026'
                   )
                 }
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:underline"
+                className="px-3 py-2 text-sm font-semibold text-[#075F53] hover:underline min-h-[40px]"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Sample</span>
+                {bn ? 'নমুনা লেখা' : 'Sample'}
               </button>
             </div>
           )}
@@ -458,18 +478,22 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="bangla-src-input" className="text-xs font-semibold text-[#0F172A]">
+                <label htmlFor="bangla-src-input" className="text-sm font-semibold text-[#182B29]">
                   {banglaTab === 'uni-to-bijoy'
-                    ? 'Unicode Bengali Input (ইউনিকোড টেক্সট)'
-                    : 'Bijoy ANSI Input (বিজয় SutonnyMJ টেক্সট)'}
+                    ? bn
+                      ? 'ইউনিকোড বাংলা ইনপুট'
+                      : 'Unicode Bengali input'
+                    : bn
+                    ? 'বিজয় ANSI ইনপুট (SutonnyMJ)'
+                    : 'Bijoy ANSI input (SutonnyMJ)'}
                 </label>
                 {banglaInput && (
                   <button
                     type="button"
                     onClick={() => setBanglaInput('')}
-                    className="text-xs font-medium text-[#64748B] hover:text-[#DC2626]"
+                    className="text-sm font-semibold text-[#9D3028] hover:underline"
                   >
-                    Clear
+                    {bn ? 'মুছুন' : 'Clear'}
                   </button>
                 )}
               </div>
@@ -481,30 +505,34 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                 placeholder={
                   banglaTab === 'uni-to-bijoy'
                     ? 'ইউনিকোড বাংলা এখানে লিখুন বা পেস্ট করুন...'
-                    : 'Paste Bijoy ANSI text here (e.g. Avgvi †mvbvi evsjv)...'
+                    : 'Paste Bijoy ANSI text here...'
                 }
-                className="w-full p-3.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl leading-relaxed"
+                className="w-full p-3.5 text-base bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl leading-relaxed text-[#182B29]"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="bangla-out-input" className="text-xs font-semibold text-[#0F172A]">
+                <label htmlFor="bangla-out-input" className="text-sm font-semibold text-[#182B29]">
                   {banglaTab === 'uni-to-bijoy'
-                    ? 'Bijoy ANSI Output (SutonnyMJ ফন্টের জন্য)'
-                    : 'Unicode Bengali Output (ওয়েব ও সরকারি ফরমের জন্য)'}
+                    ? bn
+                      ? 'বিজয় ANSI আউটপুট (SutonnyMJ)'
+                      : 'Bijoy ANSI output (for SutonnyMJ)'
+                    : bn
+                    ? 'ইউনিকোড বাংলা আউটপুট'
+                    : 'Unicode Bengali output'}
                 </label>
                 <button
                   type="button"
-                  onClick={() => copyToClipboard(convertedText)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                  onClick={() => copyToClipboard(convertedText, 'bijoy')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#075F53] hover:underline"
                 >
-                  {copied ? (
-                    <Check className="w-3.5 h-3.5 text-[#059669]" />
+                  {copiedKey === 'bijoy' ? (
+                    <Check className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" aria-hidden="true" />
                   )}
-                  <span>{copied ? 'Copied' : 'Copy Output'}</span>
+                  <span>{copiedKey === 'bijoy' ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি করুন' : 'Copy output'}</span>
                 </button>
               </div>
               <textarea
@@ -512,15 +540,15 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                 rows={9}
                 readOnly
                 value={convertedText}
-                className="w-full p-3.5 text-sm bg-white border border-[#E2E8F0] rounded-xl leading-relaxed"
+                className="w-full p-3.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl leading-relaxed text-[#182B29]"
               />
             </div>
           </div>
         ) : (
           <div className="space-y-5">
             <div className="max-w-md">
-              <label htmlFor="taka-amount-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                Enter Amount in Taka / Number (টাকার পরিমাণ লিখুন)
+              <label htmlFor="taka-amount-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                {bn ? 'টাকার পরিমাণ লিখুন (ইংরেজি বা বাংলা অঙ্কে)' : 'Enter amount in Taka'}
               </label>
               <input
                 id="taka-amount-input"
@@ -528,45 +556,45 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
                 value={takaAmountInput}
                 onChange={(e) => setTakaAmountInput(e.target.value)}
                 placeholder="e.g. 125500"
-                className="w-full px-3.5 py-2.5 text-base font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+                className="w-full px-3.5 py-2.5 text-base font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-lg min-h-[46px]"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5 space-y-2">
+              <div className="p-5 rounded-xl border border-[#075F53]/35 bg-[#EDF5F3] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#4F46E5]">
-                    Bangla Taka in Words (বাংলায় কথায় টাকা)
+                  <span className="text-sm font-semibold text-[#075F53]">
+                    {bn ? 'বাংলায় কথায় টাকা' : 'Bangla Taka in words'}
                   </span>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(bnTakaWords)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                    onClick={() => copyToClipboard(bnTakaWords, 'taka-bn')}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#075F53] hover:underline"
                   >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy</span>
+                    {copiedKey === 'taka-bn' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedKey === 'taka-bn' ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি' : 'Copy'}</span>
                   </button>
                 </div>
-                <p className="text-lg font-bold text-[#0F172A]">{bnTakaWords}</p>
-                <p className="text-xs text-[#64748B]">বাংলা অঙ্কে: ৳{bnFormattedDigits}</p>
+                <p className="text-lg font-bold text-[#182B29]">{bnTakaWords}</p>
+                <p className="text-sm text-[#435652] tabular-nums">বাংলা অঙ্কে: ৳{bnFormattedDigits}</p>
               </div>
 
-              <div className="p-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+              <div className="p-5 rounded-xl border border-[#C7D3D0] bg-[#F5F7F6] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#64748B]">
-                    English South-Asian Lakh/Crore Words
+                  <span className="text-sm font-semibold text-[#435652]">
+                    {bn ? 'ইংরেজিতে (লক্ষ/কোটি পদ্ধতি)' : 'English South-Asian lakh/crore words'}
                   </span>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(enTakaWords)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+                    onClick={() => copyToClipboard(enTakaWords, 'taka-en')}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#075F53] hover:underline"
                   >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy</span>
+                    {copiedKey === 'taka-en' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedKey === 'taka-en' ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি' : 'Copy'}</span>
                   </button>
                 </div>
-                <p className="text-lg font-bold text-[#0F172A]">{enTakaWords}</p>
-                <p className="text-xs text-[#64748B] font-mono">
+                <p className="text-lg font-bold text-[#182B29]">{enTakaWords}</p>
+                <p className="text-sm text-[#435652] font-mono tabular-nums">
                   BDT {validAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                 </p>
               </div>
@@ -577,9 +605,7 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
     );
   }
 
-  // ==========================================
-  // 4. CASE CONVERTER & LINE DEDUPLICATOR
-  // ==========================================
+  // Case Converter & Line Cleaner
   const lineProcessed = processTextLines(caseInput, {
     removeDuplicates: removeDups,
     caseSensitive: caseSensitiveDups,
@@ -600,10 +626,10 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
   ];
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6">
+    <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
       <div className="space-y-2">
-        <span className="block text-xs font-semibold text-[#0F172A]">
-          Instant Case Transformations
+        <span className="block text-sm font-semibold text-[#182B29]">
+          {bn ? 'তাৎক্ষণিক কেস রূপান্তর' : 'Case transformations'}
         </span>
         <div className="flex flex-wrap gap-2">
           {caseButtons.map((btn) => (
@@ -611,7 +637,7 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
               key={btn.mode}
               type="button"
               onClick={() => setCaseInput(convertTextCase(caseInput, btn.mode))}
-              className="px-3 py-1.5 text-xs font-medium bg-[#F8FAFC] hover:bg-[#4F46E5] hover:text-white border border-[#E2E8F0] rounded-lg transition-colors"
+              className="px-3.5 py-2 text-sm font-semibold bg-[#F5F7F6] hover:bg-[#075F53] hover:text-[#FFFFFF] text-[#182B29] border border-[#C7D3D0] rounded-lg transition-colors min-h-[40px]"
             >
               {btn.label}
             </button>
@@ -619,90 +645,94 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
         </div>
       </div>
 
-      <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0F172A]">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+      <div className="p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-[#182B29]">
+          <label className="inline-flex items-center gap-2 cursor-pointer min-h-[36px]">
             <input
               type="checkbox"
               checked={removeDups}
               onChange={(e) => setRemoveDups(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
-            <span>Remove duplicate lines</span>
+            <span>{bn ? 'ডুপ্লিকেট লাইন বাদ দিন' : 'Remove duplicates'}</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+          <label className="inline-flex items-center gap-2 cursor-pointer min-h-[36px]">
             <input
               type="checkbox"
               checked={caseSensitiveDups}
               onChange={(e) => setCaseSensitiveDups(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
-            <span>Case-sensitive</span>
+            <span>{bn ? 'বড়-ছোট অক্ষর আলাদা' : 'Case-sensitive'}</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+          <label className="inline-flex items-center gap-2 cursor-pointer min-h-[36px]">
             <input
               type="checkbox"
               checked={trimWhitespace}
               onChange={(e) => setTrimWhitespace(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
-            <span>Trim line whitespace</span>
+            <span>{bn ? 'বাড়তি স্পেস ছাঁটুন' : 'Trim whitespace'}</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+          <label className="inline-flex items-center gap-2 cursor-pointer min-h-[36px]">
             <input
               type="checkbox"
               checked={removeEmpty}
               onChange={(e) => setRemoveEmpty(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
-            <span>Remove empty lines</span>
+            <span>{bn ? 'খালি লাইন বাদ দিন' : 'Remove empty lines'}</span>
           </label>
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="line-sort-select" className="text-xs font-semibold text-[#64748B]">
-            Sort:
+          <label htmlFor="line-sort-select" className="text-sm font-semibold text-[#435652]">
+            {bn ? 'ক্রম:' : 'Sort:'}
           </label>
           <select
             id="line-sort-select"
             value={sortMode}
-            onChange={(e) => setSortMode(e.target.value as any)}
-            className="px-2.5 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg"
+            onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+            className="px-3 py-2 text-sm bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[40px]"
           >
-            <option value="none">Original Order</option>
-            <option value="asc">Alphabetical (A → Z)</option>
-            <option value="desc">Alphabetical (Z → A)</option>
-            <option value="length-asc">By Line Length</option>
-            <option value="reverse">Reverse Order</option>
+            <option value="none">{bn ? 'মূল ক্রম' : 'Original order'}</option>
+            <option value="asc">{bn ? 'বর্ণানুক্রমিক (A → Z)' : 'Alphabetical (A → Z)'}</option>
+            <option value="desc">{bn ? 'উল্টো বর্ণানুক্রম (Z → A)' : 'Alphabetical (Z → A)'}</option>
+            <option value="length-asc">{bn ? 'দৈর্ঘ্য অনুযায়ী' : 'By line length'}</option>
+            <option value="reverse">{bn ? 'উল্টো ক্রম' : 'Reverse order'}</option>
           </select>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="case-line-input" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-            Source Text ({lineProcessed.originalCount} lines)
+          <label htmlFor="case-line-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+            {bn
+              ? `মূল লেখা (${toBanglaDigits(lineProcessed.originalCount)} লাইন)`
+              : `Source text (${lineProcessed.originalCount} lines)`}
           </label>
           <textarea
             id="case-line-input"
             rows={9}
             value={caseInput}
             onChange={(e) => setCaseInput(e.target.value)}
-            className="w-full p-3.5 text-xs font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
+            className="w-full p-3.5 text-sm font-mono bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl text-[#182B29]"
           />
         </div>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="case-line-output" className="text-xs font-semibold text-[#0F172A]">
-              Cleaned Output ({lineProcessed.finalCount} lines · {lineProcessed.removedCount} removed)
+            <label htmlFor="case-line-output" className="text-sm font-semibold text-[#182B29]">
+              {bn
+                ? `পরিচ্ছন্ন আউটপুট (${toBanglaDigits(lineProcessed.finalCount)} লাইন · ${toBanglaDigits(lineProcessed.removedCount)} বাদ)`
+                : `Cleaned output (${lineProcessed.finalCount} lines · ${lineProcessed.removedCount} removed)`}
             </label>
             <button
               type="button"
-              onClick={() => copyToClipboard(lineProcessed.output)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]"
+              onClick={() => copyToClipboard(lineProcessed.output, 'clean')}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#075F53] hover:underline"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy Output'}</span>
+              {copiedKey === 'clean' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedKey === 'clean' ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি করুন' : 'Copy output'}</span>
             </button>
           </div>
           <textarea
@@ -710,7 +740,7 @@ export function TextToolRunner({ tool }: TextToolRunnerProps) {
             rows={9}
             readOnly
             value={lineProcessed.output}
-            className="w-full p-3.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-xl"
+            className="w-full p-3.5 text-sm font-mono bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl text-[#182B29]"
           />
         </div>
       </div>

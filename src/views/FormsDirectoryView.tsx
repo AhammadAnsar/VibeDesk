@@ -1,909 +1,427 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  ChevronRight,
-  Search,
-  ArrowRight,
-  FileText,
-  FileSpreadsheet,
-  Download,
-  BookOpen,
-  Layers,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, FileText, Search, X } from 'lucide-react';
 import {
   BANGLADESH_FORM_CATEGORIES,
-  FormCategoryId,
-  FormDefinition,
-  getFormsByCategory,
-  getPriorityForms,
-  getPublishedForms,
+  type FormCategoryId,
   searchPublishedForms,
-  loadFormDraft,
 } from '../data/formRegistry';
 import {
-  UPOBRITTI_SEO_CLUSTERS,
-  applyYearTemplate,
-} from '../data/upobrittiSeoClusters';
-import {
-  generateVectorUpobrittiThumbnailDataUrl,
-  exportUpobrittiVectorPdf,
-} from '../utils/formVectorPdfExporter';
-import {
-  generateUniversalFormThumbnailDataUrl,
-  exportUniversalFormPdf,
-  exportUniversalFormDocx,
-} from '../utils/universalFormExporter';
-import { EMPTY_UPOBRITTI_DATA } from '../data/upobrittiSchema';
-import {
-  ExportProgressOverlay,
-  ExportOverlayState,
-  INITIAL_EXPORT_OVERLAY,
-} from '../components/forms/ExportProgressOverlay';
-import { AdSlot } from '../components/AdSlot';
+  getPublishedCountries,
+  matchesCountryQuery,
+  readPassiveCountrySignals,
+  resolveCountryDirectoryOrder,
+  savePreferredCountry,
+  type PublishedCountryEntry,
+} from '../data/countryFormsRegistry';
+import { useSiteLocale } from '../context/LocaleContext';
+import { toBanglaDigits } from '../utils/numberFormat';
+import { trackCardClick, trackCardImpression } from '../utils/analytics';
+import { CountryFlag } from '../components/CountryFlag';
+import { CountryFormsView } from './CountryFormsView';
 
 interface FormsDirectoryViewProps {
   onNavigate: (path: string) => void;
   searchQueryString?: string;
 }
 
-const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-function toBnNumber(n: number): string {
-  return String(n)
-    .split('')
-    .map((ch) => (/\d/.test(ch) ? BENGALI_DIGITS[Number(ch)] : ch))
-    .join('');
-}
-
-const QUICK_SEARCH_TERMS = [
-  { label: 'নিকাহনামা ১৬০১', slug: 'marriage-kabinnama-form' },
-  { label: 'বিবাহ সনদ (ঘ-১)', slug: 'marriage-certificate-form-d1' },
-  { label: 'তালাকের নোটিশ', slug: 'divorce-notice-form' },
-  { label: 'উপবৃত্তি ফরম', slug: 'hsp-mis-upobritti' },
-  { label: 'জন্ম নিবন্ধন', slug: 'birth-registration-new' },
-  { label: 'ভোটার ফরম-১৩', slug: 'voter-transfer-form-13' },
-];
-
-function PriorityThumbnailCard({
-  form,
-  onNavigate,
-  onBlankPdf,
-  onBlankDocx,
-}: {
-  form: FormDefinition;
-  onNavigate: (path: string) => void;
-  onBlankPdf: (form: FormDefinition) => void;
-  onBlankDocx: (form: FormDefinition) => void;
-}) {
-  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
-  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const loader =
-      form.slug === 'hsp-mis-upobritti'
-        ? generateVectorUpobrittiThumbnailDataUrl()
-        : generateUniversalFormThumbnailDataUrl(form);
-
-    loader
-      .then((url) => {
-        if (active) setThumbUrl(url);
-      })
-      .catch(() => {
-        // Fallback icon displayed automatically
-      });
-
-    const draft = loadFormDraft(form.id);
-    if (draft?.savedAt) setDraftSavedAt(draft.savedAt);
-
-    return () => {
-      active = false;
-    };
-  }, [form]);
-
-  const targetPath = `/forms/${form.slug}/`;
-  const isUpobritti = form.slug === 'hsp-mis-upobritti';
-
-  return (
-    <article className="group bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-2xl overflow-hidden transition-all flex flex-col justify-between">
-      <div>
-        <a
-          href={targetPath}
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate(targetPath);
-          }}
-          className="relative bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9]/70 border-b border-[#E2E8F0] p-4 flex items-center justify-center"
-          aria-label={`Open ${form.title}`}
-        >
-          <div className="w-full max-w-[144px] aspect-[210/297] bg-white border border-[#CBD5E1]/80 rounded-lg overflow-hidden shadow-xs flex items-center justify-center">
-            {thumbUrl ? (
-              <img
-                src={thumbUrl}
-                alt={`${form.title} A4 preview`}
-                className="w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]"
-              />
-            ) : (
-              <div className="p-3 text-center space-y-1.5">
-                <FileText className="w-7 h-7 text-[#4F46E5] mx-auto" />
-                <div className="text-[11px] font-medium text-[#64748B] font-bengali">
-                  {form.formCode || `${toBnNumber(form.pageCount)} পৃষ্ঠা`}
-                </div>
-              </div>
-            )}
-          </div>
-          {draftSavedAt && (
-            <span className="absolute top-2.5 right-2.5 px-2 py-0.5 text-[10px] font-semibold bg-[#059669] text-white rounded-md">
-              খসড়া সেভড
-            </span>
-          )}
-        </a>
-
-        <div className="p-4 pb-3 space-y-1.5">
-          <div className="text-[11px] text-[#64748B] font-bengali truncate">
-            {form.categoryBn}
-            {form.formCode ? ` · ${form.formCode}` : ''}
-          </div>
-          <h3 className="font-bengali text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
-            <a
-              href={targetPath}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(targetPath);
-              }}
-            >
-              {form.bengaliTitle}
-            </a>
-          </h3>
-          <p className="text-xs text-[#64748B] line-clamp-1">{form.title}</p>
-        </div>
-      </div>
-
-      {/* Single-Row Compact Action Bar */}
-      <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[#E2E8F0]/70 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onNavigate(targetPath)}
-          className="flex-1 inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap font-bengali"
-        >
-          <span>{draftSavedAt ? 'চালু করুন' : 'পূরণ করুন'}</span>
-          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onBlankPdf(form)}
-          title="খালি ফরম (Blank PDF) ডাউনলোড"
-          className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap shrink-0"
-        >
-          <Download className="w-3.5 h-3.5 text-[#4F46E5]" />
-          <span>PDF</span>
-        </button>
-
-        {!isUpobritti && (
-          <button
-            type="button"
-            onClick={() => onBlankDocx(form)}
-            title="Word (.docx) ফাইল ডাউনলোড"
-            className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap shrink-0"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#059669]" />
-            <span>Word</span>
-          </button>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function EditorialDocumentCard({
-  form,
-  onNavigate,
-  onBlankPdf,
-  onBlankDocx,
-}: {
-  form: FormDefinition;
-  onNavigate: (path: string) => void;
-  onBlankPdf: (form: FormDefinition) => void;
-  onBlankDocx: (form: FormDefinition) => void;
-}) {
-  const targetPath = `/forms/${form.slug}/`;
-  const isUpobritti = form.slug === 'hsp-mis-upobritti';
-
-  return (
-    <article className="group bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/45 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors">
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] font-bengali">
-          <span className="truncate">{form.authority}</span>
-          {form.formCode && (
-            <span className="font-mono text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded-md shrink-0">
-              {form.formCode}
-            </span>
-          )}
-        </div>
-
-        <h3 className="font-bengali text-[15px] sm:text-base font-bold text-[#0F172A] leading-snug">
-          <a
-            href={targetPath}
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate(targetPath);
-            }}
-            className="group-hover:text-[#4F46E5] transition-colors"
-          >
-            {form.bengaliTitle}
-          </a>
-        </h3>
-
-        <div className="text-xs font-medium text-[#475569]">{form.title}</div>
-
-        <p className="text-xs text-[#64748B] font-bengali leading-relaxed line-clamp-2 pt-0.5">
-          {form.shortDescription}
-        </p>
-      </div>
-
-      {/* Single-Row Document Action Bar */}
-      <div className="pt-3 border-t border-[#E2E8F0]/70 flex items-center justify-between gap-1.5">
-        <button
-          type="button"
-          onClick={() => onNavigate(targetPath)}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap font-bengali"
-        >
-          <span>অনলাইনে পূরণ</span>
-          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-        </button>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onBlankPdf(form)}
-            className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap font-bengali"
-          >
-            <Download className="w-3.5 h-3.5 text-[#4F46E5]" />
-            <span>খালি PDF</span>
-          </button>
-
-          {!isUpobritti && (
-            <button
-              type="button"
-              onClick={() => onBlankDocx(form)}
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#059669]" />
-              <span>Word</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
-  );
+function resolveCategoryFromQuery(qs: string): FormCategoryId | null {
+  if (!qs) return null;
+  try {
+    const cat = new URLSearchParams(qs).get('cat');
+    if (cat && BANGLADESH_FORM_CATEGORIES.some((c) => c.id === cat)) {
+      return cat as FormCategoryId;
+    }
+  } catch {
+    // ignore invalid query strings
+  }
+  return null;
 }
 
 export function FormsDirectoryView({
   onNavigate,
   searchQueryString = '',
 }: FormsDirectoryViewProps) {
-  const resolveCategoryFromQuery = (qs: string): FormCategoryId | 'all' => {
-    try {
-      const cat = new URLSearchParams(qs).get('cat');
-      if (cat && BANGLADESH_FORM_CATEGORIES.some((c) => c.id === cat)) {
-        return cat as FormCategoryId;
-      }
-    } catch {
-      // ignore invalid query strings
-    }
-    return 'all';
-  };
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
+
+  const legacyCategory = useMemo(
+    () =>
+      resolveCategoryFromQuery(
+        searchQueryString ||
+          (typeof window !== 'undefined' ? window.location.search : '')
+      ),
+    [searchQueryString]
+  );
+
+  // Preserve incoming ?cat=<categoryId> deep links cleanly via Bangladesh Forms view
+  if (legacyCategory) {
+    return (
+      <CountryFormsView
+        countrySlug="bangladesh"
+        initialCategory={legacyCategory}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  return <CountryDirectoryContent onNavigate={onNavigate} />;
+}
+
+function CountryDirectoryContent({
+  onNavigate,
+}: {
+  onNavigate: (path: string) => void;
+}) {
+  const { locale } = useSiteLocale();
+  const bn = locale === 'bn';
+  const fmtCount = (n: number) => (bn ? toBanglaDigits(n) : String(n));
+
+  // Compute ordering once from saved preference / passive country metadata / BD fallback so cards never reorder mid-interaction
+  const [orderedCountries] = useState<PublishedCountryEntry[]>(() =>
+    resolveCountryDirectoryOrder(
+      getPublishedCountries(),
+      readPassiveCountrySignals()
+    )
+  );
 
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<FormCategoryId | 'all'>(() =>
-    resolveCategoryFromQuery(searchQueryString || (typeof window !== 'undefined' ? window.location.search : ''))
-  );
-  const [overlay, setOverlay] = useState<ExportOverlayState>(INITIAL_EXPORT_OVERLAY);
-  const activeBlobRef = useRef<{ url: string; filename: string } | null>(null);
-  const lastExportRef = useRef<(() => void) | null>(null);
-  const directoryListRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const nextCat = resolveCategoryFromQuery(searchQueryString);
-    setSelectedCategory(nextCat);
-  }, [searchQueryString]);
-
-  useEffect(() => {
-    return () => {
-      if (activeBlobRef.current?.url) {
-        URL.revokeObjectURL(activeBlobRef.current.url);
-      }
-    };
-  }, []);
-
-  const allForms = getPublishedForms();
-  const priorityForms = getPriorityForms();
-
-  const triggerDownload = (blob: Blob, filename: string): string => {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    return url;
-  };
-
-  const handleBlankExport = async (form: FormDefinition, format: 'pdf' | 'docx') => {
-    lastExportRef.current = () => handleBlankExport(form, format);
-    if (activeBlobRef.current?.url) {
-      URL.revokeObjectURL(activeBlobRef.current.url);
-      activeBlobRef.current = null;
-    }
-
-    setOverlay({
-      status: 'generating',
-      format,
-      title: form.bengaliTitle,
-      currentPage: 1,
-      totalPages: form.slug === 'hsp-mis-upobritti' ? 5 : 2,
-      stageLabel:
-        format === 'docx'
-          ? 'খালি Word (.docx) ফাইল তৈরি হচ্ছে...'
-          : 'খালি PDF ফরম তৈরি হচ্ছে...',
-    });
-
-    try {
-      const res =
-        form.slug === 'hsp-mis-upobritti'
-          ? await exportUpobrittiVectorPdf(EMPTY_UPOBRITTI_DATA, (cur, tot, stage) => {
-              setOverlay((prev) => ({
-                ...prev,
-                currentPage: cur,
-                totalPages: tot,
-                stageLabel: stage,
-              }));
-            })
-          : format === 'pdf'
-          ? await exportUniversalFormPdf(
-              form,
-              { fields: {} },
-              'blank',
-              (cur, tot, stage) => {
-                setOverlay((prev) => ({
-                  ...prev,
-                  currentPage: cur,
-                  totalPages: tot,
-                  stageLabel: stage,
-                }));
-              }
-            )
-          : await exportUniversalFormDocx(
-              form,
-              { fields: {} },
-              'blank',
-              (cur, tot, stage) => {
-                setOverlay((prev) => ({
-                  ...prev,
-                  currentPage: cur,
-                  totalPages: tot,
-                  stageLabel: stage,
-                }));
-              }
-            );
-
-      const url = triggerDownload(res.blob, res.filename);
-      activeBlobRef.current = { url, filename: res.filename };
-      setOverlay({
-        status: 'ready',
-        format,
-        title: form.bengaliTitle,
-        currentPage: res.pageCount,
-        totalPages: res.pageCount,
-        stageLabel: 'সম্পন্ন',
-        filename: res.filename,
-        sizeBytes: res.sizeBytes,
-        blobUrl: url,
-      });
-    } catch (err) {
-      setOverlay({
-        status: 'error',
-        format,
-        title: form.bengaliTitle,
-        currentPage: 0,
-        totalPages: 1,
-        stageLabel: '',
-        errorMessage:
-          err instanceof Error ? err.message : 'ফাইল তৈরি করতে সমস্যা হয়েছে।',
-      });
-    }
-  };
-
-  const handleSaveAgain = () => {
-    const active = activeBlobRef.current;
-    if (!active) return;
-    const link = document.createElement('a');
-    link.href = active.url;
-    link.download = active.filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handleSelectCategoryCard = (catId: FormCategoryId | 'all') => {
-    setSelectedCategory(catId);
-    if (catId !== 'all' && directoryListRef.current) {
-      directoryListRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const countryRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
 
   const trimmedQuery = query.trim();
-  const searchedForms = trimmedQuery ? searchPublishedForms(trimmedQuery) : allForms;
-  const filteredForms =
-    selectedCategory === 'all'
-      ? searchedForms
-      : searchedForms.filter((f) => f.categoryId === selectedCategory);
 
-  const showPriorityStrip = !trimmedQuery && selectedCategory === 'all';
+  const matchingForms = useMemo(() => {
+    if (!trimmedQuery) return [];
+    const pool = orderedCountries.flatMap((c) => c.forms);
+    return searchPublishedForms(trimmedQuery, pool).slice(0, 8);
+  }, [orderedCountries, trimmedQuery]);
+
+  const visibleCountries = useMemo(() => {
+    if (!trimmedQuery) return orderedCountries;
+    return orderedCountries.filter(
+      (c) =>
+        matchesCountryQuery(c, trimmedQuery) ||
+        c.forms.some((f) => matchingForms.some((mf) => mf.id === f.id))
+    );
+  }, [orderedCountries, trimmedQuery, matchingForms]);
+
+  // Consent-aware, deduplicated country card impressions
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target as HTMLElement;
+          const cardId = el.dataset.cardId;
+          const destination = el.dataset.destination;
+          const position = Number(el.dataset.position || '0');
+          if (cardId && destination && position > 0) {
+            trackCardImpression({
+              route: '/forms/',
+              section: 'forms_country_directory',
+              cardId,
+              position,
+              destination,
+              locale,
+            });
+          }
+          observer.unobserve(el);
+        }
+      },
+      { threshold: 0.35 }
+    );
+
+    for (const el of countryRefs.current.values()) {
+      observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [visibleCountries, locale]);
+
+  const handleOpenCountry = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    country: PublishedCountryEntry,
+    position: number
+  ) => {
+    e.preventDefault();
+    savePreferredCountry(country.code);
+    trackCardClick({
+      route: '/forms/',
+      section: 'forms_country_directory',
+      cardId: country.code,
+      position,
+      destination: country.path,
+      locale,
+    });
+    onNavigate(country.path);
+  };
+
+  const singleCountry = orderedCountries.length === 1 && !trimmedQuery;
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-10">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#64748B]">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      {/* Concise Breadcrumb */}
+      <nav
+        aria-label={bn ? 'অবস্থান পথ' : 'Breadcrumb'}
+        className="flex items-center gap-1.5 text-sm text-[#435652]"
+      >
         <a
           href="/"
           onClick={(e) => {
             e.preventDefault();
             onNavigate('/');
           }}
-          className="hover:text-[#0F172A] transition-colors"
+          className="hover:text-[#075F53] hover:underline underline-offset-2 transition-colors"
         >
-          Home
+          {bn ? 'হোম' : 'Home'}
         </a>
-        <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60" />
-        <span className="font-medium text-[#0F172A]">Bangladesh Official Form Filler</span>
+        <ChevronRight className="w-4 h-4 text-[#435652]/70 shrink-0" aria-hidden="true" />
+        <span className="font-semibold text-[#182B29]">
+          {bn ? 'ফরম' : 'Forms'}
+        </span>
       </nav>
 
-      {/* Modern Editorial Hub Header */}
-      <header className="bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 lg:p-10 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-end">
-          <div className="lg:col-span-7 space-y-2.5">
-            <div className="text-xs font-semibold text-[#4F46E5] tracking-wide">
-              Bangladesh Official Forms Directory · ১০টি ক্যাটাগরি · {toBnNumber(allForms.length)}টি ফরম
-            </div>
-            <h1
-              className="font-display text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight"
-              style={{ textWrap: 'balance' }}
-            >
-              Bangladesh Form Filler &amp; Document Hub
-            </h1>
-            <p className="text-sm sm:text-base font-bengali text-[#475569] leading-relaxed max-w-2xl">
-              দোকানে গিয়ে কম্পোজ বা ফটোকপির অপেক্ষায় না থেকে আপনার প্রয়োজনীয় সরকারি, শিক্ষা, এনআইডি, জন্ম নিবন্ধন, পাসপোর্ট, ভূমি ও ব্যাংকিং ফরম সরাসরি ব্রাউজারে বাংলায় পূরণ করুন। এক ক্লিকে প্রিন্ট-রেডি A4 PDF অথবা সম্পাদনাযোগ্য Word (.docx) ফাইল নামিয়ে নিন।
-            </p>
-          </div>
+      {/* First screen: Heading + direct search */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E3EAE8] pb-6">
+        <div className="space-y-2 max-w-2xl">
+          <h1 className="text-[28px] sm:text-[36px] font-bold text-[#182B29] leading-[1.18]">
+            {bn ? 'দেশভিত্তিক ফরম' : 'Forms by country'}
+          </h1>
+          <p className="text-base text-[#435652] leading-relaxed">
+            {bn
+              ? 'দেশ নির্বাচন করে সরাসরি ব্রাউজারে পূরণযোগ্য ও প্রিন্ট-রেডি দাপ্তরিক ফরম খুলুন।'
+              : 'Select a country to open fillable, print-ready official forms directly in your browser.'}
+          </p>
+        </div>
 
-          {/* Search & Instant Filter Box */}
-          <div className="lg:col-span-5 space-y-2.5">
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ফরম বা কোড খুঁজুন (যেমন: উপবৃত্তি, ফ্যামিলি কার্ড, ফরম-২, জন্ম নিবন্ধন)..."
-                aria-label="Filter Bangladeshi forms"
-                className="w-full min-h-[46px] pl-10 pr-9 py-2.5 text-base sm:text-sm font-bengali bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-2xl focus:outline-none transition-colors"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bengali">
-              <span className="text-[#64748B]">দ্রুত ওপেন:</span>
-              {QUICK_SEARCH_TERMS.map((item) => (
-                <button
-                  key={item.slug}
-                  type="button"
-                  onClick={() => onNavigate(`/forms/${item.slug}/`)}
-                  className="px-2.5 py-1 text-xs font-medium text-[#0F172A] bg-[#F8FAFC] hover:bg-[#EEF2FF] hover:text-[#4F46E5] border border-[#E2E8F0] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+        <div className="w-full md:w-[340px] shrink-0">
+          <label htmlFor="forms-country-search" className="sr-only">
+            {bn ? 'দেশ বা ফরম খুঁজুন' : 'Search country or form'}
+          </label>
+          <div className="relative">
+            <Search
+              className="w-4 h-4 text-[#435652] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              id="forms-country-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                bn
+                  ? 'দেশ বা ফরমের নাম লিখুন...'
+                  : 'Search country or form name...'
+              }
+              className="w-full min-h-[44px] pl-10 pr-9 py-2 text-sm bg-[#F5F7F6] focus:bg-[#FFFFFF] border border-[#C7D3D0] focus:border-[#075F53] rounded-xl transition-colors"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label={bn ? 'অনুসন্ধান মুছুন' : 'Clear search'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#435652] hover:text-[#182B29] p-1"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Top 5 Live Fillable Forms Spotlight */}
-      {showPriorityStrip && (
-        <section aria-label="Top priority fillable forms" className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2 className="font-bengali text-lg sm:text-xl font-bold text-[#0F172A]">
-                সর্বাধিক ব্যবহৃত ৫টি লাইভ ফরম (অনলাইন ফিলার ও A4 প্রিভিউ)
-              </h2>
-              <p className="text-xs text-[#64748B] font-bengali mt-0.5">
-                সরাসরি ব্রাউজারে তথ্য লিখে পূরণকৃত PDF, খালি PDF অথবা Word ফাইল ডাউনলোড করুন
-              </p>
-            </div>
-            <span className="text-xs font-mono text-[#64748B]">
-              5 Featured Workspaces
-            </span>
+      {/* Published Country Cards */}
+      <section aria-label={bn ? 'উপলব্ধ দেশসমূহ' : 'Published countries'} className="space-y-6">
+        {visibleCountries.length === 0 && matchingForms.length === 0 ? (
+          <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-10 text-center space-y-3">
+            <p className="text-base font-semibold text-[#182B29]">
+              {bn
+                ? `“${query}” নামে কোনো দেশ বা প্রকাশিত ফরম পাওয়া যায়নি।`
+                : `No published country or form matches "${query}".`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="px-4 py-2 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[42px]"
+            >
+              {bn ? 'সব দেশ দেখুন' : 'Show published countries'}
+            </button>
           </div>
+        ) : singleCountry ? (
+          /* Single-country intentional launch composition */
+          (() => {
+            const country = visibleCountries[0];
+            return (
+              <a
+                key={country.code}
+                ref={(node) => {
+                  if (node) countryRefs.current.set(country.code, node);
+                  else countryRefs.current.delete(country.code);
+                }}
+                href={country.path}
+                data-card-id={country.code}
+                data-destination={country.path}
+                data-position={1}
+                onClick={(e) => handleOpenCountry(e, country, 1)}
+                className="group block bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-2xl p-5 sm:p-7 transition-colors"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  {/* Left: Flag, Country title, live count, summary */}
+                  <div className="md:col-span-7 space-y-3.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <CountryFlag
+                        countryCode={country.code}
+                        className="w-9 h-[22px] sm:w-10 sm:h-6"
+                      />
+                      <span className="text-xs font-semibold uppercase tracking-wide text-[#075F53]">
+                        {country.code}
+                      </span>
+                      <span className="text-sm font-semibold text-[#435652] tabular-nums">
+                        {bn
+                          ? `${fmtCount(country.formCount)}টি ফরম`
+                          : `${country.formCount} forms`}
+                      </span>
+                    </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {priorityForms.map((form) => (
-              <PriorityThumbnailCard
-                key={form.id}
-                form={form}
-                onNavigate={onNavigate}
-                onBlankPdf={(f) => handleBlankExport(f, 'pdf')}
-                onBlankDocx={(f) => handleBlankExport(f, 'docx')}
-              />
+                    <div className="space-y-1.5">
+                      <h2 className="text-2xl sm:text-[28px] font-bold text-[#182B29] group-hover:text-[#075F53] leading-snug transition-colors">
+                        {bn ? country.formsHeadingBn : country.formsHeadingEn}
+                      </h2>
+                      <p className="text-base text-[#435652] leading-relaxed max-w-xl">
+                        {bn
+                          ? 'স্কুলে ভর্তির ফরম (৫ পৃষ্ঠা), সমন্বিত উপবৃত্তি (HSP-MIS), এনআইডি, জন্ম নিবন্ধন, বিবাহ ও ভূমির ফরম পূরণ ও প্রিন্ট করুন।'
+                          : 'Fill and print school admission (5-page), HSP-MIS stipend, NID, birth registration, marriage, and land forms.'}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#075F53] pt-1">
+                      <span>
+                        {bn ? 'বাংলাদেশের সব ফরম দেখুন' : 'Open Bangladesh Forms'}
+                      </span>
+                      <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  {/* Right (below label on phones): Decorative compact stack of actual published blank form thumbnails */}
+                  <div
+                    aria-hidden="true"
+                    className="md:col-span-5 flex items-center justify-center md:justify-end"
+                  >
+                    <div className="relative w-full max-w-[340px] pt-2 pb-1 pr-2 sm:pr-4">
+                      {/* Back sheet: HSP-MIS Stipend blank sheet */}
+                      <div className="relative z-0 ml-auto w-[78%] aspect-[16/10] rounded-xl border border-[#C7D3D0] bg-[#FFFFFF] overflow-hidden shadow-xs">
+                        <img
+                          src="/assets/forms/thumbs/hsp-mis-upobritti-thumb.webp"
+                          alt=""
+                          width={640}
+                          height={400}
+                          decoding="async"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                      {/* Front sheet: 5-page Student Admission + perforated admit edge */}
+                      <div className="relative z-10 -mt-[34%] mr-auto w-[78%] aspect-[16/10] rounded-xl border border-[#182B29]/25 bg-[#FFFFFF] overflow-hidden shadow-md">
+                        <img
+                          src="/assets/forms/thumbs/student-admission-thumb.webp"
+                          alt=""
+                          width={640}
+                          height={400}
+                          fetchPriority="high"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </a>
+            );
+          })()
+        ) : (
+          /* Compact multi-country grid reusing the exact same linked component */
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {visibleCountries.map((country, idx) => (
+              <a
+                key={country.code}
+                ref={(node) => {
+                  if (node) countryRefs.current.set(country.code, node);
+                  else countryRefs.current.delete(country.code);
+                }}
+                href={country.path}
+                data-card-id={country.code}
+                data-destination={country.path}
+                data-position={idx + 1}
+                onClick={(e) => handleOpenCountry(e, country, idx + 1)}
+                className="group bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-xl p-5 flex items-center justify-between gap-4 transition-colors"
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <CountryFlag
+                    countryCode={country.code}
+                    className="w-9 h-[22px] mt-0.5"
+                  />
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-bold text-[#182B29] group-hover:text-[#075F53] transition-colors">
+                        {bn ? country.formsHeadingBn : country.formsHeadingEn}
+                      </h2>
+                      <span className="text-xs font-semibold text-[#435652] tabular-nums shrink-0">
+                        {bn
+                          ? `${fmtCount(country.formCount)}টি`
+                          : `${country.formCount} forms`}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#435652] line-clamp-1">
+                      {bn ? country.introBn : country.introEn}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="w-5 h-5 text-[#435652] group-hover:text-[#075F53] shrink-0"
+                  aria-hidden="true"
+                />
+              </a>
             ))}
           </div>
-        </section>
-      )}
+        )}
 
-      {/* Interactive 10-Category Cards Grid (Editorial Hub Navigation) */}
-      <section aria-label="Interactive form categories" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="font-bengali text-lg sm:text-xl font-bold text-[#0F172A]">
-              ক্যাটাগরি অনুযায়ী ফরম নির্বাচন করুন (১০টি বিভাগ)
+        {/* Direct form matches when searching from /forms/ */}
+        {matchingForms.length > 0 && (
+          <div className="space-y-3 pt-2">
+            <h2 className="text-base font-bold text-[#182B29]">
+              {bn ? 'সরাসরি ফরম ফলাফল' : 'Matching forms'}
             </h2>
-            <p className="text-xs text-[#64748B] font-bengali mt-0.5">
-              যেকোনো বিভাগে ক্লিক করলে সেই বিভাগের সকল সরকারি ও দাপ্তরিক ফরম নিচে প্রদর্শিত হবে
-            </p>
-          </div>
-          {selectedCategory !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('all')}
-              className="text-xs font-semibold text-[#4F46E5] hover:underline font-bengali"
-            >
-              সবগুলো বিভাগ একসাথে দেখুন ({toBnNumber(allForms.length)})
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {BANGLADESH_FORM_CATEGORIES.map((cat) => {
-            const count = getFormsByCategory(cat.id).length;
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() =>
-                  handleSelectCategoryCard(isSelected ? 'all' : cat.id)
-                }
-                className={`group text-left p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                  isSelected
-                    ? 'bg-[#4F46E5] text-white border-[#4F46E5] shadow-xs'
-                    : 'bg-white hover:bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#4F46E5]/50'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 w-full">
-                  <span
-                    className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md ${
-                      isSelected
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#F8FAFC] text-[#4F46E5] border border-[#E2E8F0]'
-                    }`}
-                  >
-                    {String(cat.order).padStart(2, '0')}
-                  </span>
-                  <span
-                    className={`text-xs font-bengali font-semibold ${
-                      isSelected ? 'text-white/90' : 'text-[#64748B]'
-                    }`}
-                  >
-                    {toBnNumber(count)}টি ফরম
-                  </span>
-                </div>
-
-                <div className="space-y-0.5">
-                  <div
-                    className={`font-bengali text-sm font-bold leading-snug ${
-                      isSelected ? 'text-white' : 'text-[#0F172A] group-hover:text-[#4F46E5]'
-                    }`}
-                  >
-                    {cat.shortLabelBn}
-                  </div>
-                  <div
-                    className={`text-[11px] truncate ${
-                      isSelected ? 'text-white/80' : 'text-[#64748B]'
-                    }`}
-                  >
-                    {cat.titleEn}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Quick-Jump Filter Bar */}
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2 flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('all')}
-            className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap font-bengali ${
-              selectedCategory === 'all'
-                ? 'bg-[#0F172A] text-white'
-                : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            সকল ফরম ({toBnNumber(allForms.length)})
-          </button>
-
-          {BANGLADESH_FORM_CATEGORIES.map((cat) => {
-            const count = getFormsByCategory(cat.id).length;
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap font-bengali ${
-                  active
-                    ? 'bg-[#4F46E5] text-white'
-                    : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-                }`}
-              >
-                {cat.shortLabelBn} ({toBnNumber(count)})
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <AdSlot slotId="forms-directory-mid" format="horizontal" enabled={false} />
-
-      {/* Category-Wise Forms Showcase */}
-      <section
-        ref={directoryListRef}
-        aria-label="Forms directory list"
-        className="space-y-10 scroll-mt-24"
-      >
-        {filteredForms.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center space-y-2 font-bengali">
-            <p className="text-sm font-semibold text-[#0F172A]">
-              "{query}" নামে কোনো ফরম পাওয়া যায়নি
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setSelectedCategory('all');
-              }}
-              className="text-xs font-semibold text-[#4F46E5] hover:underline"
-            >
-              সব ফরম দেখুন
-            </button>
-          </div>
-        ) : trimmedQuery || selectedCategory !== 'all' ? (
-          <div className="space-y-4">
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-bengali">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-                  {selectedCategory === 'all'
-                    ? `অনুসন্ধানের ফলাফল (${toBnNumber(filteredForms.length)}টি ফরম)`
-                    : BANGLADESH_FORM_CATEGORIES.find((c) => c.id === selectedCategory)?.titleBn}
-                </h2>
-                {selectedCategory !== 'all' && (
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    {BANGLADESH_FORM_CATEGORIES.find((c) => c.id === selectedCategory)?.descriptionBn}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-xs font-semibold text-[#4F46E5]">
-                  {toBnNumber(filteredForms.length)}টি ফরম
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery('');
-                    setSelectedCategory('all');
-                  }}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl"
-                >
-                  সব ক্যাটাগরি দেখুন
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredForms.map((form) => (
-                <EditorialDocumentCard
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {matchingForms.map((form) => (
+                <a
                   key={form.id}
-                  form={form}
-                  onNavigate={onNavigate}
-                  onBlankPdf={(f) => handleBlankExport(f, 'pdf')}
-                  onBlankDocx={(f) => handleBlankExport(f, 'docx')}
-                />
+                  href={`/forms/${form.slug}/`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/forms/${form.slug}/`);
+                  }}
+                  className="group bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-xl p-4 flex items-center justify-between gap-3 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#EDF5F3] text-[#075F53] flex items-center justify-center shrink-0">
+                      <FileText className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#182B29] group-hover:text-[#075F53] truncate">
+                        {bn ? form.bengaliTitle : form.title}
+                      </div>
+                      <div className="text-xs text-[#435652] truncate">
+                        {form.authority}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="w-4 h-4 text-[#435652] group-hover:text-[#075F53] shrink-0"
+                    aria-hidden="true"
+                  />
+                </a>
               ))}
             </div>
           </div>
-        ) : (
-          BANGLADESH_FORM_CATEGORIES.map((cat) => {
-            const catForms = getFormsByCategory(cat.id);
-            return (
-              <div key={cat.id} id={`cat-${cat.id}`} className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 font-bengali">
-                  <div className="flex items-start gap-3">
-                    <span className="font-mono text-xs font-bold text-[#4F46E5] bg-[#EEF2FF] border border-[#4F46E5]/20 px-2.5 py-1 rounded-lg shrink-0 mt-0.5">
-                      {String(cat.order).padStart(2, '0')}
-                    </span>
-                    <div>
-                      <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-                        {cat.titleBn}
-                      </h2>
-                      <p className="text-xs text-[#64748B] mt-0.5">
-                        {cat.descriptionBn} · <span className="font-sans">{cat.titleEn}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className="self-start sm:self-auto text-xs font-semibold text-[#4F46E5] hover:underline shrink-0"
-                  >
-                    শুধু এই ক্যাটাগরি ({toBnNumber(catForms.length)}টি ফরম) →
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {catForms.map((form) => (
-                    <EditorialDocumentCard
-                      key={form.id}
-                      form={form}
-                      onNavigate={onNavigate}
-                      onBlankPdf={(f) => handleBlankExport(f, 'pdf')}
-                      onBlankDocx={(f) => handleBlankExport(f, 'docx')}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })
         )}
       </section>
-
-      {/* Practical Editorial Reference Guide */}
-      <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 space-y-6 font-bengali">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A]">
-              অনলাইনে সরকারি ও দাপ্তরিক ফরম পূরণের নিয়ম এবং প্রিন্ট নির্দেশিকা
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-              নাগরিক, শিক্ষার্থী ও সরকারি চাকরিজীবীদের দৈনন্দিন ফরম পূরণ আরও নির্ভুল ও সহজ করার জন্য ব্যবহারিক পরামর্শ
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm text-[#334155] leading-relaxed">
-          <div className="space-y-2">
-            <h3 className="font-bold text-[#0F172A]">
-              ১. বানান ও পরিচিতি নম্বর যাচাই (NID ও জন্ম সনদ)
-            </h3>
-            <p>
-              যেকোনো সরকারি বা শিক্ষা প্রতিষ্ঠানের ফরম পূরণের সময় আবেদনকারীর নাম (বাংলা ও ইংরেজি বড় হাতের অক্ষরে), ১৭ ডিজিটের অনলাইন জন্ম নিবন্ধন নম্বর এবং পিতা-মাতার ১০ বা ১৭ ডিজিটের এনআইডি নম্বর মূল সনদের সাথে মিলিয়ে লিখুন। একটি ডিজিট ভুল হলে অনলাইনে (যেমন HSP-MIS বা BDRIS সার্ভারে) এন্ট্রি বাতিল হতে পারে।
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-[#0F172A]">
-              ২. অনলাইনে পূরণ বনাম খালি PDF ও Word (.docx)
-            </h3>
-            <p>
-              আপনি চাইলে সরাসরি ব্রাউজারে বাংলা বা ইংরেজিতে তথ্য লিখে ও ছবি/স্বাক্ষর যুক্ত করে প্রস্তুতকৃত A4 PDF নামাতে পারেন। আবার হাতের লেখায় পূরণ করতে চাইলে ‘খালি PDF’ বাটনে ক্লিক করে ব্লাঙ্ক ফরম প্রিন্ট করতে পারেন কিংবা ‘Word’ বাটনে ক্লিক করে MS Word-এ নিজের মতো সম্পাদনা করতে পারেন।
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-[#0F172A]">
-              ৩. শতভাগ ব্যক্তিগত গোপনীয়তা (Local Browser Engine)
-            </h3>
-            <p>
-              VibeDesk-এ ফরম পূরণের সময় আপনার নাম, এনআইডি, মোবাইল নম্বর, ব্যাংক হিসাব কিংবা ছবি কোনো রিমোট সার্ভারে আপলোড হয় না। সম্পূর্ণ পিডিএফ ও ওয়ার্ড ফাইল আপনার নিজস্ব মোবাইল বা কম্পিউটারের ব্রাউজারে তৈরি হয় এবং খসড়া তথ্য শুধু আপনার ডিভাইসেই সংরক্ষিত থাকে।
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Upobritti Bengali Guides Strip */}
-      <section className="pt-4 border-t border-[#E2E8F0] space-y-3.5 font-bengali">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-[#4F46E5]" />
-          <h2 className="text-base font-bold text-[#0F172A]">
-            সমন্বিত উপবৃত্তি কর্মসূচি (HSP-MIS) সংক্রান্ত বিস্তারিত গাইড ও নোটিশ
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {UPOBRITTI_SEO_CLUSTERS.map((cluster) => (
-            <a
-              key={cluster.id}
-              href={cluster.path}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(cluster.path);
-              }}
-              className="group p-4 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors flex flex-col justify-between gap-2"
-            >
-              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
-                {applyYearTemplate(cluster.h1Template)}
-              </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] group-hover:text-[#4F46E5]">
-                <span>নির্দেশিকা পড়ুন</span>
-                <ArrowRight className="w-3 h-3" />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {/* Helpful Document Preparation Tools Cross-Link Strip */}
-      <section className="pt-4 border-t border-[#E2E8F0] space-y-3.5 font-bengali">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-bold text-[#0F172A]">
-            ফরম ও কাগজপত্র প্রস্তুত করার সহায়ক ব্রাউজার টুলস
-          </h2>
-          <a
-            href="/tools/"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('/tools/');
-            }}
-            className="text-xs font-semibold text-[#4F46E5] hover:underline"
-          >
-            সকল ব্রাউজার টুলস দেখুন →
-          </a>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {[
-            { label: 'PDF মার্জ (একত্রিত করুন)', sub: 'Merge PDF', path: '/pdf/merge-pdf/' },
-            { label: 'ছবির সাইজ ঠিক করুন', sub: 'Image Resizer', path: '/images/resize-image/' },
-            { label: 'বিজয় ↔ ইউনিকোড কনভার্টার', sub: 'Bijoy to Unicode', path: '/text-tools/bijoy-to-unicode/' },
-            { label: 'সরকারি বেতন স্কেল ২০২৬', sub: 'Salary Calculator', path: '/calculators/salary-calculator/' },
-            { label: 'এমপিও শিক্ষক বেতন হিসাব', sub: 'MPO Calculator', path: '/calculators/mpo-salary-calculator/' },
-          ].map((item) => (
-            <a
-              key={item.path}
-              href={item.path}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(item.path);
-              }}
-              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors flex flex-col justify-between gap-1.5"
-            >
-              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5]">
-                {item.label}
-              </div>
-              <span className="text-[11px] font-sans text-[#64748B]">{item.sub} →</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {/* Friendly Export Progress Modal for Direct Blank PDF/DOCX Buttons */}
-      <ExportProgressOverlay
-        state={overlay}
-        onSaveAgain={handleSaveAgain}
-        onRetry={() => lastExportRef.current?.()}
-        onClose={() => setOverlay(INITIAL_EXPORT_OVERLAY)}
-      />
     </div>
   );
 }

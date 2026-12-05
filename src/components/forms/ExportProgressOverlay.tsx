@@ -104,7 +104,7 @@ export function ExportProgressOverlay({
         {state.status === 'generating' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-2 font-semibold text-[#4F46E5]">
+              <span className="inline-flex items-center gap-2 font-semibold text-[#075F53]">
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 <span>{state.stageLabel || 'পৃষ্ঠা সাজানো হচ্ছে...'}</span>
               </span>
@@ -115,7 +115,7 @@ export function ExportProgressOverlay({
 
             <div className="w-full h-2.5 bg-[#F1F5F9] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#4F46E5] transition-all duration-200 ease-out rounded-full"
+                className="h-full bg-[#075F53] transition-all duration-200 ease-out rounded-full"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -149,7 +149,7 @@ export function ExportProgressOverlay({
               <button
                 type="button"
                 onClick={onSaveAgain}
-                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
+                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors whitespace-nowrap"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>
@@ -166,7 +166,7 @@ export function ExportProgressOverlay({
                   }}
                   className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
                 >
-                  <Printer className="w-4 h-4 text-[#4F46E5] shrink-0" />
+                  <Printer className="w-4 h-4 text-[#075F53] shrink-0" />
                   <span>প্রিন্ট করুন</span>
                 </button>
               )}
@@ -198,7 +198,7 @@ export function ExportProgressOverlay({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>আবার চেষ্টা করুন</span>
@@ -213,7 +213,7 @@ export function ExportProgressOverlay({
                   }}
                   className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
                 >
-                  <Printer className="w-4 h-4 text-[#4F46E5]" />
+                  <Printer className="w-4 h-4 text-[#075F53]" />
                   <span>প্রিন্ট করুন</span>
                 </button>
               )}

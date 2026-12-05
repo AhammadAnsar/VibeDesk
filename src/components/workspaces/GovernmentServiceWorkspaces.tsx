@@ -53,7 +53,7 @@ function OfficialSourceProvenanceFooter({ source }: { source: GovernmentSourceRe
             href={source.officialUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-[#4F46E5] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1 font-semibold text-[#075F53] hover:underline whitespace-nowrap"
           >
             <span>Official Portal ({new URL(source.officialUrl).hostname})</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -266,13 +266,13 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
               type="checkbox"
               checked={epExactMatch}
               onChange={(e) => setEpExactMatch(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
             <span>Name, Parents’ Names, and DOB match exactly across NID/BRC and previous passport</span>
           </label>
           <a
             href="/forms/epassport-application-guide/"
-            className="inline-flex items-center gap-1 font-semibold text-[#4F46E5] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-[#075F53] hover:underline"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Open e-Passport Form Practice Filler (/forms/)</span>
@@ -305,7 +305,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     setEpPages(48);
                     setEpValidity(5);
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-lg"
                 >
                   Apply Permitted 48-Page / 5-Year Option
                 </button>
@@ -316,8 +316,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
 
         {/* Fee Breakdown Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-            <span className="text-xs font-semibold text-[#4F46E5]">
+          <div className="p-5 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+            <span className="text-xs font-semibold text-[#075F53]">
               Total Payable Fee (১৫% ভ্যাটসহ মোট ফি)
             </span>
             <div className="text-3xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -410,7 +410,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                 checked={mutIncludeCase}
                 onChange={(e) => setMutIncludeCase(e.target.checked)}
                 aria-label="Include e-Mutation Application"
-                className="w-4 h-4 accent-[#4F46E5] rounded"
+                className="w-4 h-4 accent-[#075F53] rounded"
               />
               <input
                 id="mut-cases"
@@ -479,7 +479,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
               type="checkbox"
               checked={mutIncludeCourier}
               onChange={(e) => setMutIncludeCourier(e.target.checked)}
-              className="w-4 h-4 accent-[#4F46E5] rounded"
+              className="w-4 h-4 accent-[#075F53] rounded"
             />
             <span>Include optional Bangladesh Post courier home delivery estimate for Khatian/Map</span>
           </label>
@@ -490,8 +490,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-            <span className="text-xs font-semibold text-[#4F46E5]">
+          <div className="p-4 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+            <span className="text-xs font-semibold text-[#075F53]">
               Total Statutory Govt Fee (মোট সরকারি ফি)
             </span>
             <div className="text-2xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -682,8 +682,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
 
         {/* Summary Bill Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-            <span className="text-xs font-semibold text-[#4F46E5]">
+          <div className="p-4 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+            <span className="text-xs font-semibold text-[#075F53]">
               Estimated Monthly Bill (মোট বিদ্যুৎ বিল)
             </span>
             <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -762,7 +762,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
             <h3 className="font-semibold text-[#0F172A]">
               New Connection Statutory Security Deposit Estimate ({res.connectionEstimate.phaseLabel})
             </h3>
-            <span className="font-mono font-bold text-sm text-[#4F46E5]">
+            <span className="font-mono font-bold text-sm text-[#075F53]">
               Official Utility Deposit: ৳{res.connectionEstimate.totalOfficialUtilityDepositBdt.toLocaleString()}
             </span>
           </div>
@@ -799,7 +799,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
               onClick={() => setBrtaRjscTab('brta')}
               className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
                 brtaRjscTab === 'brta'
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-[#075F53] text-white'
                   : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
               }`}
             >
@@ -810,7 +810,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
               onClick={() => setBrtaRjscTab('rjsc')}
               className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
                 brtaRjscTab === 'rjsc'
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-[#075F53] text-white'
                   : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
               }`}
             >
@@ -864,7 +864,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={brtaIncludeLearner}
                     onChange={(e) => setBrtaIncludeLearner(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Add 2-Category Learner Fee (+৳748)</span>
                 </label>
@@ -876,7 +876,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={brtaIncludePostal}
                     onChange={(e) => setBrtaIncludePostal(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Include Smart Card Postal Delivery (+৳60)</span>
                 </label>
@@ -884,8 +884,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-                <span className="text-xs font-semibold text-[#4F46E5]">
+              <div className="p-4 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+                <span className="text-xs font-semibold text-[#075F53]">
                   Total BRTA Portal Payable (১৫% ভ্যাটসহ)
                 </span>
                 <div className="text-2xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -976,8 +976,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-                <span className="text-xs font-semibold text-[#4F46E5]">
+              <div className="p-4 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+                <span className="text-xs font-semibold text-[#075F53]">
                   Total Statutory RJSC &amp; Stamp Cost
                 </span>
                 <div className="text-2xl font-bold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -1071,7 +1071,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
               onClick={() => setReadinessTab(tab.id)}
               className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
                 readinessTab === tab.id
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-[#075F53] text-white'
                   : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
               }`}
             >
@@ -1105,7 +1105,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={pccValidPassport}
                     onChange={(e) => setPccValidPassport(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Applicant holds an active Bangladeshi Passport</span>
                 </label>
@@ -1114,7 +1114,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={pccAddressMatch}
                     onChange={(e) => setPccAddressMatch(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Present or Permanent address is inside verifying Thana</span>
                 </label>
@@ -1126,7 +1126,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={pccAbroad}
                     onChange={(e) => setPccAbroad(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Applicant is currently residing abroad (প্রবাসী)</span>
                 </label>
@@ -1136,7 +1136,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                       type="checkbox"
                       checked={pccEmbassyAttested}
                       onChange={(e) => setPccEmbassyAttested(e.target.checked)}
-                      className="w-4 h-4 accent-[#4F46E5] rounded"
+                      className="w-4 h-4 accent-[#075F53] rounded"
                     />
                     <span>Passport bio-page attested by BD Embassy / High Commission</span>
                   </label>
@@ -1203,7 +1203,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={bdris17Digit}
                     onChange={(e) => setBdris17Digit(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>I have a 17-Digit Online BDRIS Birth Registration Number</span>
                 </label>
@@ -1212,7 +1212,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={bdrisBilingual}
                     onChange={(e) => setBdrisBilingual(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Include Bilingual (Bangla &amp; English) Certificate Reprint (+৳100)</span>
                 </label>
@@ -1227,7 +1227,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={bdrisFixDob}
                     onChange={(e) => setBdrisFixDob(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Date of Birth Correction (জন্ম তারিখ সংশোধন · ৳100)</span>
                 </label>
@@ -1236,7 +1236,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={bdrisFixName}
                     onChange={(e) => setBdrisFixName(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Self / Father / Mother Name Correction (নাম সংশোধন · ৳50)</span>
                 </label>
@@ -1245,16 +1245,16 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     type="checkbox"
                     checked={bdrisFixAddr}
                     onChange={(e) => setBdrisFixAddr(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
                   <span>Address / Other Information Correction (ঠিকানা সংশোধন · ৳50)</span>
                 </label>
               </div>
             </div>
 
-            <div className="p-5 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-5 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-[#4F46E5] break-words block">
+                <span className="text-xs font-semibold text-[#075F53] break-words block">
                   {bdrisRes.outcomeBadgeLabel}{' '}
                   <span className="font-mono font-normal break-all">({bdrisRes.outcome})</span>
                 </span>
@@ -1342,7 +1342,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                   type="checkbox"
                   checked={oaaPensioner}
                   onChange={(e) => setOaaPensioner(e.target.checked)}
-                  className="w-4 h-4 accent-[#4F46E5] rounded"
+                  className="w-4 h-4 accent-[#075F53] rounded"
                 />
                 <span>Receives a regular Government Employee Pension</span>
               </label>
@@ -1351,7 +1351,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                   type="checkbox"
                   checked={oaaOtherGrant}
                   onChange={(e) => setOaaOtherGrant(e.target.checked)}
-                  className="w-4 h-4 accent-[#4F46E5] rounded"
+                  className="w-4 h-4 accent-[#075F53] rounded"
                 />
                 <span>Receives another recurring government cash grant / VGD card</span>
               </label>
@@ -1480,7 +1480,7 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
                     key={preset.days}
                     type="button"
                     onClick={() => setDlWorkingDays(preset.days)}
-                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-[#E2E8F0] hover:border-[#4F46E5] rounded-lg text-[#0F172A]"
+                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-[#E2E8F0] hover:border-[#075F53] rounded-lg text-[#0F172A]"
                   >
                     {preset.label}
                   </button>
@@ -1490,8 +1490,8 @@ export function GovernmentServiceWorkspaces({ tool }: GovernmentServiceWorkspace
 
             {dlRes.valid && (
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl border border-[#4F46E5]/30 bg-[#4F46E5]/5">
-                  <span className="text-xs font-semibold text-[#4F46E5] flex items-center gap-1">
+                <div className="p-4 rounded-xl border border-[#075F53]/30 bg-[#075F53]/5">
+                  <span className="text-xs font-semibold text-[#075F53] flex items-center gap-1">
                     <CalendarDays className="w-3.5 h-3.5" />
                     <span>Expected Completion Date</span>
                   </span>

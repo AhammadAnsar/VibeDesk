@@ -1,0 +1,47 @@
+{
+  "edition": "v2026-01",
+  "retrievedDate": "2026-05-01",
+  "sources": [
+    {
+      "name": "Bangladesh Bureau of Statistics (BBS) Geocode Reference & DGHS Location Registry Structure",
+      "publisher": "Bangladesh Bureau of Statistics (SID) / DGHS",
+      "urls": [
+        "https://en.info.dghs.gov.bd/technical-support/location-registry/",
+        "https://file.portal.gov.bd/media/a843c98f-964e-4de5-a7a4-f0732be76fa2/uploaded-files/2024-01-31-15-51-b53c55dd692233ae401ba013060b9cbb.pdf"
+      ],
+      "reuseTerms": "Public official administrative names and BBS numeric geocodes."
+    },
+    {
+      "name": "Bangladesh Post Postcode Directory",
+      "publisher": "Directorate of Posts (Bangladesh Post Office)",
+      "urls": [
+        "https://bdpost.gov.bd/pages/static-pages/6922dda9933eb65569e15c94"
+      ],
+      "reuseTerms": "Public official 4-digit postal codes and post office names."
+    }
+  ],
+  "importScript": "scripts/build-bd-address-shards.mjs",
+  "integrityChecks": [
+    "Rejected duplicate composite IDs across divisions, districts, upazilas, units, and post offices",
+    "Verified strict parent-child foreign keys with zero orphans",
+    "Verified post office unit links belong strictly to the same upazila and district (zero cross-district leaks)"
+  ],
+  "counts": {
+    "divisions": 8,
+    "districts": 64,
+    "upazilasAndThanas": 523,
+    "metroThanas": 28,
+    "verifiedUnits": 96,
+    "verifiedPostOffices": 105,
+    "unitScopedPostOffices": 30,
+    "upazilaScopedPostOffices": 75,
+    "upazilasWithVerifiedUnits": 19,
+    "upazilasWithoutVerifiedUnits": 504,
+    "upazilasWithPostOffices": 78,
+    "upazilasWithoutPostOffices": 445
+  },
+  "coverageDisclosure": {
+    "en": "Full nationwide coverage for all 8 divisions, 64 districts, and 523 upazilas/metropolitan thanas (28 urban city thanas). Verified union/municipality/ward lists cover 19 upazilas/thanas (96 units), and verified Bangladesh Post entries cover 78 upazilas/thanas (105 post offices: 30 unit-linked, 75 upazila-scoped). Where union or post-office mappings are not yet verified in this static edition (504 upazilas without union list; 445 upazilas without postcode list), manual entry remains fully open and upazila-level post offices are explicitly labeled \"Upazila Post Office\" rather than silently assigned to every union.",
+    "bn": "সারা বাংলাদেশের ৮টি বিভাগ, ৬৪টি জেলা এবং 523টি উপজেলা/মেট্রোপলিটন থানা পূর্ণাঙ্গভাবে যুক্ত আছে। যাচাইকৃত ইউনিয়ন/পৌরসভা/ওয়ার্ড তালিকা 19টি উপজেলা/থানায় (96টি ইউনিট) এবং যাচাইকৃত ডাকঘর তালিকা 78টি উপজেলা/থানায় (105টি ডাকঘর) রয়েছে। যেসব উপজেলায় ইউনিয়ন বা ডাকঘরের সম্পূর্ণ ম্যাপিং এখনো যুক্ত হয়নি, সেখানে সরাসরি হাতে লেখার সুযোগ খোলা আছে এবং শুধু উপজেলা পর্যায়ের ডাকঘরকে \"উপজেলার ডাকঘর\" হিসেবে স্পষ্টভাবে চিহ্নিত করা হয়েছে।"
+  }
+}

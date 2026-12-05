@@ -4,6 +4,8 @@
  * Only tools with status === 'published' are exposed as active tools on the public portal.
  */
 
+import { BATCH_3_4_5_CALCULATOR_TOOLS } from './calculatorBatch345Entries';
+
 export type ToolCategorySlug =
   | 'pdf'
   | 'images'
@@ -71,7 +73,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description:
       'Combine, split, reorder, rotate, watermark, and convert PDF documents directly in your browser without uploading files to external servers.',
     icon: 'FileText',
-    accentColor: '#4F46E5',
+    accentColor: '#075F53',
     subcategories: [
       'Organize PDF',
       'Convert PDF',
@@ -120,7 +122,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description:
       'Practical, high-precision calculators for everyday arithmetic, percentages, financial loans, tax rates, and calendar date durations.',
     icon: 'Calculator',
-    accentColor: '#4F46E5',
+    accentColor: '#075F53',
     subcategories: ['Everyday', 'Financial', 'Date & Time', 'Government Services & Fees'],
     faqs: [
       {
@@ -159,7 +161,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description:
       'Clean utilities for comparing text diffs, counting words and reading time, converting text case, formatting JSON, and deduplicating lines.',
     icon: 'Code2',
-    accentColor: '#4F46E5',
+    accentColor: '#075F53',
     subcategories: ['Analysis & Diff', 'Text Manipulation', 'Developer Formatting'],
     faqs: [
       {
@@ -753,159 +755,250 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   // ==========================================
   {
     id: 'percentage-calculator',
-    name: 'Percentage Calculator',
+    name: 'শতকরা (পার্সেন্টেজ) ক্যালকুলেটর ও হাতে হিসাবের নিয়ম',
     slug: 'percentage',
+    aliases: ['percentage-calculator', 'shotkora-calculator'],
     category: 'calculators',
     subcategory: 'Everyday',
     icon: 'Percent',
-    shortDescription: 'Calculate percentages of numbers, percentage change, and ratios instantaneously.',
+    shortDescription: 'যেকোনো সংখ্যার শতকরা, লাভ-ক্ষতির হার, শতকরা বৃদ্ধি/হ্রাস ও হাতে হিসাব করার ধাপ দেখুন।',
     introduction:
-      'Solve all common percentage questions in one unified view: find X% of Y, determine what percentage X is of Y, and calculate percentage increase or decrease.',
-    searchKeywords: ['calculate percentage', 'percent change', 'percentage increase', 'percentage decrease', 'what percent of'],
-    supportedInputs: ['Numerical values'],
-    supportedOutputs: ['Formatted percentage results with formulas'],
+      'শতকরা হার নির্ণয়, কোনো সংখ্যার X% কত, X হলো Y-এর কত শতাংশ এবং শতাংশ বৃদ্ধি বা হ্রাস—প্রতিটি সূত্রের হাতে হিসাব করার ধাপসহ তাৎক্ষণিক ফলাফল পান।',
+    searchKeywords: [
+      'calculate percentage',
+      'percent change',
+      'percentage increase',
+      'percentage decrease',
+      'what percent of',
+      'percentage calculator',
+      'শতকরা ক্যালকুলেটর',
+      'পার্সেন্টেজ ক্যালকুলেটর',
+      'পার্সেন্ট বের করার নিয়ম',
+      'শতকরা বের করার নিয়ম',
+      'ক্যালকুলেটরে শতকরা বের করার নিয়ম',
+      'ক্যালকুলেটরে পার্সেন্টেজ বের করার নিয়ম',
+      'shotkora',
+      'percentage hisab',
+    ],
+    supportedInputs: ['সংখ্যা ও শতকরা হার (বাংলা বা ইংরেজি অঙ্ক)'],
+    supportedOutputs: ['শতকরা ফলাফল ও হাতে হিসাবের ধাপ'],
     workspaceType: 'calculator',
     processingEngine: 'Precision floating-point arithmetic engine',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-09-11',
     featuredPriority: 4,
     verifiedCapabilities: [
       'Simultaneous calculation of 4 core percentage formulas',
+      'Live step-by-step manual calculation guide in Bangla and English',
       'One-click copy for any computed result',
-      'Transparent formula display for verification',
     ],
-    limitations: ['Division by zero returns 0 with a clear indicator when the base value is 0'],
+    limitations: ['Division by zero returns a clear indicator when the base value is 0'],
     instructions: [
       'Enter your X and Y values in the input fields.',
-      'Review the instant results across all four percentage scenarios below.',
+      'Review the instant results across all four percentage scenarios and manual steps below.',
       'Click the copy button beside any result to copy it to your clipboard.',
     ],
     faqs: [
       {
-        question: 'What is the difference between percentage change and percentage difference?',
-        answer: 'Percentage change measures directional growth or decline from a starting value X to Y, whereas percentage difference compares the absolute gap between two values relative to their average.',
+        question: 'ক্যালকুলেটরে শতকরা বা পার্সেন্টেজ কীভাবে বের করতে হয়?',
+        answer:
+          'কোনো সংখ্যার X% বের করতে সংখ্যাটিকে X দিয়ে গুণ করে ১০০ দিয়ে ভাগ করুন। যেমন ১,৫০০ এর ১৫% = (১,৫০০ × ১৫) ÷ ১০০ = ২২৫।',
       },
     ],
     seoMetadata: {
-      title: 'Percentage Calculator – Percent of Value & % Change | VibeDesk',
-      description: 'Free online percentage calculator. Instantly find X% of Y, percentage increase/decrease, and ratios with clear formulas.',
+      title: 'শতকরা (পার্সেন্টেজ) ক্যালকুলেটর ও হাতে হিসাবের নিয়ম | VibeDesk',
+      description: 'সহজেই শতকরা হার, বৃদ্ধি/হ্রাস, ছাড় ও হাতে হিসাবের ধাপসহ পার্সেন্টেজ নির্ণয় করুন।',
     },
   },
   {
     id: 'basic-calculator',
-    name: 'Basic & Expression Calculator',
+    name: 'সাধারণ, সায়েন্টিফিক ও বাইনারি ক্যালকুলেটর',
     slug: 'basic-calculator',
+    aliases: ['scientific-calculator', 'binary-calculator', 'online-calculator'],
     category: 'calculators',
     subcategory: 'Everyday',
     icon: 'Calculator',
-    shortDescription: 'Fast arithmetic keypad and parenthetical expression calculator with tape history.',
+    shortDescription: 'দৈনন্দিন যোগ-বিয়োগ, সায়েন্টিফিক (DEG/RAD, sin, cos, log, পাওয়ার) ও বাইনারি সংখ্যা রূপান্তর ও যোগ-বিয়োগ।',
     introduction:
-      'Perform everyday arithmetic with keyboard or keypad controls, parenthetical grouping, percentages, and a clickable calculation tape so you never lose track of previous steps.',
-    searchKeywords: ['math calculator', 'online calculator', 'adding machine', 'arithmetic keypad'],
-    supportedInputs: ['Numbers, +, -, ×, ÷, (), %'],
-    supportedOutputs: ['Evaluated result and session tape history'],
+      'একই জায়গায় সাধারণ হিসাব, সায়েন্টিফিক ফাংশন (sin, cos, tan, log, ln, √, পাওয়ার, ফ্যাক্টোরিয়াল) এবং বাইনারি-ডেসিমাল-অক্টাল-হেক্সাডেসিমাল রূপান্তর ও বাইনারি যোগ-বিয়োগ করুন।',
+    searchKeywords: [
+      'math calculator',
+      'online calculator',
+      'adding machine',
+      'arithmetic keypad',
+      'scientific calculator',
+      'binary calculator',
+      'ক্যালকুলেটর',
+      'অনলাইন ক্যালকুলেটর',
+      'সাইন্টিফিক ক্যালকুলেটর',
+      'সায়েন্টিফিক ক্যালকুলেটর',
+      'বাইনারি ক্যালকুলেটর',
+      'বাইনারি যোগ ক্যালকুলেটর',
+      'হিসাব করার ক্যালকুলেটর',
+      'যোগ বিয়োগ গুণ ভাগ ক্যালকুলেটর',
+      'ফ্রি ক্যালকুলেটর',
+      'গুগল ক্যালকুলেটর',
+      'ডিজিটাল ক্যালকুলেটর',
+      'বৈজ্ঞানিক ক্যালকুলেটর',
+      'ক্যালকুলেটর বড়',
+      'ক্যালকুলেটর বড়',
+    ],
+    supportedInputs: ['Numbers, +, -, ×, ÷, (), %, sin/cos/tan/log/ln/sqrt, Binary/Octal/Hex'],
+    supportedOutputs: ['Evaluated result, tape history, base conversions, and binary arithmetic'],
     workspaceType: 'calculator',
-    processingEngine: 'Shunting-yard deterministic expression parser',
+    processingEngine: 'Deterministic recursive-descent scientific & binary arithmetic engine',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-09-15',
     verifiedCapabilities: [
-      'Supports full keyboard input and clickable keypad',
-      'Respects standard operator precedence and parentheses',
-      'Session calculation tape with one-click recall and copy',
+      'Standard arithmetic keypad with full keyboard input and clickable session tape',
+      'Scientific mode with DEG/RAD switch, trig, log, ln, roots, powers, factorial, and π/e constants',
+      'Binary arithmetic (+, −, ×, ÷) and Base 2 / 8 / 10 / 16 converter',
     ],
-    limitations: ['Designed for arithmetic and business math; use specialized calculators for amortization'],
+    limitations: ['Designed for general arithmetic, scientific math, and integer binary operations'],
     instructions: [
-      'Type an arithmetic expression using your keyboard or click the calculator buttons.',
-      'Press Enter or "=" to record the calculation into the history tape.',
-      'Click any history entry to reuse its value or copy the result.',
+      'সাধারণ, সায়েন্টিফিক বা বাইনারি ট্যাব বেছে নিন।',
+      'কিবোর্ড বা বাটন চেপে মান লিখুন এবং ফলাফল দেখুন।',
     ],
     faqs: [
       {
-        question: 'Does the calculator follow order of operations (PEMDAS/BODMAS)?',
-        answer: 'Yes. Multiplication and division are evaluated before addition and subtraction, and parentheses take top priority.',
+        question: 'সায়েন্টিফিক মোডে DEG ও RAD এর পার্থক্য কী?',
+        answer:
+          'DEG মোডে sin(30) ডিগ্রি হিসেবে ০.৫ দেয়, আর RAD মোডে কোণ রেডিয়ান হিসেবে হিসাব হয়।',
       },
     ],
     seoMetadata: {
-      title: 'Basic Online Calculator with History Tape | VibeDesk',
-      description: 'Clean, fast online calculator supporting parentheses, percentages, keyboard shortcuts, and calculation history.',
+      title: 'অনলাইন সাধারণ, সায়েন্টিফিক ও বাইনারি ক্যালকুলেটর | VibeDesk',
+      description: 'সাধারণ যোগ-বিয়োগ, সায়েন্টিফিক (DEG/RAD, sin, cos, log) এবং বাইনারি যোগ ও সংখ্যা রূপান্তর একসাথে করুন।',
     },
   },
   {
     id: 'loan-emi-calculator',
-    name: 'Loan & Mortgage EMI Calculator',
+    name: 'ব্যাংক লোন ও ইএমআই (EMI) ক্যালকুলেটর — বাংলাদেশ',
     slug: 'loan-calculator',
+    aliases: ['emi-calculator', 'bank-loan-calculator-bd', 'car-loan-calculator-bd'],
     category: 'calculators',
     subcategory: 'Financial',
     icon: 'Landmark',
-    shortDescription: 'Calculate monthly loan payments, total interest cost, and amortization breakdown.',
+    shortDescription: 'মাসিক কিস্তি (EMI), মোট সুদ, রিডিউসিং বনাম ফ্ল্যাট রেট তুলনা এবং বাংলাদেশের ব্যাংক প্রিসেট (সম্পাদনাযোগ্য)।',
     introduction:
-      'Estimate monthly installment payments (EMI) for mortgages, auto loans, or personal loans with a clear visual breakdown of principal versus total interest and a 12-month amortization preview.',
-    searchKeywords: ['loan calculator', 'emi calculator', 'mortgage payment', 'interest calculator', 'amortization'],
-    supportedInputs: ['Loan Amount, Annual Interest Rate (%), Loan Term (Months or Years)'],
-    supportedOutputs: ['Monthly EMI, Total Interest, Total Payable, Amortization Schedule'],
+      'বাংলাদেশের বিভিন্ন ব্যাংকের প্রচলিত সুদের হারের ধারণা (সম্পাদনাযোগ্য) ধরে পার্সোনাল, হোম, গাড়ি বা কৃষি লোনের মাসিক কিস্তি (EMI), রিডিউসিং বনাম ফ্ল্যাট সুদের পার্থক্য ও ১২ মাসের কিস্তি সূচি হিসাব করুন।',
+    searchKeywords: [
+      'loan calculator',
+      'emi calculator',
+      'mortgage payment',
+      'interest calculator',
+      'amortization',
+      'bank loan calculator bd',
+      'লোন ক্যালকুলেটর',
+      'ব্যাংক লোন ক্যালকুলেটর',
+      'ইএমআই ক্যালকুলেটর',
+      'কিস্তি ক্যালকুলেটর',
+      'সুদের হিসাব ক্যালকুলেটর',
+      'সোনালী ব্যাংক লোন ক্যালকুলেটর',
+      'অগ্রণী ব্যাংক লোন ক্যালকুলেটর',
+      'জনতা ব্যাংক লোন ক্যালকুলেটর',
+      'রূপালী ব্যাংক লোন ক্যালকুলেটর',
+      'ব্র্যাক ব্যাংক লোন ক্যালকুলেটর',
+      'সিটি ব্যাংক লোন ক্যালকুলেটর',
+      'ডাচ বাংলা ব্যাংক লোন ক্যালকুলেটর',
+      'ইসলামী ব্যাংক লোন ক্যালকুলেটর',
+      'কমিউনিটি ব্যাংক লোন ক্যালকুলেটর',
+      'প্রাইম ব্যাংক লোন ক্যালকুলেটর',
+      'পুবালী ব্যাংক লোন ক্যালকুলেটর',
+      'কৃষি ব্যাংক লোন ক্যালকুলেটর',
+      'হোম লোন ক্যালকুলেটর',
+      'পার্সোনাল লোন ক্যালকুলেটর',
+      'গাড়ির লোন ক্যালকুলেটর',
+    ],
+    supportedInputs: ['ঋণের পরিমাণ (টাকা), বার্ষিক সুদের হার (%), মেয়াদ (মাস বা বছর), সুদের ধরন'],
+    supportedOutputs: ['মাসিক কিস্তি (EMI), মোট সুদ, মোট পরিশোধ, ফ্ল্যাট বনাম রিডিউসিং তুলনা ও অ্যামর্টাইজেশন সূচি'],
     workspaceType: 'calculator',
-    processingEngine: 'Reducing-balance amortization engine',
+    processingEngine: 'Reducing-balance & flat-rate amortization comparison engine',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-09-20',
     featuredPriority: 8,
     verifiedCapabilities: [
-      'Instant monthly EMI, total interest, and principal/interest ratio bar',
+      'Editable reference presets for major Bangladeshi banks (always customizable to your offer letter)',
+      'Side-by-side Reducing Balance vs. Flat Rate interest comparison',
       'First 12-month principal vs. interest amortization schedule table',
     ],
-    limitations: ['Assumes a fixed interest rate compounded monthly without external insurance or escrow fees'],
+    limitations: ['Bank interest rates change periodically; always enter the exact rate from your sanction letter'],
     instructions: [
-      'Enter your loan principal amount, annual interest rate (%), and tenure in months.',
-      'Inspect your monthly payment and total interest breakdown immediately.',
-      'Review the month-by-month amortization table below.',
+      'ঋণের পরিমাণ, বার্ষিক সুদের হার ও মেয়াদ লিখুন বা সম্পাদনাযোগ্য ব্যাংক প্রিসেট বেছে নিন।',
+      'মাসিক কিস্তি (EMI), মোট সুদ এবং রিডিউসিং বনাম ফ্ল্যাট রেটের তুলনা দেখুন।',
     ],
     faqs: [
       {
-        question: 'Can I calculate a zero-interest (0% APR) installment plan?',
-        answer: 'Yes. Setting the annual interest rate to 0% divides the principal evenly across the selected number of months.',
+        question: 'রিডিউসিং ব্যালেন্স এবং ফ্ল্যাট রেট সুদের পার্থক্য কী?',
+        answer:
+          'রিডিউসিং ব্যালেন্স পদ্ধতিতে প্রতি মাসে মূল ঋণ কমার সাথে সাথে সুদও কমে। ফ্ল্যাট রেটে পুরো মেয়াদ জুড়ে মূল টাকার ওপর একই হারে সুদ ধরা হয়, ফলে মোট সুদ অনেক বেশি পড়ে।',
       },
     ],
     seoMetadata: {
-      title: 'Loan & EMI Calculator – Monthly Payment & Interest Breakdown | VibeDesk',
-      description: 'Calculate monthly loan EMI, total interest payable, and view an amortization schedule instantly.',
+      title: 'ব্যাংক লোন ও ইএমআই (EMI) ক্যালকুলেটর বাংলাদেশ — কিস্তি ও সুদের হিসাব | VibeDesk',
+      description: 'সোনালী, ব্র্যাক, সিটি, ডাচ-বাংলা ও অন্যান্য ব্যাংকের লোনের মাসিক কিস্তি (EMI), মোট সুদ ও রিডিউসিং বনাম ফ্ল্যাট রেট তুলনা করুন।',
     },
   },
   {
     id: 'date-difference-calculator',
-    name: 'Date Difference & Working Days',
+    name: 'তারিখ ও সময় ক্যালকুলেটর (কর্মদিবস ও ঘণ্টা-মিনিট)',
     slug: 'date-calculator',
+    aliases: ['time-calculator', 'working-days-calculator', 'somoy-calculator'],
     category: 'calculators',
     subcategory: 'Date & Time',
     icon: 'CalendarDays',
-    shortDescription: 'Calculate exact years, months, days, and Mon–Fri working days between two dates.',
+    shortDescription: 'দুটি তারিখের ব্যবধান, বাংলাদেশ (শুক্র–শনি) কর্মদিবস, তারিখ যোগ-বিয়োগ এবং সময় (ঘণ্টা-মিনিট) হিসাব করুন।',
     introduction:
-      'Find the exact calendar duration between any two dates broken down into years, months, and days, as well as total weeks, business working days (Monday–Friday), and weekend days.',
-    searchKeywords: ['date calculator', 'days between dates', 'working days calculator', 'age calculator', 'date duration'],
-    supportedInputs: ['Start Date (YYYY-MM-DD)', 'End Date (YYYY-MM-DD)'],
-    supportedOutputs: ['Total days, Y/M/D breakdown, Working days, Weekend days'],
+      'যেকোনো দুটি তারিখের মধ্যে বছর-মাস-দিন ও বাংলাদেশ (শুক্র–শনি) বা আন্তর্জাতিক (শনি–রবি) কর্মদিবস গণনা করুন, নির্দিষ্ট তারিখে দিন/মাস/বছর যোগ-বিয়োগ করুন এবং দুটি সময়ের মধ্যবর্তী ঘণ্টা-মিনিট (নাইট শিফটসহ) বের করুন।',
+    searchKeywords: [
+      'date calculator',
+      'days between dates',
+      'working days calculator',
+      'date duration',
+      'ডেট ক্যালকুলেটর',
+      'বছর ক্যালকুলেটর',
+      'তারিখ ক্যালকুলেটর',
+      'time calculator',
+      'তারিখ ক্যালকুলেটর',
+      'সময় ক্যালকুলেটর',
+      'সময় ক্যালকুলেটর',
+      'দিন হিসাব করার ক্যালকুলেটর',
+      'কর্মদিবস ক্যালকুলেটর',
+      'ঘণ্টা মিনিট ক্যালকুলেটর',
+      'মাসের হিসাব ক্যালকুলেটর',
+      'somoy calculator',
+      'tarikh calculator',
+    ],
+    supportedInputs: ['শুরু ও শেষ তারিখ, দিন/মাস/বছর যোগ-বিয়োগ অথবা শুরু ও শেষ সময় (HH:MM)'],
+    supportedOutputs: ['বছর-মাস-দিন ব্যবধান, শুক্র–শনি কর্মদিবস, নতুন তারিখ ও মোট ঘণ্টা-মিনিট'],
     workspaceType: 'calculator',
-    processingEngine: 'UTC calendar & weekday interval calculator',
+    processingEngine: 'UTC calendar, BD Fri–Sat weekday, and 24-hour time interval engine',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-09-26',
     verifiedCapabilities: [
       'Exact Year, Month, Day calendar span accounting for leap years',
-      'Automatic Monday–Friday business days vs. weekend days count',
-      'Optional toggle to include the end date (+1 day inclusive)',
+      'Bangladesh (Friday–Saturday) and International (Saturday–Sunday) weekend presets',
+      'Date add/subtract and Time Interval calculator with overnight shift support',
     ],
-    limitations: ['Working day counts exclude Saturdays and Sundays but do not subtract regional public holidays'],
+    limitations: ['Working day counts exclude weekly holidays; gazetted public holidays are not automatically subtracted'],
     instructions: [
-      'Pick a Start Date and End Date (or click "Today" to anchor to the current date).',
-      'Optionally check "Include end date" if counting inclusive project days.',
-      'Read the calendar breakdown, total days, and business working days.',
+      'তারিখের ব্যবধান, তারিখ যোগ-বিয়োগ বা সময় হিসাব ট্যাব নির্বাচন করুন।',
+      'প্রয়োজনীয় তারিখ বা সময় দিয়ে ফলাফল দেখুন।',
     ],
     faqs: [
       {
-        question: 'Can I use this as an Age Calculator?',
-        answer: 'Yes. Set your birth date as the Start Date and today as the End Date to see your exact age in years, months, and days.',
+        question: 'বাংলাদেশের সাপ্তাহিক ছুটি কি কর্মদিবস থেকে বাদ যায়?',
+        answer:
+          'হ্যাঁ। ডিফল্টভাবে বাংলাদেশের শুক্র–শনি সাপ্তাহিক ছুটি বাদ দিয়ে কর্মদিবস হিসাব করা হয়; চাইলে আন্তর্জাতিক শনি–রবি অপশনও বেছে নেওয়া যায়।',
       },
     ],
     seoMetadata: {
-      title: 'Date Difference & Working Days Calculator | VibeDesk',
-      description: 'Count total days, years/months/days, and Monday-Friday working days between any two calendar dates.',
+      title: 'তারিখ, কর্মদিবস (শুক্র–শনি) ও সময় ক্যালকুলেটর | VibeDesk',
+      description: 'দুটি তারিখের ব্যবধান, বাংলাদেশের শুক্র–শনি কর্মদিবস, তারিখ যোগ-বিয়োগ ও ঘণ্টা-মিনিট হিসাব করুন।',
     },
   },
   {
@@ -1006,6 +1099,10 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
       'kg to lbs',
       'celsius to fahrenheit',
       'gb to mb',
+      'সেলসিয়াস থেকে ফারেনহাইট ক্যালকুলেটর',
+      'পাউন্ড টু কেজি ক্যালকুলেটর',
+      'কনভার্টার ক্যালকুলেটর',
+      'একক রূপান্তর ক্যালকুলেটর',
     ],
     supportedInputs: ['Numerical value + Source Unit'],
     supportedOutputs: ['Target Unit value + full category conversion table'],
@@ -1342,162 +1439,234 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   // ==========================================
   {
     id: 'age-calculator',
-    name: 'Age & BD Govt Job Age Eligibility Calculator',
+    name: 'বয়স ক্যালকুলেটর — জন্মতারিখ, চাকরির কাট-অফ ও বয়সের পার্থক্য',
     slug: 'age-calculator',
-    aliases: ['govt-job-age-calculator', 'bcs-age-calculator', 'job-age-calculator'],
+    aliases: [
+      'govt-job-age-calculator',
+      'bcs-age-calculator',
+      'job-age-calculator',
+      'birth-date-calculator',
+      'age-difference-calculator',
+    ],
     category: 'calculators',
     subcategory: 'Date & Time',
     icon: 'CalendarDays',
-    shortDescription: 'Calculate exact calendar age in years, months, and days, and verify Bangladesh Govt Job 32-year age eligibility.',
+    shortDescription:
+      'আজকের বা নির্দিষ্ট তারিখে পূর্ণ বয়স, সরকারি চাকরির ৩২ বছর কাট-অফ যাচাই, বয়স থেকে জন্মতারিখের পরিসর ও দুজনের বয়সের পার্থক্য হিসাব করুন।',
     introduction:
-      'Compute your exact completed age in calendar years, months, and days as of today or any job circular cutoff date, with instant verification against the official 32-year Bangladesh Government Job entry age limit.',
+      'জন্মতারিখ দিয়ে আজকের বা যেকোনো তারিখে বছর-মাস-দিনের নিখুঁত বয়স বের করুন। সরকারি চাকরির আবেদনের বয়সসীমা (৩২ বছর), পূর্ণ বয়স থেকে সম্ভাব্য জন্মতারিখের পরিসর এবং দুজনের বয়সের পার্থক্য হিসাব করুন।',
     searchKeywords: [
       'age calculator',
+      'এইজ ক্যালকুলেটর',
+      'বয়স ক্যালকুলেটর ২০২৫ বাংলা',
+      'বয়স ক্যালকুলেটর ২০২৬',
+      'boyos calculator',
+      'boyosh calculator',
+      'jonmo tarikh calculator',
       'govt job age calculator bd',
       'bcs age calculator',
       '32 years age limit calculator',
       'exact age in years months days',
       'বয়স ক্যালকুলেটর',
+      'বয়স ক্যালকুলেটর',
+      'বয়সের ক্যালকুলেটর',
+      'বসয় ক্যালকুলেটর',
+      'এজ ক্যালকুলেটর',
+      'বয়স বের করার ক্যালকুলেটর',
+      'বয়স নির্ণয় ক্যালকুলেটর',
+      'বয়স হিসাব করার ক্যালকুলেটর',
+      'জন্ম তারিখ দিয়ে বয়স ক্যালকুলেটর',
+      'চাকরির বয়স বের করার ক্যালকুলেটর',
+      'জন্ম তারিখ বের করার ক্যালকুলেটর',
+      'জন্ম তারিখ ক্যালকুলেটর',
+      'জন্ম ক্যালকুলেটর',
+      'বয়সের পার্থক্য ক্যালকুলেটর',
+      'ক্যালকুলেটর বয়স',
+      'ক্যালকুলেটর বয়স হিসাব',
     ],
-    supportedInputs: ['Date of Birth, Reference / Circular Cutoff Date, Max Age Limit (32 / 30 / 35 years)'],
-    supportedOutputs: ['Completed Years, Months, Days + Total Days + Next Birthday + Job Eligibility Status'],
+    supportedInputs: [
+      'জন্মতারিখ, নির্দিষ্ট তারিখ বা সার্কুলার কাট-অফ, পূর্ণ বছর/মাস/দিন অথবা দুই ব্যক্তির জন্মতারিখ',
+    ],
+    supportedOutputs: [
+      'বছর-মাস-দিনে পূর্ণ বয়স, চাকরির যোগ্যতা, সম্ভাব্য জন্মতারিখের পরিসর ও বয়সের পার্থক্য',
+    ],
     workspaceType: 'calculator',
-    processingEngine: 'True calendar month-boundary & leap-year date engine',
-    engineId: 'calendar-age-bd-v1',
-    policyVersion: 'BD Govt Public Service Entry Age Ordinance (18 Nov 2024 – Max 32 Years)',
-    localeSupport: ['en', 'bn'],
+    processingEngine: 'Civil Gregorian Calendar & Leap-Year Age Engine (UTC Date-Only)',
+    engineId: 'calendar-age-bd-v2',
+    policyVersion: 'সরকারি চাকরিতে প্রবেশের সর্বোচ্চ বয়সসীমা অধ্যাদেশ (১৮ নভেম্বর ২০২৪ — ৩২ বছর)',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-11-14',
-    featuredPriority: 5,
+    featuredPriority: 2,
     verifiedCapabilities: [
-      'True calendar-month arithmetic across 28/29/30/31-day months (never approximates with days ÷ 365)',
-      'Instant Bangladesh Government Job eligibility check against the official 32-year threshold (or custom 30/35-year circular rule)',
-      'Displays remaining eligible years, months, and days before reaching the maximum age cutoff',
+      '২৮/২৯/৩০/৩১ দিনের প্রকৃত মাস ও লিপ ইয়ার অনুযায়ী বছর-মাস-দিনের নিখুঁত হিসাব',
+      'সরকারি চাকরির ৩২ বছর (নভেম্বর ২০২৪ অধ্যাদেশ), ৩০ বছর, ৩৫ বছর বা কাস্টম কাট-অফ যাচাই',
+      'কেবল পূর্ণ বছর দিলে সম্ভাব্য জন্মতারিখের নিখুঁত পরিসর (সর্বনিম্ন থেকে সর্বোচ্চ তারিখ)',
+      'দুই ব্যক্তির বয়সের পার্থক্য বছর-মাস-দিন ও মোট দিনে নির্ণয়',
     ],
-    limitations: ['Always verify the exact "Age as of" cutoff date printed on the specific job circular'],
+    limitations: ['চাকরির সার্কুলারে উল্লিখিত নির্দিষ্ট কাট-অফ তারিখ সর্বদা যাচাই করে নিন'],
     instructions: [
-      'Enter your Date of Birth from your SSC certificate or National ID.',
-      'Set the "Age As Of / Circular Cutoff Date" (defaults to today).',
-      'Select the applicable Maximum Age Limit (32 Years standard BD Govt, 30 Years legacy, or 35 Years special quota) to view your exact age and eligibility.',
+      'প্রয়োজন অনুযায়ী বয়স হিসাব, চাকরির কাট-অফ, বয়স থেকে জন্মতারিখ বা বয়সের পার্থক্য বেছে নিন।',
+      'জন্মতারিখ ও প্রয়োজনীয় তারিখ বা পূর্ণ বছর লিখুন।',
+      'বয়স দেখুন বাটনে ক্লিক করে সাথে সাথে ফলাফল দেখুন ও কপি করুন।',
     ],
     faqs: [
       {
-        question: 'What is the current maximum age limit for government jobs in Bangladesh?',
+        question: 'সরকারি চাকরিতে প্রবেশের সর্বোচ্চ বয়সসীমা কত?',
         answer:
-          'Under the government ordinance issued in November 2024, the maximum entry age for Bangladesh Civil Service (BCS) and all public-sector government jobs is 32 years.',
+          '১৮ নভেম্বর ২০২৪ তারিখের অধ্যাদেশ অনুযায়ী বিসিএসসহ সকল সরকারি, স্বায়ত্তশাসিত ও সংবিধিবদ্ধ চাকরিতে প্রবেশের সর্বোচ্চ বয়সসীমা ৩২ বছর।',
+      },
+      {
+        question: 'শুধু পূর্ণ বছর দিলে জন্মতারিখ কেন একটি পরিসর হিসেবে দেখায়?',
+        answer:
+          'নির্দিষ্ট তারিখে কারও বয়স শুধু "২৫ বছর" জানা থাকলে তিনি ঐ তারিখের ২৫ বছর আগে থেকে ২৬ বছর আগের পরের দিন পর্যন্ত যেকোনো দিন জন্মগ্রহণ করতে পারেন। তাই নির্দিষ্ট তারিখ অনুমান না করে প্রকৃত সম্ভাব্য পরিসর দেখানো হয়।',
       },
     ],
     seoMetadata: {
-      title: 'Age Calculator & BD Govt Job Age Eligibility (32 Years Limit) | VibeDesk',
+      title: 'বয়স ক্যালকুলেটর — জন্মতারিখ, চাকরির বয়স (৩২ বছর) ও বয়সের পার্থক্য | VibeDesk',
       description:
-        'Calculate exact age in years, months, and days for BCS, Teletalk, and bank job circulars. Verify eligibility against the 32-year Bangladesh government job limit.',
+        'জন্মতারিখ থেকে নিখুঁত বয়স হিসাব, সরকারি চাকরির ৩২ বছর কাট-অফ যাচাই, বয়স থেকে সম্ভাব্য জন্মতারিখ ও দুজনের বয়সের পার্থক্য বের করুন।',
     },
   },
   {
     id: 'gpa-cgpa-calculator',
-    name: 'SSC, HSC & University GPA / CGPA Calculator (BD)',
+    name: 'জিপিএ ও সিজিপিএ ক্যালকুলেটর (এসএসসি, এইচএসসি ও জাতীয় বিশ্ববিদ্যালয়)',
     slug: 'gpa-calculator',
     aliases: ['ssc-gpa-calculator', 'hsc-gpa-calculator', 'cgpa-calculator', 'nu-cgpa-calculator'],
     category: 'calculators',
     subcategory: 'Academic & Everyday',
     icon: 'Calculator',
-    shortDescription: 'Calculate Bangladesh Education Board SSC/HSC GPA (5.00 scale with 4th-subject bonus) and University CGPA (4.00 scale).',
+    shortDescription: 'বাংলাদেশ শিক্ষা বোর্ডের এসএসসি/এইচএসসি/দাখিল জিপিএ (৪র্থ বিষয়সহ ৫.০০ স্কেল) এবং জাতীয় বিশ্ববিদ্যালয় (অনার্স/ডিগ্রি/মাস্টার্স) সিজিপিএ (৪.০০ স্কেল)।',
     introduction:
-      'Compute official Bangladesh Education Board SSC, HSC, Dakhil, and Alim GPA on the 5.00 scale—including the official 4th/optional subject bonus rule—or switch to the 4.00 credit-weighted scale for National University (NU), public, and private universities.',
+      'এসএসসি, এইচএসসি, দাখিল ও আলিম পরীক্ষার ৪র্থ বিষয় বোনাসসহ জিপিএ (৫.০০ স্কেল), জাতীয় বিশ্ববিদ্যালয়ের বর্ষভিত্তিক অনার্স/ডিগ্রি/মাস্টার্স সিজিপিএ এবং ক্রেডিটভিত্তিক বিশ্ববিদ্যালয় সিজিপিএ (৪.০০ স্কেল) নির্ভুলভাবে হিসাব করুন।',
     searchKeywords: [
       'ssc gpa calculator',
       'hsc gpa calculator',
       'cgpa calculator bd',
       'national university cgpa calculator',
+      'nu honours cgpa calculator',
+      'nu degree cgpa calculator',
       '4th subject gpa rule',
       'জিপিএ ক্যালকুলেটর',
+      'সিজিপিএ ক্যালকুলেটর',
+      'সিজিপিএ বের করার ক্যালকুলেটর',
+      'এসএসসি জিপিএ ক্যালকুলেটর',
+      'এইচএসসি জিপিএ ক্যালকুলেটর',
+      'জাতীয় বিশ্ববিদ্যালয় সিজিপিএ ক্যালকুলেটর',
+      'অনার্স সিজিপিএ ক্যালকুলেটর',
+      'ডিগ্রি সিজিপিএ ক্যালকুলেটর',
+      'মাস্টার্স সিজিপিএ ক্যালকুলেটর',
+      'gpa hisab',
+      'cgpa hisab',
     ],
-    supportedInputs: ['Subject letter grades (A+ to F) or course credits & grade points'],
-    supportedOutputs: ['GPA With 4th Subject, GPA Without 4th Subject, Overall Letter Grade, or Cumulative CGPA'],
+    supportedInputs: ['বোর্ড গ্রেড (A+ থেকে F), বর্ষভিত্তিক সিজিপিএ অথবা কোর্স ক্রেডিট ও গ্রেড পয়েন্ট'],
+    supportedOutputs: ['৪র্থ বিষয়সহ/ছাড়া জিপিএ, সামগ্রিক গ্রেড অথবা জাতীয় বিশ্ববিদ্যালয়/সেমিস্টার সিজিপিএ'],
     workspaceType: 'calculator',
-    processingEngine: 'BD Education Board 5.00 & UGC 4.00 grading engine',
-    engineId: 'bd-academic-gpa-v1',
-    policyVersion: 'Bangladesh Inter-Education Board 5.00 Grading Policy & UGC 4.00 Scale',
-    localeSupport: ['en', 'bn'],
+    processingEngine: 'BD Education Board 5.00, NU Year-Wise & UGC 4.00 grading engine',
+    engineId: 'bd-academic-gpa-v2',
+    policyVersion: 'বাংলাদেশ শিক্ষা বোর্ড ৫.০০ গ্রেডিং নীতিমালা ও জাতীয় বিশ্ববিদ্যালয় / ইউজিসি ৪.০০ স্কেল',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-11-15',
     featuredPriority: 6,
     verifiedCapabilities: [
-      'Official Bangladesh Board 5.00 scale (A+ = 5.00, A = 4.00, A- = 3.50, B = 3.00, C = 2.00, D = 1.00, F = 0.00)',
-      'Exact 4th/Optional Subject bonus calculation: adds grade points above 2.00 to total compulsory points (capped at 5.00)',
-      'Enforces compulsory fail rule: if any compulsory subject is F, overall GPA is 0.00 (failing optional 4th subject does not fail the student)',
+      'Official Bangladesh Board 5.00 scale with exact 4th-subject bonus above 2.00',
+      'National University Honours (4-year), Degree (3-year), and Masters presets',
       'University 4.00 credit-weighted Semester GPA and Cumulative CGPA mode',
     ],
     limitations: ['Private universities with custom grade tables can enter exact numeric grade points per course in 4.00 mode'],
     instructions: [
-      'Choose "SSC / HSC Board GPA (5.00 Scale)" or "University CGPA (4.00 Scale)".',
-      'Select the grade for each compulsory subject and your optional 4th subject (or enter course credits and grade points).',
-      'Review your GPA with and without the 4th subject bonus immediately.',
+      'এসএসসি/এইচএসসি, জাতীয় বিশ্ববিদ্যালয় অথবা সেমিস্টার/কোর্স সিজিপিএ ট্যাব বেছে নিন।',
+      'বিষয়ের গ্রেড বা বর্ষভিত্তিক জিপিএ লিখুন এবং সাথে সাথে ফলাফল দেখুন।',
     ],
     faqs: [
       {
-        question: 'How is the 4th (optional) subject calculated in SSC and HSC?',
+        question: 'এসএসসি ও এইচএসসিতে ৪র্থ (ঐচ্ছিক) বিষয়ের বোনাস কীভাবে যোগ হয়?',
         answer:
-          'In Bangladesh Education Boards, 2.00 points are subtracted from the 4th subject grade point. Any remaining points (up to +3.00 for an A+) are added as bonus points before dividing by the number of compulsory subjects, capped at GPA 5.00.',
+          '৪র্থ বিষয়ের গ্রেড পয়েন্ট থেকে ২.০০ বাদ দিয়ে অতিরিক্ত পয়েন্ট মূল বিষয়গুলোর মোট পয়েন্টের সাথে যোগ করে মূল বিষয়ের সংখ্যা দিয়ে ভাগ করা হয় (সর্বোচ্চ ৫.০০)।',
       },
     ],
     seoMetadata: {
-      title: 'SSC, HSC GPA & University CGPA Calculator Bangladesh (5.00 & 4.00 Scale) | VibeDesk',
+      title: 'জিপিএ ও সিজিপিএ ক্যালকুলেটর — এসএসসি, এইচএসসি ও জাতীয় বিশ্ববিদ্যালয় | VibeDesk',
       description:
-        'Calculate Bangladesh SSC, HSC, Dakhil, and Alim GPA with official 4th-subject bonus rules, plus 4.00 scale University & NU CGPA.',
+        '৪র্থ বিষয়ের বোনাসসহ এসএসসি-এইচএসসি জিপিএ এবং জাতীয় বিশ্ববিদ্যালয় অনার্স, ডিগ্রি ও মাস্টার্স সিজিপিএ হিসাব করুন।',
     },
   },
   {
     id: 'bd-land-calculator',
-    name: 'Bangladesh Land Area Calculator (শতক, কাঠা, বিঘা, একর)',
+    name: 'জমি পরিমাপ ও খতিয়ান অংশ ক্যালকুলেটর (শতক, কাঠা, বিঘা, আনা–গন্ডা)',
     slug: 'land-calculator',
-    aliases: ['land-area-calculator', 'katha-to-decimal', 'shotok-to-katha'],
+    aliases: [
+      'land-area-calculator',
+      'katha-to-decimal',
+      'shotok-to-katha',
+      'khatian-share-calculator',
+      'ana-gonda-calculator',
+    ],
     category: 'calculators',
     subcategory: 'Academic & Everyday',
     icon: 'Ruler',
-    shortDescription: 'Convert Bangladeshi land units (Shotok/Decimal, Katha, Bigha, Acre, Kani, Sq Ft) and calculate 4-sided plot area.',
+    shortDescription: 'শতক, কাঠা, বিঘা, একর, কানি রূপান্তর, ৪-বাহু প্লট মাপ এবং খতিয়ানের আনা–গন্ডা–কড়া–ক্রান্তি–তিল ও অযুতাংশ হিসাব।',
     introduction:
-      'Convert land measurements between Shotok/Decimal (শতক/শতাংশ = 435.6 sq ft), Katha (কাঠা = 720 sq ft), Bigha (বিঘা), Acre (একর), Kani (কানি), Chotak (ছটাক), Square Feet, and Square Meters, or enter four-sided plot dimensions in feet.',
+      'বাংলাদেশের জমি পরিমাপের সকল একক (শতক/শতাংশ, কাঠা, বিঘা, একর, কানি, ছটাক, বর্গফুট), ৪-বাহু জমির ক্ষেত্রফল এবং সিএস/এসএ/আরএস খতিয়ানের আনা–গন্ডা–কড়া–ক্রান্তি–তিল ও বিএস খতিয়ানের অযুতাংশ থেকে জমির প্রকৃত অংশ বের করুন।',
     searchKeywords: [
       'land calculator bd',
       'shotok to katha',
       'decimal to katha',
       'katha to square feet',
       'bigha to decimal',
+      'khatian calculator',
+      'ana gonda calculator',
+      'ojutangsho calculator',
       'জমি মাপার ক্যালকুলেটর',
+      'জমি পরিমাপ ক্যালকুলেটর',
+      'জমির হিসাব ক্যালকুলেটর',
+      'জমির হিসাব ক্যালকুলেটর অনলাইন',
+      'জায়গা জমির হিসাব ক্যালকুলেটর',
+      'জমির ক্যালকুলেটর',
+      'হিস্যা ক্যালকুলেটর',
+      'জমির হিস্যা ক্যালকুলেটর',
+      'ভূমি ক্যালকুলেটর',
+      'ভূমি জরিপ ক্যালকুলেটর',
+      'স্কয়ার ফিট ক্যালকুলেটর',
       'শতাংশ ও কাঠার হিসাব',
+      'খতিয়ান হিসাব ক্যালকুলেটর',
+      'খতিয়ানের অংশ বের করার নিয়ম',
+      'আনা গন্ডা কড়া ক্রান্তি তিল ক্যালকুলেটর',
+      'অযুতাংশ হিসাব ক্যালকুলেটর',
+      'jomi mapar calculator',
+      'shotok katha bigha',
     ],
-    supportedInputs: ['Any land unit value OR North/South/East/West plot lengths in feet'],
-    supportedOutputs: ['Simultaneous breakdown in Shotok (Decimal), Katha, Bigha, Acre, Kani, Chotak, Sq Ft, and Sq Meter'],
+    supportedInputs: ['জমির একক মান, ৪ বাহুর দৈর্ঘ্য (ফুট), অথবা খতিয়ানের আনা-গন্ডা-কড়া-ক্রান্তি-তিল / অযুতাংশ'],
+    supportedOutputs: ['শতক, কাঠা, বিঘা, একর, কানি, ছটাক, বর্গফুট ও খতিয়ান অনুযায়ী প্রাপ্ত জমির অংশ'],
     workspaceType: 'calculator',
-    processingEngine: 'Official BD Land Survey Equivalence Engine (1 Decimal = 435.6 sq ft, 1 Standard Katha = 720 sq ft)',
-    engineId: 'bd-land-survey-v1',
-    policyVersion: 'DLRS Standard Land Survey Units (1 Shotok = 435.6 sq ft, 1 Katha = 720 sq ft)',
-    localeSupport: ['en', 'bn'],
+    processingEngine: 'Official BD Land Survey & Khatian Share Engine (16 Ana = 76,800 Til; 1.0000 = 10,000 Ojutangsho)',
+    engineId: 'bd-land-survey-v2',
+    policyVersion: 'ডিএলআরএস (DLRS) মানক একক (১ শতক = ৪৩৫.৬ বর্গফুট, সরকারি ১ কাঠা = ৭২০ বর্গফুট)',
+    localeSupport: ['bn', 'en'],
     status: 'published',
     publishedAt: '2026-11-16',
-     verifiedCapabilities: [
-      'Instant conversion across Shotok/Decimal (435.6 sq ft), Standard Katha (720 sq ft), Bigha (20 Katha), Acre (100 Decimal), Kani, Chotak, Sq Ft, and Sq Meter',
-      '4-Sided Plot Area Calculator using average opposite sides: ((North + South) ÷ 2) × ((East + West) ÷ 2)',
-      'Explicitly displays the active Katha standard (720 sq ft official standard) so deed calculations stay transparent',
+    verifiedCapabilities: [
+      'Instant conversion across Shotok/Decimal, Standard Katha (720 sq ft) & regional options, Bigha, Acre, Kani, Chotak, Sq Ft, and Sq Meter',
+      '4-Sided Plot Area Calculator using average opposite sides',
+      'CS/SA/RS Khatian Ana–Gonda–Kora–Kranti–Til and BS Khatian Ojutangsho (অযুতাংশ) land share calculator',
     ],
-    limitations: ['Extremely irregular multi-angle polygons should be divided into triangles for formal survey deeds'],
+    limitations: ['অসমকোণী বা বহুভুজ প্লটের ক্ষেত্রে সঠিক জরিপের জন্য ত্রিভুজ ভাগ করে মাপ নেওয়া উত্তম'],
     instructions: [
-      'Switch between "Unit Converter (শতক ⇄ কাঠা ⇄ বিঘা)" and "4-Sided Plot Measurement (ফুট দিয়ে জমি মাপ)".',
-      'Enter your land value or plot side lengths in feet.',
-      'View the complete conversion table across all Bangladeshi and metric land units.',
+      'একক রূপান্তর, ৪-বাহু প্লট মাপ অথবা খতিয়ান অংশ (আনা–গন্ডা / অযুতাংশ) ট্যাব বেছে নিন।',
+      'মান বসিয়ে সাথে সাথে শতক, কাঠা, বিঘা ও বর্গফুটে ফলাফল দেখুন।',
     ],
     faqs: [
       {
-        question: 'How many square feet are in 1 Shotok (Decimal) and 1 Katha in Bangladesh?',
+        question: 'খতিয়ানে ১৬ আনা ও ১০,০০০ অযুতাংশ বলতে কী বোঝায়?',
         answer:
-          'Throughout Bangladesh, 1 Shotok (শতক / শতাংশ / Decimal) is universally 435.6 square feet (1/100th of an Acre). Under official RAJUK and government registration standards, 1 Katha (কাঠা) is 720 square feet (approx. 1.6529 Shotok).',
+          'সিএস/এসএ/আরএস খতিয়ানে সম্পূর্ণ জমিকে ১৬ আনা (বা ৭৬,৮০০ তিল) এবং বিএস/বিআরএস খতিয়ানে সম্পূর্ণ জমিকে ১.০০০০ বা ১০,০০০ অযুতাংশ ধরা হয়।',
       },
     ],
     seoMetadata: {
-      title: 'Bangladesh Land Area Calculator – Shotok, Katha, Bigha, Acre & Plot Sq Ft | VibeDesk',
+      title: 'জমি পরিমাপ ও খতিয়ান অংশ (শতক, কাঠা, বিঘা, আনা–গন্ডা, অযুতাংশ) ক্যালকুলেটর | VibeDesk',
       description:
-        'Convert Shotok (Decimal), Katha (720 sq ft), Bigha, Acre, Kani, and Square Feet or calculate 4-sided land plot area instantly.',
+        'শতক, কাঠা, বিঘা, একর রূপান্তর, ৪-বাহু জমি মাপ এবং খতিয়ানের আনা–গন্ডা–কড়া–ক্রান্তি–তিল ও অযুতাংশ হিসাব করুন।',
     },
   },
   {
@@ -1511,14 +1680,15 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
       'national-pay-scale-2026',
       'national-pay-scale-2026-calculator',
       'pay-fixation-2026',
+      'salary-arrears-calculator',
     ],
     category: 'calculators',
     subcategory: 'Government Services & Fees',
     icon: 'Landmark',
     shortDescription:
-      'জাতীয় বেতনস্কেল ২০১৫ হতে ২০২৬ নতুন বেতন নির্ধারণ (পে-ফিক্সেশন), ৩ ধাপে কার্যকর মূল বেতন, বাড়ি ভাড়া ও অবসর পর্যন্ত ইনক্রিমেন্ট ক্যালকুলেটর।',
+      'জাতীয় বেতনস্কেল ২০১৫ হতে ২০২৬ নতুন বেতন নির্ধারণ (পে-ফিক্সেশন), ৩ ধাপে কার্যকর মূল বেতন, বাড়ি ভাড়া, বকেয়া বেতন (এরিয়ার) ও অবসর পর্যন্ত ইনক্রিমেন্ট ক্যালকুলেটর।',
     introduction:
-      'বাংলাদেশ গেজেট চাকরি (বেতন ও ভাতাদি) আদেশ, ২০২৬ (এস. আর. ও. নং ৩৪৭-আইন/২০২৬, কার্যকর ১ জুলাই ২০২৬) অনুযায়ী ২০১৫ স্কেলের ১ম–২০তম গ্রেডের বর্তমান ধাপ হতে নতুন বেতন স্কেল ২০২৬-এ মূল বেতন নির্ধারণ, ৪০%/৫০% ও ৭০%/৭৫% ধাপভিত্তিক প্রাপ্য, নতুন বাড়ি ভাড়া (২৫%–৬০%), চিকিৎসা (৳৩,০০০/৪,০০০), মোবাইল ভাতা ও অবসর (PRL) পর্যন্ত বার্ষিক ইনক্রিমেন্ট টাইমলাইন হিসাব করুন।',
+      'বাংলাদেশ গেজেট চাকরি (বেতন ও ভাতাদি) আদেশ, ২০২৬ (এস. আর. ও. নং ৩৪৭-আইন/২০২৬, কার্যকর ১ জুলাই ২০২৬) অনুযায়ী ২০১৫ স্কেলের ১ম–২০তম গ্রেডের বর্তমান ধাপ হতে নতুন বেতন স্কেল ২০২৬-এ মূল বেতন নির্ধারণ, বকেয়া বেতন (এরিয়ার), ৪০%/৫০% ও ৭০%/৭৫% ধাপভিত্তিক প্রাপ্য, নতুন বাড়ি ভাড়া, চিকিৎসা ভাতা ও অবসর পর্যন্ত বার্ষিক ইনক্রিমেন্ট টাইমলাইন হিসাব করুন।',
     searchKeywords: [
       'national pay scale 2026 calculator',
       'bd govt salary calculator 2026',
@@ -1526,11 +1696,17 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
       'ibas++ pay fixation calculator 2026',
       'grade 9 salary bd 2026',
       'house rent allowance calculator bd 2026',
+      'salary arrears calculator bd',
+      'বকেয়া বেতন ক্যালকুলেটর',
+      'বকেয়া বেতন হিসাব',
+      'এরিয়ার বিল ক্যালকুলেটর',
       'জাতীয় বেতন স্কেল ২০২৬ ক্যালকুলেটর',
       'সরকারি বেতন ক্যালকুলেটর ২০২৬',
       'পে ফিক্সেশন ২০২৬',
       'নতুন পে স্কেল ২০২৬ বেতন নির্ধারণ',
       'চাকরি বেতন ও ভাতাদি আদেশ ২০২৬ গেজেট',
+      'beton calculator',
+      'bokeya beton',
     ],
     supportedInputs: [
       '২০১৫ বেতন স্কেলের গ্রেড (১ম–২০তম ও বিশেষ ধাপ), বর্তমান ধাপ, কর্মস্থলের এলাকা, বর্তমান ও অবসর বয়স, সন্তান সংখ্যা এবং ঐচ্ছিক নাম/পদবি/কর্মস্থল',
@@ -1971,6 +2147,513 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   },
 
   // ==========================================
+  // 3C. BATCH 2 — EVERYDAY BANGLADESH CALCULATORS (TIMBER, GOLD, CONSTRUCTION, EVERYDAY FINANCE)
+  // ==========================================
+  {
+    id: 'timber-calculator',
+    name: 'কাঠ পরিমাপ (CFT) ক্যালকুলেটর — গোল কাঠ ও চিরাই কাঠ',
+    slug: 'timber-calculator',
+    aliases: ['wood-cft-calculator', 'kath-maper-calculator', 'cft-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'Ruler',
+    shortDescription: 'গোল কাঠের হপাস (বেড়) সূত্র এবং চিরাই তক্তা কাঠের ঘনফুট (CFT), ঘনমিটার ও আনুমানিক মূল্য হিসাব করুন।',
+    introduction:
+      'গোল কাঠের (গাছের গুঁড়ি) বেড় ও দৈর্ঘ্য থেকে হপাস সূত্রে এবং চিরাই/তক্তা কাঠের পুরুত্ব, প্রস্থ ও দৈর্ঘ্য থেকে সিএফটি (CFT) ও দাম হিসাব করুন।',
+    searchKeywords: [
+      'timber calculator',
+      'wood cft calculator',
+      'cft calculator bd',
+      'hoppus calculator',
+      'কাঠ মাপার ক্যালকুলেটর',
+      'কাঠের হিসাব ক্যালকুলেটর',
+      'গোল কাঠ মাপার নিয়ম',
+      'চিরাই কাঠের হিসাব',
+      'সিএফটি ক্যালকুলেটর',
+      'kath maper hisab',
+    ],
+    supportedInputs: ['গোল বেড় (ইঞ্চি), দৈর্ঘ্য (ফুট) অথবা পুরুত্ব, প্রস্থ ও দৈর্ঘ্য'],
+    supportedOutputs: ['মোট সিএফটি (CFT), ঘনমিটার ও আনুমানিক দাম'],
+    workspaceType: 'calculator',
+    processingEngine: 'Hoppus Quarter-Girth & Sawn Timber CFT Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Round log Hoppus formula: (Girth_in ÷ 4)² × Length_ft ÷ 144',
+      'Sawn timber CFT formula: (Thickness_in × Width_in × Length_ft) ÷ 144',
+      'Multi-piece running list with cubic meters and optional price per CFT',
+    ],
+    limitations: ['গোল কাঠের ক্ষেত্রে মাঝামাঝি অংশের ছাল বাদে বেড় মাপা প্রয়োজন'],
+    instructions: [
+      'গোল কাঠ বা চিরাই কাঠ ট্যাব নির্বাচন করুন।',
+      'বেড়/পুরুত্ব, দৈর্ঘ্য ও সংখ্যা লিখে সিএফটি ও দাম দেখুন।',
+    ],
+    faqs: [
+      {
+        question: 'গোল কাঠের সিএফটি (CFT) বের করার সূত্র কী?',
+        answer: '(গোল বেড় ইঞ্চি ÷ ৪)² × দৈর্ঘ্য ফুট ÷ ১৪৪ = ঘনফুট (CFT)।',
+      },
+    ],
+    seoMetadata: {
+      title: 'কাঠ মাপার (CFT) ক্যালকুলেটর — গোল কাঠ (বেড়) ও চিরাই কাঠের হিসাব | VibeDesk',
+      description: 'গোল কাঠের হপাস সূত্র ও চিরাই কাঠের সিএফটি (ঘনফুট) এবং মূল্য হিসাব করুন সহজে।',
+    },
+  },
+  {
+    id: 'gold-calculator',
+    name: 'স্বর্ণ ও রুপার ওজন (ভরি–আনা–রতি–গ্রাম) এবং গহনার দাম ক্যালকুলেটর',
+    slug: 'gold-calculator',
+    aliases: ['gold-price-calculator-bd', 'vori-to-gram', 'shorna-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'Calculator',
+    shortDescription: 'ভরি–আনা–রতি–পয়েন্ট ⇄ গ্রাম রূপান্তর এবং সম্পাদনাযোগ্য বাজারদর, মজুরি ও ৫% ভ্যাটসহ গহনার বিল হিসাব।',
+    introduction:
+      'বাংলাদেশের মানক অনুযায়ী (১ ভরি = ১১.৬৬৪ গ্রাম = ১৬ আনা = ৯৬ রতি = ৯৬০ পয়েন্ট) স্বর্ণ ও রুপার ওজন রূপান্তর এবং বাজুসের আজকের দর বসিয়ে মজুরি ও ৫% ভ্যাটসহ গহনার মোট দাম বের করুন।',
+    searchKeywords: [
+      'gold calculator bd',
+      'vori to gram calculator',
+      'gold price calculator bangladesh',
+      'bajus gold calculator',
+      'গোল্ড ক্যালকুলেটর বাংলা',
+      'গোল্ড ক্যালকুলেটর',
+      'স্বর্ণের হিসাব ক্যালকুলেটর',
+      'সোনার হিসাব ক্যালকুলেটর',
+      'ভরি আনা রতি হিসাব',
+      'ভরি থেকে গ্রাম',
+      'স্বর্ণের দাম হিসাব',
+      'রুপার দাম হিসাব',
+      'sonar hisab',
+    ],
+    supportedInputs: ['ভরি–আনা–রতি–পয়েন্ট অথবা গ্রাম, বাজারদর, মজুরি ও ভ্যাট %'],
+    supportedOutputs: ['গ্রাম/ভরি রূপান্তর এবং ধাতুর দাম, মজুরি, ভ্যাট ও সর্বমোট বিল'],
+    workspaceType: 'calculator',
+    processingEngine: 'BAJUS Weight Equivalence & Jewellery Billing Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Exact Bangladesh standard: 1 Vori = 11.664 g = 16 Ana = 96 Roti = 960 Point',
+      'Editable per-Vori or per-Gram market rate with making charge and 5% VAT',
+      'Never double-applies purity factor when a karat-specific BAJUS rate is entered',
+    ],
+    limitations: ['বাজারদর প্রতিদিন পরিবর্তন হয় বিধায় আজকের বাজুস রেট বসিয়ে নিন'],
+    instructions: [
+      'গহনার ওজন ভরি–আনা–রতি বা গ্রামে লিখুন।',
+      'আজকের ক্যারেটভিত্তিক দর, মজুরি ও ভ্যাট দিয়ে সর্বমোট বিল দেখুন।',
+    ],
+    faqs: [
+      {
+        question: 'বাংলাদেশে ১ ভরি সমান কত গ্রাম এবং কত আনা?',
+        answer: '১ ভরি = ১১.৬৬৪ গ্রাম = ১৬ আনা = ৯৬ রতি = ৯৬০ পয়েন্ট।',
+      },
+    ],
+    seoMetadata: {
+      title: 'স্বর্ণ ও রুপার হিসাব (ভরি–আনা–রতি–গ্রাম) ও গহনার দাম ক্যালকুলেটর | VibeDesk',
+      description: 'ভরি–আনা–রতি থেকে গ্রাম রূপান্তর এবং বাজারদর, মজুরি ও ৫% ভ্যাটসহ গহনার মোট দাম হিসাব করুন।',
+    },
+  },
+  {
+    id: 'brick-calculator',
+    name: 'ইটের হিসাব ক্যালকুলেটর — দেয়ালের ইট, সিমেন্ট ও বালু',
+    slug: 'brick-calculator',
+    aliases: ['iter-hisab-calculator', 'wall-brick-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'Calculator',
+    shortDescription: '৫ ও ১০ ইঞ্চি দেয়ালের দৈর্ঘ্য-উচ্চতা ও দরজা-জানালা বাদ দিয়ে প্রয়োজনীয় ইট, সিমেন্ট ও বালুর পরিমাণ।',
+    introduction:
+      'বাড়ির ৫ ইঞ্চি বা ১০ ইঞ্চি ইটের দেয়ালে দরজা-জানালা বাদ দিয়ে ভাঙা অপচয়সহ কতটি ইট, কত ব্যাগ সিমেন্ট এবং কত সিএফটি বালু লাগবে তা হিসাব করুন।',
+    searchKeywords: [
+      'brick calculator bd',
+      'wall brick calculator',
+      'ইটের হিসাব ক্যালকুলেটর',
+      'দেয়ালের ইট হিসাব',
+      'ইট বালু সিমেন্ট হিসাব',
+      'iter hisab',
+    ],
+    supportedInputs: ['দেয়ালের দৈর্ঘ্য, উচ্চতা, পুরুত্ব (৫″/১০″), দরজা-জানালা বাদ, অপচয় %'],
+    supportedOutputs: ['মোট ইট সংখ্যা, আনুমানিক সিমেন্ট ব্যাগ, বালু সিএফটি ও খরচ'],
+    workspaceType: 'calculator',
+    processingEngine: 'Bangladesh Masonry Brick & Mortar Estimator',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Deducts door & window openings before computing wall CFT',
+      'Applies breakage/cutting waste before rounding up whole bricks',
+      'Estimates 1:5 cement bags and sand CFT',
+    ],
+    limitations: ['স্থানীয় ইটের সাইজ ও মসলার পুরুত্বভেদে সামান্য পার্থক্য হতে পারে'],
+    instructions: ['দেয়ালের মাপ ও পুরুত্ব দিন এবং প্রয়োজনীয় ইট ও মসলার হিসাব দেখুন।'],
+    faqs: [
+      {
+        question: 'প্রতি বর্গফুট ৫ ইঞ্চি দেয়ালে সাধারণত কয়টি ইট লাগে?',
+        answer: 'মর্টারসহ প্রতি বর্গফুট ৫ ইঞ্চি দেয়ালে প্রায় ৫টি এবং ১০ ইঞ্চি দেয়ালে প্রায় ১০টি ইট লাগে।',
+      },
+    ],
+    seoMetadata: {
+      title: 'ইটের হিসাব ক্যালকুলেটর — ৫ ও ১০ ইঞ্চি দেয়ালের ইট, সিমেন্ট ও বালু | VibeDesk',
+      description: 'দেয়ালের দৈর্ঘ্য-উচ্চতা ও দরজা-জানালা বাদ দিয়ে মোট ইট, সিমেন্ট ও বালুর পরিমাণ বের করুন।',
+    },
+  },
+  {
+    id: 'tiles-calculator',
+    name: 'টাইলস ক্যালকুলেটর — ফ্লোর ও দেয়ালের টাইলস এবং বক্স হিসাব',
+    slug: 'tiles-calculator',
+    aliases: ['floor-tiles-calculator', 'tiles-box-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'LayoutGrid',
+    shortDescription: 'ঘরের মাপ ও টাইলসের সাইজ (২৪×২৪, ১৬×১৬, ১২×২৪) দিয়ে কাটিং অপচয়সহ পিস ও বক্স সংখ্যা হিসাব।',
+    introduction:
+      'ফ্লোর বা বাথরুম দেয়ালের দৈর্ঘ্য-প্রস্থ ও টাইলসের সাইজ দিয়ে কাটিং অপচয় আগে যোগ করে মোট কয় পিস ও কয় বক্স টাইলস কিনতে হবে তা নির্ণয় করুন।',
+    searchKeywords: [
+      'tiles calculator bd',
+      'floor tiles calculator',
+      'টাইলস ক্যালকুলেটর',
+      'টাইলসের হিসাব',
+      'ঘরে কত বক্স টাইলস লাগবে',
+      'tiles hisab',
+    ],
+    supportedInputs: ['ঘরের দৈর্ঘ্য ও প্রস্থ (ফুট), টাইলস সাইজ (ইঞ্চি), অপচয় %, প্রতি বক্সে পিস'],
+    supportedOutputs: ['মোট পিস, প্রয়োজনীয় বক্স সংখ্যা ও আনুমানিক দাম'],
+    workspaceType: 'calculator',
+    processingEngine: 'Tile Area & Waste-Before-Ceiling Box Estimator',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Common Bangladesh floor & wall tile presets (24×24, 16×16, 12×24, 12×18, 32×32)',
+      'Applies cutting waste percentage before rounding up purchasable pieces and boxes',
+    ],
+    limitations: ['ডিজাইন ম্যাচিং বা ডায়াগোনাল প্যাটার্নে সাধারণত ১০%–১৫% অপচয় ধরা নিরাপদ'],
+    instructions: ['টাইলসের সাইজ ও ঘরের মাপ বসিয়ে প্রয়োজনীয় বক্স সংখ্যা দেখুন।'],
+    faqs: [
+      {
+        question: 'টাইলস কেনার সময় কত শতাংশ অতিরিক্ত ধরা উচিত?',
+        answer: 'সোজা বসালে ৫%–১০% এবং কোণাকুনি বা কাটিং বেশি হলে ১০%–১৫% অতিরিক্ত ধরা নিরাপদ।',
+      },
+    ],
+    seoMetadata: {
+      title: 'টাইলস ক্যালকুলেটর — ফ্লোর ও দেয়ালের টাইলস পিস ও বক্স হিসাব | VibeDesk',
+      description: 'ঘরের মাপ ও টাইলস সাইজ দিয়ে কাটিং অপচয়সহ কত পিস ও কত বক্স টাইলস লাগবে হিসাব করুন।',
+    },
+  },
+  {
+    id: 'soil-sand-calculator',
+    name: 'মাটি ও বালু পরিমাপ (CFT) ক্যালকুলেটর',
+    slug: 'soil-sand-calculator',
+    aliases: ['sand-cft-calculator', 'mati-bhorat-calculator', 'earthwork-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'Ruler',
+    shortDescription: 'জমি ভরাট, পুকুর খনন বা বালুর স্তূপের সিএফটি (CFT), ঘনমিটার, ট্রাক সংখ্যা ও খরচ হিসাব।',
+    introduction:
+      'দৈর্ঘ্য, প্রস্থ ও গভীরতা/উচ্চতা দিয়ে জমি ভরাটের মাটি বা নির্মাণ কাজের বালুর মোট সিএফটি (CFT), কত গাড়ি লাগবে এবং আনুমানিক খরচ হিসাব করুন।',
+    searchKeywords: [
+      'soil volume calculator',
+      'sand cft calculator',
+      'earth filling calculator bd',
+      'মাটি পরিমাপ ক্যালকুলেটর',
+      'মাটির হিসাব ক্যালকুলেটর',
+      'মাটির হিসাব',
+      'মাটি ভরাটের হিসাব',
+      'বালু মাপার ক্যালকুলেটর',
+      'বালুর সিএফটি হিসাব',
+      'mati balu hisab',
+    ],
+    supportedInputs: ['দৈর্ঘ্য, প্রস্থ, উচ্চতা/গভীরতা (ফুট), ভরাট অতিরিক্ত %, প্রতি গাড়ির সিএফটি'],
+    supportedOutputs: ['মোট সিএফটি, ঘনমিটার, ট্রাক সংখ্যা ও আনুমানিক খরচ'],
+    workspaceType: 'calculator',
+    processingEngine: 'Earthwork & Aggregate CFT Volume Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Calculates exact and compaction-adjusted CFT & cubic meters',
+      'Converts total CFT into editable truck/trolley loads',
+    ],
+    limitations: ['মাটি বসে যাওয়ার (compaction) হার মাটির ধরন অনুযায়ী ১০%–২০% হতে পারে'],
+    instructions: ['দৈর্ঘ্য, প্রস্থ ও উচ্চতা বসিয়ে সিএফটি ও ট্রাকের সংখ্যা দেখুন।'],
+    faqs: [
+      {
+        question: '১ ট্রাক বালু বা মাটি সাধারণত কত সিএফটি হয়?',
+        answer: 'মিনি ট্রাকে সাধারণত ২০০–২৫০ সিএফটি এবং ৬ চাকার বড় ট্রাকে ৪৫০–৫৫০ সিএফটি ধরে।',
+      },
+    ],
+    seoMetadata: {
+      title: 'মাটি ও বালু পরিমাপ (CFT) ও ট্রাক হিসাব ক্যালকুলেটর | VibeDesk',
+      description: 'মাটি ভরাট, খনন ও বালুর সিএফটি (CFT), গাড়ির সংখ্যা এবং আনুমানিক খরচ হিসাব করুন।',
+    },
+  },
+  {
+    id: 'rod-weight-calculator',
+    name: 'এমএস রডের ওজন ক্যালকুলেটর (কেজি ও টন)',
+    slug: 'rod-weight-calculator',
+    aliases: ['steel-weight-calculator', 'ms-rod-calculator', 'rod-ojon-calculator'],
+    category: 'calculators',
+    subcategory: 'Everyday',
+    icon: 'Calculator',
+    shortDescription: '৮, ১০, ১২, ১৬, ২০, ২২ ও ২৫ মিমি এমএস রডের ওজন (D²/১৬২.২ ও D²/৫৩৩ সূত্র) কেজি ও টনে হিসাব।',
+    introduction:
+      'সিভিল ইঞ্জিনিয়ারিংয়ের মানক সূত্র (D² ÷ ১৬২.২ কেজি/মিটার বা D² ÷ ৫৩৩ কেজি/ফুট) ব্যবহার করে বিভিন্ন ব্যাসের এমএস রডের মোট ওজন কেজি, মেট্রিক টন ও দাম হিসাব করুন।',
+    searchKeywords: [
+      'rod weight calculator',
+      'ms rod weight calculator bd',
+      'steel bar weight formula',
+      'রডের ওজন ক্যালকুলেটর',
+      'রডের হিসাব',
+      '১৬ মিমি রডের ওজন',
+      '১০ মিমি রডের ওজন',
+      'rod ojon',
+    ],
+    supportedInputs: ['রডের ব্যাস (মিমি), প্রতিটি রডের দৈর্ঘ্য (ফুট/মিটার), সংখ্যা, কেজিপ্রতি দর'],
+    supportedOutputs: ['প্রতি রডের ওজন, মোট কেজি, মেট্রিক টন ও আনুমানিক দাম'],
+    workspaceType: 'calculator',
+    processingEngine: 'Steel Bar Unit-Weight Engine (D²/162.2 kg/m, D²/533 kg/ft)',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Supports 8mm to 32mm standard diameters in feet or meters',
+      'Multi-size bill of quantities with total kg, metric tons, and cost',
+    ],
+    limitations: ['কারখানাভেদে রডের রোলিং টলারেন্সের কারণে ওজনে ±২% সামান্য তারতম্য হতে পারে'],
+    instructions: ['রডের ব্যাস, দৈর্ঘ্য ও পিস সংখ্যা বসিয়ে মোট কেজি ও টন দেখুন।'],
+    faqs: [
+      {
+        question: 'রডের ওজন বের করার সহজ সূত্র কী?',
+        answer: 'প্রতি মিটারে (D² ÷ ১৬২.২) কেজি এবং প্রতি ফুটে (D² ÷ ৫৩৩) কেজি, যেখানে D হলো মিলিমিটারে রডের ব্যাস।',
+      },
+    ],
+    seoMetadata: {
+      title: 'এমএস রডের ওজন ক্যালকুলেটর (৮–৩২ মিমি, কেজি ও টন) | VibeDesk',
+      description: 'D²/১৬২.২ ও D²/৫৩৩ সূত্রে ৮, ১০, ১২, ১৬, ২০ ও ২৫ মিমি এমএস রডের ওজন কেজি ও টনে হিসাব করুন।',
+    },
+  },
+  {
+    id: 'house-cost-calculator',
+    name: 'বাড়ি তৈরির আনুমানিক খরচ ক্যালকুলেটর (বাংলাদেশ)',
+    slug: 'house-cost-calculator',
+    aliases: ['bari-toirir-khoroch', 'construction-cost-calculator-bd'],
+    category: 'calculators',
+    subcategory: 'Financial',
+    icon: 'Landmark',
+    shortDescription: 'প্রতি তলার বর্গফুট, তলা সংখ্যা ও সম্পাদনাযোগ্য বর্গফুট হার অনুযায়ী বাড়ি তৈরির বাজেট ও খাতভিত্তিক বিভাজন।',
+    introduction:
+      'বাংলাদেশে একতলা বা বহুতল বাড়ি তৈরির জন্য প্রতি বর্গফুটের সম্পাদনাযোগ্য হার বসিয়ে মোট আনুমানিক খরচ এবং রড, সিমেন্ট, ইট, বালু, রাজমিস্ত্রি ও ফিনিশিংয়ের খাতভিত্তিক বাজেট দেখুন।',
+    searchKeywords: [
+      'house construction cost calculator bd',
+      'bari toirir khoroch calculator',
+      'বাড়ি তৈরির খরচ ক্যালকুলেটর',
+      'বাড়ি করার খরচ হিসাব',
+      'বিল্ডিং তৈরির খরচ',
+      '১ তলা বাড়ি তৈরির খরচ',
+    ],
+    supportedInputs: ['প্রতি তলার ক্ষেত্রফল (বর্গফুট), তলা সংখ্যা, বর্গফুটপ্রতি দর, পাইলিং/অতিরিক্ত খরচ'],
+    supportedOutputs: ['মোট বর্গফুট, আনুমানিক বাজেট ও ৬ খাতে বিভাজন'],
+    workspaceType: 'calculator',
+    processingEngine: 'Editable Built-Up Area Construction Cost Estimator',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Editable structure, standard finish, and premium finish per-sq-ft presets',
+      'Category breakdown across steel, cement, bricks, sand, labour, and finishing',
+    ],
+    limitations: ['এটি প্রাথমিক ধারণার জন্য; প্রকৃত দরপত্র প্রকৌশলী ও বাজারদরের ওপর নির্ভরশীল'],
+    instructions: ['ফ্লোর এরিয়া, তলা সংখ্যা ও এলাকার প্রতি বর্গফুট হার বসিয়ে বাজেট দেখুন।'],
+    faqs: [
+      {
+        question: 'বাড়ি তৈরির খরচে কি পাইলিং আলাদা ধরতে হয়?',
+        answer: 'হ্যাঁ, মাটির সয়েল টেস্ট অনুযায়ী পাইলিং লাগলে তা সাধারণ সুপারস্ট্রাকচার খরচের বাইরে আলাদা বাজেট হিসেবে যোগ করতে হয়।',
+      },
+    ],
+    seoMetadata: {
+      title: 'বাড়ি তৈরির আনুমানিক খরচ ক্যালকুলেটর বাংলাদেশ (বর্গফুট ও খাতভিত্তিক) | VibeDesk',
+      description: 'বর্গফুট ও তলা সংখ্যা দিয়ে বাড়ি তৈরির মোট বাজেট ও রড-সিমেন্ট-ইট-শ্রমের খাতভিত্তিক হিসাব দেখুন।',
+    },
+  },
+  {
+    id: 'cash-out-charge-calculator',
+    name: 'বিকাশ, নগদ ও রকেট ক্যাশ আউট চার্জ ক্যালকুলেটর',
+    slug: 'cash-out-charge-calculator',
+    aliases: ['bkash-cash-out-charge', 'nagad-cash-out-charge', 'mfs-charge-calculator'],
+    category: 'calculators',
+    subcategory: 'Financial',
+    icon: 'Receipt',
+    shortDescription: 'বিকাশ (১.৮৫% / প্রিয় এজেন্ট ১.৪৯%), নগদ (১.২৫% / ১.৫০%) ও রকেট ক্যাশ আউট চার্জ এবং ব্যালেন্স থেকে সর্বোচ্চ উত্তোলনযোগ্য টাকা।',
+    introduction:
+      'নির্দিষ্ট পরিমাণ টাকা হাতে পেতে কত চার্জ কাটবে অথবা অ্যাকাউন্টের মোট ব্যালেন্স থেকে চার্জ বাদে সর্বোচ্চ কত টাকা ক্যাশ আউট করা যাবে—দুইভাবেই তাৎক্ষণিক হিসাব করুন।',
+    searchKeywords: [
+      'bkash cash out charge calculator',
+      'nagad cash out charge calculator',
+      'rocket cash out charge',
+      'বিকাশ ক্যাশ আউট চার্জ',
+      'নগদ ক্যাশ আউট চার্জ',
+      'ক্যাশ আউট চার্জ ক্যালকুলেটর',
+      'বিকাশ হাজারে কত টাকা কাটে',
+      'bkash charge',
+      'nagad charge',
+    ],
+    supportedInputs: ['টাকার পরিমাণ, চার্জের শতকরা হার (সম্পাদনাযোগ্য), হিসাবের দিক'],
+    supportedOutputs: ['হাতে প্রাপ্য নগদ, মোট চার্জ, অ্যাকাউন্ট থেকে কর্তন ও হাজারপ্রতি চার্জ'],
+    workspaceType: 'calculator',
+    processingEngine: 'Bidirectional MFS Cash-Out Charge Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Editable presets for bKash Regular (1.85%), bKash Priyo (1.49%), Nagad App (1.25%), Nagad USSD (1.50%), Rocket (1.67%)',
+      'Supports both "Cash I want to receive" and "Max withdrawable from total balance"',
+    ],
+    limitations: ['অপারেটরভেদে চার্জ ও প্রিয় এজেন্ট লিমিট পরিবর্তন হতে পারে; সর্বশেষ হার সম্পাদনা করা যাবে'],
+    instructions: ['অপারেটর প্রিসেট বা নিজের হার নির্বাচন করে টাকার পরিমাণ লিখুন।'],
+    faqs: [
+      {
+        question: 'অ্যাকাউন্টে ১০,০০০ টাকা থাকলে চার্জ বাদে কত টাকা ক্যাশ আউট করা যাবে?',
+        answer: '১.৮৫% হারে ১০,০০০ ÷ ১.০১৮৫ ≈ ৯,৮১৮.৩৬ টাকা হাতে পাবেন এবং বাকি ১৮১.৬৪ টাকা চার্জ হিসেবে কাটবে।',
+      },
+    ],
+    seoMetadata: {
+      title: 'বিকাশ, নগদ ও রকেট ক্যাশ আউট চার্জ ক্যালকুলেটর | VibeDesk',
+      description: 'বিকাশ, নগদ ও রকেট ক্যাশ আউট চার্জ এবং অ্যাকাউন্টের মোট ব্যালেন্স থেকে সর্বোচ্চ উত্তোলনযোগ্য টাকা হিসাব করুন।',
+    },
+  },
+  {
+    id: 'compound-interest-calculator',
+    name: 'চক্রবৃদ্ধি মুনাফা (Compound Interest) ক্যালকুলেটর',
+    slug: 'compound-interest-calculator',
+    aliases: ['chokrobriddhi-munafa-calculator', 'compounding-calculator'],
+    category: 'calculators',
+    subcategory: 'Financial',
+    icon: 'BarChart3',
+    shortDescription: 'বার্ষিক, ষান্মাসিক, ত্রৈমাসিক বা মাসিক চক্রবৃদ্ধি মুনাফা, সরল মুনাফার সাথে তুলনা ও বছরভিত্তিক সূচি।',
+    introduction:
+      'এককালীন মূলধন বা মাসিক নিয়মিত সঞ্চয়ের ওপর চক্রবৃদ্ধি হারে মেয়াদ শেষে মোট মুনাফা ও স্থিতি কত হবে তা বছরভিত্তিক তালিকাসহ দেখুন।',
+    searchKeywords: [
+      'compound interest calculator',
+      'চক্রবৃদ্ধি মুনাফা ক্যালকুলেটর',
+      'চক্রবৃদ্ধি সুদ হিসাব',
+      'সঞ্চয়ের মুনাফা ক্যালকুলেটর',
+      'কম্পাউন্ডিং ক্যালকুলেটর',
+      'chokrobriddhi munafa',
+    ],
+    supportedInputs: ['মূলধন, বার্ষিক মুনাফার হার %, সময় (বছর), চক্রবৃদ্ধির ধাপ, ঐচ্ছিক মাসিক জমা'],
+    supportedOutputs: ['মেয়াদান্তে মোট পরিমাণ, চক্রবৃদ্ধি মুনাফা, সরলের চেয়ে অতিরিক্ত আয় ও বছরভিত্তিক তালিকা'],
+    workspaceType: 'calculator',
+    processingEngine: 'Periodic Compound Interest & Simple Comparison Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Yearly, half-yearly, quarterly, and monthly compounding frequencies',
+      'Direct comparison against simple interest plus year-by-year growth schedule',
+    ],
+    limitations: ['ব্যাংক আমানতের ক্ষেত্রে উৎসে কর (TDS) ও আবগারি শুল্ক আলাদাভাবে প্রযোজ্য হতে পারে'],
+    instructions: ['মূলধন, হার ও সময় বসিয়ে চক্রবৃদ্ধি বৃদ্ধির তালিকা দেখুন।'],
+    faqs: [
+      {
+        question: 'সরল মুনাফা ও চক্রবৃদ্ধি মুনাফার পার্থক্য কী?',
+        answer: 'সরল মুনাফায় কেবল আসল টাকার ওপর মুনাফা হয়, আর চক্রবৃদ্ধিতে প্রতি ধাপের অর্জিত মুনাফা আসলের সাথে যোগ হয়ে পরের ধাপে তার ওপরেও মুনাফা হয়।',
+      },
+    ],
+    seoMetadata: {
+      title: 'চক্রবৃদ্ধি মুনাফা (Compound Interest) ক্যালকুলেটর ও বছরভিত্তিক সূচি | VibeDesk',
+      description: 'বার্ষিক, ষান্মাসিক, ত্রৈমাসিক বা মাসিক চক্রবৃদ্ধি মুনাফা ও সরল মুনাফার পার্থক্য হিসাব করুন।',
+    },
+  },
+  {
+    id: 'budget-calculator',
+    name: 'ব্যক্তিগত ও পারিবারিক মাসিক বাজেট ক্যালকুলেটর',
+    slug: 'budget-calculator',
+    aliases: ['monthly-budget-calculator', 'ay-bay-calculator'],
+    category: 'calculators',
+    subcategory: 'Financial',
+    icon: 'Calculator',
+    shortDescription: 'মাসিক আয়, সংসারের জরুরি খরচ, ব্যক্তিগত ব্যয় ও সঞ্চয়ের হার (৫০/৩০/২০) হিসাব করুন।',
+    introduction:
+      'মাসিক বেতন বা আয়ের বিপরীতে বাড়ি ভাড়া, বাজার, বিল, শিক্ষা ও সঞ্চয়ের খাত সাজিয়ে মাস শেষে কত টাকা উদ্বৃত্ত বা ঘাটতি থাকছে তা সম্পূর্ণ ব্যক্তিগতভাবে ব্রাউজারেই হিসাব করুন।',
+    searchKeywords: [
+      'monthly budget calculator',
+      'family budget calculator bd',
+      'বাজেট ক্যালকুলেটর',
+      'আয় ব্যয় হিসাব ক্যালকুলেটর',
+      'সংসারের খরচ হিসাব',
+      'মানি ম্যানেজমেন্ট ক্যালকুলেটর',
+    ],
+    supportedInputs: ['মাসিক আয় এবং খাতভিত্তিক ব্যয় ও সঞ্চয়'],
+    supportedOutputs: ['উদ্বৃত্ত/ঘাটতি, কার্যকর সঞ্চয়ের হার % এবং জরুরি/অতিরিক্ত/সঞ্চয় বিভাজন'],
+    workspaceType: 'calculator',
+    processingEngine: 'Local Privacy-First Household Budget Allocator',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Editable Bangla household categories (rent, groceries, utilities, education, savings)',
+      'Tracks effective savings rate % and surplus/deficit locally in browser',
+    ],
+    limitations: ['হিসাব কেবল ব্রাউজারে থাকে এবং কোনো সার্ভারে পাঠানো হয় না'],
+    instructions: ['মাসিক আয় ও খরচের খাতগুলো সম্পাদনা করে সঞ্চয় ও উদ্বৃত্ত দেখুন।'],
+    faqs: [
+      {
+        question: 'বাজেটের ৫০/৩০/২০ নিয়ম কী?',
+        answer: 'আয়ের প্রায় ৫০% জরুরি খরচে, ৩০% ব্যক্তিগত বা জীবনযাত্রার খরচে এবং অন্তত ২০% সঞ্চয় বা বিনিয়োগে রাখার একটি সহজ নির্দেশিকা।',
+      },
+    ],
+    seoMetadata: {
+      title: 'মাসিক বাজেট ও আয়-ব্যয় হিসাব ক্যালকুলেটর | VibeDesk',
+      description: 'পরিবারের মাসিক আয়, জরুরি খরচ, সঞ্চয়ের হার ও উদ্বৃত্ত হিসাব করুন ব্রাউজারেই।',
+    },
+  },
+  {
+    id: 'daily-profit-calculator',
+    name: 'দৈনিক ও মাসিক ব্যবসার লাভ–ক্ষতি ক্যালকুলেটর',
+    slug: 'daily-profit-calculator',
+    aliases: ['business-profit-calculator', 'lav-khoti-calculator'],
+    category: 'calculators',
+    subcategory: 'Financial',
+    icon: 'Receipt',
+    shortDescription: 'কেনা দাম, বিক্রয়মূল্য, দৈনিক বিক্রি ও পরিচালনা খরচ বাদ দিয়ে দৈনিক/মাসিক নিট লাভ, মার্জিন ও ব্রেক-ইভেন হিসাব।',
+    introduction:
+      'দোকান, খুচরা ব্যবসা বা অনলাইন শপের প্রতি পিস লাভ, গ্রস মার্জিন (%), দৈনিক ভাড়া/ডেলিভারি খরচ বাদে নিট লাভ এবং ব্রেক-ইভেন বিক্রয় সংখ্যা নির্ণয় করুন।',
+    searchKeywords: [
+      'daily profit calculator',
+      'business profit margin calculator',
+      'লাভ ক্ষতি ক্যালকুলেটর',
+      'ব্যবসার লাভ হিসাব',
+      'ডেইলি প্রফিট ক্যালকুলেটর',
+      'দৈনিক লাভ ক্যালকুলেটর',
+      'lav khoti hisab',
+    ],
+    supportedInputs: ['প্রতি পিস কেনা দাম, বিক্রয় মূল্য, দৈনিক বিক্রয় সংখ্যা, দৈনিক খরচ, মাসে খোলা দিন'],
+    supportedOutputs: ['প্রতি পিস লাভ, মার্জিন %, মার্কআপ %, দৈনিক ও মাসিক নিট লাভ, ব্রেক-ইভেন ইউনিট'],
+    workspaceType: 'calculator',
+    processingEngine: 'Unit Economics & Operating Break-Even Engine',
+    localeSupport: ['bn', 'en'],
+    status: 'published',
+    publishedAt: '2026-12-03',
+    verifiedCapabilities: [
+      'Distinguishes profit margin (%) from markup (%)',
+      'Computes daily & monthly net profit after shop overhead and daily break-even units',
+    ],
+    limitations: ['বহু-পণ্য ব্যবসার ক্ষেত্রে গড় কেনা ও বিক্রয়মূল্য ব্যবহার করুন'],
+    instructions: ['কেনা দাম, বিক্রয় মূল্য, দৈনিক বিক্রি ও খরচ বসিয়ে নিট লাভ দেখুন।'],
+    faqs: [
+      {
+        question: 'ব্রেক-ইভেন (Break-even) বিক্রয় সংখ্যা কী?',
+        answer: 'প্রতিদিন অন্তত কত পিস পণ্য বিক্রি করলে দোকান ভাড়া ও অন্যান্য দৈনিক খরচ উঠে আসে (লাভ বা লোকসান শূন্য হয়) তাকে ব্রেক-ইভেন বলে।',
+      },
+    ],
+    seoMetadata: {
+      title: 'দৈনিক ও মাসিক ব্যবসার লাভ–ক্ষতি ও মার্জিন ক্যালকুলেটর | VibeDesk',
+      description: 'কেনা দাম, বিক্রয়মূল্য ও দোকান খরচ বাদ দিয়ে দৈনিক/মাসিক নিট লাভ, মার্জিন ও ব্রেক-ইভেন হিসাব করুন।',
+    },
+  },
+
+  // ==========================================
   // 6. FILE UTILITIES
   // ==========================================
   {
@@ -2100,6 +2783,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     faqs: [],
     seoMetadata: { title: 'OCR PDF', description: 'Planned' },
   },
+  ...BATCH_3_4_5_CALCULATOR_TOOLS,
 ];
 
 // ==========================================
@@ -2242,38 +2926,108 @@ export function getRelatedTools(tool: ToolDefinition, limit = 4): ToolDefinition
   return [...sameCategory, ...others].slice(0, limit);
 }
 
+const BANGLA_DIGIT_MAP: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+/**
+ * Normalizes Bangla Unicode variants (nukta forms, Bangla digits, common misspellings)
+ * and Latin case so Bangla, Banglish, and typo queries match reliably.
+ */
+export function normalizeBanglaSearchText(raw: string): string {
+  return raw
+    .normalize('NFC')
+    .trim()
+    .toLowerCase()
+    .replace(/[০-৯]/g, (ch) => BANGLA_DIGIT_MAP[ch] ?? ch)
+    .replace(/য়/g, 'য়')
+    .replace(/ড়/g, 'ড়')
+    .replace(/ঢ়/g, 'ঢ়')
+    .replace(/বসয়/g, 'বয়স')
+    .replace(/জাকাত/g, 'যাকাত')
+    .replace(/সাইন্টিফিক/g, 'সায়েন্টিফিক')
+    .replace(/এরিয়ার/g, 'এরিয়ার')
+    .replace(/বকেয়া/g, 'বকেয়া')
+    .replace(/খতিয়ান/g, 'খতিয়ান')
+    .replace(/প্রেগনেন্সি/g, 'প্রেগন্যান্সি')
+    .replace(/সঞ্চয়পত্র/g, 'সঞ্চয়পত্র')
+    .replace(/আয়কর/g, 'আয়কর')
+    .replace(/ওয়ারিশ/g, 'ওয়ারিশ')
+    .replace(/বিয়ারিং/g, 'বিয়ারিং')
+    .replace(/ডিগ্রী/g, 'ডিগ্রি')
+    .replace(/\s+/g, ' ');
+}
+
+const GENERIC_SEARCH_TOKENS = new Set([
+  'ক্যালকুলেটর',
+  'calculator',
+  'হিসাব',
+  'বাংলা',
+  'bangla',
+  'অনলাইন',
+  'online',
+  'bd',
+  'বাংলাদেশ',
+  'bangladesh',
+  '2023',
+  '2024',
+  '2025',
+  '2026',
+  'এপ',
+  'অ্যাপ',
+  'app',
+  'apps',
+]);
+
 export function searchPublishedTools(query: string): ToolDefinition[] {
-  const q = query.trim().toLowerCase();
+  const q = normalizeBanglaSearchText(query);
   if (!q) return [];
 
   const tokens = q.split(/\s+/).filter(Boolean);
+  const hasSpecificTokens = tokens.some((t) => !GENERIC_SEARCH_TOKENS.has(t));
+
   const scored = getPublishedTools()
     .map((tool) => {
       let score = 0;
-      const nameLower = tool.name.toLowerCase();
-      const descLower = tool.shortDescription.toLowerCase();
-      const catName = getCategoryBySlug(tool.category)?.name.toLowerCase() ?? '';
-      const keywordsJoined = [
+      const nameLower = normalizeBanglaSearchText(tool.name);
+      const descLower = normalizeBanglaSearchText(tool.shortDescription);
+      const catName = normalizeBanglaSearchText(getCategoryBySlug(tool.category)?.name ?? '');
+      const normalizedKeywords = [
         ...tool.searchKeywords,
         tool.slug,
         ...(tool.aliases ?? []),
-      ]
-        .join(' ')
-        .toLowerCase();
+      ].map((k) => normalizeBanglaSearchText(k));
+      const keywordsJoined = normalizedKeywords.join(' ');
 
-      if (nameLower === q) score += 100;
-      else if (nameLower.startsWith(q)) score += 60;
-      else if (nameLower.includes(q)) score += 40;
+      if (nameLower === q) score += 140;
+      else if (normalizedKeywords.includes(q)) score += 120;
+      else if (nameLower.startsWith(q)) score += 65;
+      else if (nameLower.includes(q)) score += 45;
 
-      if (keywordsJoined.includes(q)) score += 50;
+      if (keywordsJoined.includes(q)) score += 55;
       if (descLower.includes(q)) score += 20;
-      if (catName.includes(q)) score += 15;
+      if (catName.includes(q)) score += 12;
 
       for (const token of tokens) {
-        if (nameLower.includes(token)) score += 15;
-        if (keywordsJoined.includes(token)) score += 12;
-        if (descLower.includes(token)) score += 6;
-        if (catName.includes(token)) score += 5;
+        const isGeneric = hasSpecificTokens && GENERIC_SEARCH_TOKENS.has(token);
+        const wName = isGeneric ? 2 : 18;
+        const wKey = isGeneric ? 2 : 15;
+        const wDesc = isGeneric ? 1 : 6;
+        const wCat = isGeneric ? 1 : 5;
+
+        if (nameLower.includes(token)) score += wName;
+        if (keywordsJoined.includes(token)) score += wKey;
+        if (descLower.includes(token)) score += wDesc;
+        if (catName.includes(token)) score += wCat;
       }
 
       return { tool, score };

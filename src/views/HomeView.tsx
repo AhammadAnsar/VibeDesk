@@ -1,694 +1,438 @@
 import React, { useState } from 'react';
+import { Search, ArrowRight, RotateCcw, FileText } from 'lucide-react';
 import {
-  Search,
-  ArrowRight,
-  ShieldCheck,
-  Zap,
-  Sparkles,
-  ChevronDown,
-  RotateCcw,
-  FileText,
-  BookOpen,
-} from 'lucide-react';
-import {
-  CATEGORIES,
-  getFeaturedTools,
-  getRecentlyAddedTools,
-  getToolsByCategory,
+  getPublishedTools,
   getToolById,
-  searchPublishedTools,
+  normalizeBanglaSearchText,
 } from '../data/toolRegistry';
 import {
-  getPriorityForms,
-  getPublishedForms,
-  searchPublishedForms,
-} from '../data/formRegistry';
-import {
-  UPOBRITTI_SEO_CLUSTERS,
-  applyYearTemplate,
-} from '../data/upobrittiSeoClusters';
+  getLocalizedTool,
+  getToolBilingualSearchText,
+} from '../data/toolLocalization';
+import { getPublishedForms, searchPublishedForms } from '../data/formRegistry';
 import { getFrequentToolRecords, clearLocalToolHistory } from '../utils/localUsage';
+import { useSiteLocale } from '../context/LocaleContext';
+import { toBanglaDigits } from '../utils/numberFormat';
 import { ToolCard } from '../components/ToolCard';
 import { ToolIcon } from '../components/ToolIcon';
-import { AdSlot } from '../components/AdSlot';
-import { VIBEDESK_ICON_PATH } from '../utils/analytics';
+import { HomeCategoryCarousel } from '../components/HomeCategoryCarousel';
+import {
+  HomeEditorialArtwork,
+  ScholarshipFormPreviewArtwork,
+} from '../components/ToolThumbnail';
 
 interface HomeViewProps {
   onNavigate: (path: string) => void;
 }
 
-const HOME_FAQS = [
-  {
-    question: 'Is VibeDesk free to use?',
-    answer:
-      'Yes. Every published utility and official form filler on VibeDesk is completely free to use without accounts, subscriptions, or paywalls.',
-  },
-  {
-    question: 'Are my files uploaded to a remote server when I use PDF, Image, or Form tools?',
-    answer:
-      'No. VibeDesk is built around client-side browser execution. When you merge a PDF, compress a photo, fill an official application form, or verify a SHA-256 checksum, the work runs directly inside your browser tab using WebAssembly, HTML5 Canvas, and Web Crypto APIs.',
-  },
-  {
-    question: 'How does VibeDesk support English and regional languages like Bengali?',
-    answer:
-      'English is the main language across VibeDesk for global utilities (PDF, Image, Calculators, Converters, and Developer tools). For country-specific public documents—such as the 72 official Bangladeshi government, marriage & divorce statutory forms, scholarship, NID, and birth registration forms—we provide native bilingual Bengali and English interfaces and print-ready A4 templates.',
-  },
-  {
-    question: 'Which web browsers and devices are supported?',
-    answer:
-      'VibeDesk runs smoothly on modern desktop and mobile browsers including Chrome, Firefox, Safari, and Edge across Windows, macOS, Linux, Android, and iOS.',
-  },
-  {
-    question: 'Are there file-size limitations?',
-    answer:
-      'Because files are processed in your device memory rather than uploaded to a remote queue, individual files up to 100 MB (or archives up to 150 MB) process in seconds on standard laptops and smartphones.',
-  },
-  {
-    question: 'How does "Your Frequently Used Tools" work privately?',
-    answer:
-      'When enabled in your browser, VibeDesk stores only anonymous tool identifiers and visit counts in your local browser storage (localStorage). It never records filenames or document contents, never transmits your history, and can be cleared with a single click.',
-  },
+const SELECTED_TOOL_IDS = [
+  'merge-pdf',
+  'split-pdf',
+  'resize-image',
+  'compress-image',
+  'age-calculator',
+  'bd-land-calculator',
+  'bd-salary-calculator',
+  'deed-registration-fee-calculator',
+];
+
+const FIRST_VIEWPORT_TASKS = [
+  { id: 'merge-pdf', path: '/pdf/merge-pdf/', labelEn: 'Merge PDF', labelBn: 'পিডিএফ একত্র করুন' },
+  { id: 'compress-image', path: '/images/compress-image/', labelEn: 'Compress Image', labelBn: 'ছবি ছোট করুন' },
+  { id: 'age-calculator', path: '/calculators/age-calculator/', labelEn: 'Age Calculator', labelBn: 'বয়স ক্যালকুলেটর' },
+  { id: 'bd-land-calculator', path: '/calculators/land-calculator/', labelEn: 'Land Measurement', labelBn: 'জমি পরিমাপ' },
 ];
 
 export function HomeView({ onNavigate }: HomeViewProps) {
+  const { locale } = useSiteLocale();
   const [heroQuery, setHeroQuery] = useState('');
   const [frequentRecords, setFrequentRecords] = useState(() => getFrequentToolRecords(4));
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  const liveToolResults = heroQuery.trim() ? searchPublishedTools(heroQuery).slice(0, 5) : [];
-  const liveFormResults = heroQuery.trim() ? searchPublishedForms(heroQuery).slice(0, 3) : [];
-  const publishedForms = getPublishedForms();
-  const priorityForms = getPriorityForms();
-  const featuredTools = getFeaturedTools(8);
-  const recentTools = getRecentlyAddedTools(4);
+  const trimmedQuery = heroQuery.trim();
+  const normalizedQuery = normalizeBanglaSearchText(trimmedQuery);
+
+  const liveToolResults = normalizedQuery
+    ? getPublishedTools()
+        .filter((tool) => {
+          const hay = normalizeBanglaSearchText(getToolBilingualSearchText(tool));
+          return normalizedQuery
+            .split(' ')
+            .filter(Boolean)
+            .every((tok) => hay.includes(tok));
+        })
+        .slice(0, 6)
+    : [];
+
+  const liveFormResults = trimmedQuery ? searchPublishedForms(trimmedQuery).slice(0, 3) : [];
+  const publishedFormsCount = getPublishedForms().length;
+
+  const selectedTools = SELECTED_TOOL_IDS.map((id) => getToolById(id)).filter(
+    (t): t is NonNullable<typeof t> => Boolean(t)
+  );
+
+  const quickTasks = FIRST_VIEWPORT_TASKS.map((item) => {
+    const tool = getToolById(item.id);
+    return tool ? { tool, path: item.path, labelEn: item.labelEn, labelBn: item.labelBn } : null;
+  }).filter(
+    (
+      x
+    ): x is {
+      tool: NonNullable<ReturnType<typeof getToolById>>;
+      path: string;
+      labelEn: string;
+      labelBn: string;
+    } => Boolean(x)
+  );
 
   const frequentTools = frequentRecords
     .map((rec) => {
       const tool = getToolById(rec.toolId);
       return tool ? { tool, count: rec.count } : null;
     })
-    .filter((item): item is { tool: NonNullable<ReturnType<typeof getToolById>>; count: number } =>
-      Boolean(item)
+    .filter(
+      (item): item is { tool: NonNullable<ReturnType<typeof getToolById>>; count: number } =>
+        Boolean(item)
     );
-
-  const quickPickIds = [
-    'merge-pdf',
-    'compress-image',
-    'percentage-calculator',
-    'measurement-converter',
-  ];
-  const quickPicks = quickPickIds
-    .map((id) => getToolById(id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
-
-  const heroShortcuts = [
-    { label: `Form Filler (${publishedForms.length})`, path: '/forms/' },
-    { label: 'Upobritti Form', path: '/forms/hsp-mis-upobritti/' },
-    { label: 'Merge PDF', path: '/pdf/merge-pdf/' },
-    { label: 'Compress Image', path: '/images/compress-image/' },
-    { label: 'Salary Calculator 2026', path: '/calculators/salary-calculator/' },
-  ];
 
   const handleHeroSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (liveFormResults.length > 0) {
-      onNavigate(`/forms/${liveFormResults[0].slug}/`);
-    } else if (liveToolResults.length > 0) {
+    if (liveToolResults.length > 0) {
       const first = liveToolResults[0];
       onNavigate(`/${first.category}/${first.slug}/`);
+    } else if (liveFormResults.length > 0) {
+      onNavigate(`/forms/${liveFormResults[0].slug}/`);
     }
   };
 
+  const fmtCount = (n: number) => (locale === 'bn' ? toBanglaDigits(n) : String(n));
+
   return (
-    <div className="space-y-12 sm:space-y-16 pb-8">
-      {/* SECTION 2: ARCHITECTURAL HERO */}
-      <section className="relative bg-white border-b border-[#E2E8F0] py-10 sm:py-16 px-4 sm:px-6 overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.06),_transparent_58%)]"
-        />
-        <div className="relative max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4F46E5] mb-3">
-            <img
-              src={VIBEDESK_ICON_PATH}
-              alt=""
-              width={18}
-              height={18}
-              className="w-4.5 h-4.5 object-contain"
-            />
-            <span>Client-Side Browser Workspace · Zero File Uploads</span>
-          </div>
+    <div className="bg-[#FFFFFF] pb-12">
+      {/* 1. Opening Band: Direct heading + labeled search + working tasks above the fold (desktop editorial artwork collapses on mobile) */}
+      <section className="border-b border-[#E3EAE8] bg-[#FFFFFF]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-7 sm:py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="space-y-2.5">
+                <h1 className="text-[28px] sm:text-[40px] font-bold text-[#182B29] leading-[1.18]">
+                  {locale === 'bn'
+                    ? 'ফাইল, ফরম ও হিসাবের টুলস'
+                    : 'Tools for files, forms and calculations'}
+                </h1>
+                <p className="text-base sm:text-lg text-[#435652] max-w-xl leading-relaxed">
+                  {locale === 'bn'
+                    ? 'পিডিএফ সাজানো, ছবি রিসাইজ, সরকারি ফরম পূরণ এবং দৈনন্দিন ও বাংলাদেশের হিসাব সরাসরি আপনার ব্রাউজারে।'
+                    : 'Work with PDFs, resize photos, fill official forms, and run everyday or Bangladesh-specific calculations locally in your browser.'}
+                </p>
+              </div>
 
-          <h1
-            className="font-display text-3xl sm:text-5xl font-bold text-[#0F172A] tracking-tight"
-            style={{ textWrap: 'balance' }}
-          >
-            Everyday tools. Beautifully simple.
-          </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#475569] max-w-2xl mx-auto leading-relaxed">
-            Edit PDFs, optimize images, run practical calculations, and fill official print-ready forms directly in your browser—fast, free, and private by design.
-          </p>
+              {/* Visible labeled search input with concrete example */}
+              <div className="relative max-w-xl">
+                <form onSubmit={handleHeroSearchSubmit} className="space-y-1.5">
+                  <label
+                    htmlFor="home-tool-search"
+                    className="block text-sm font-semibold text-[#182B29]"
+                  >
+                    {locale === 'bn'
+                      ? 'কাজ বা টুলের নাম লিখুন (যেমন: ছবি ছোট করা)'
+                      : 'Search by task or tool (for example: compress image)'}
+                  </label>
+                  <div className="relative flex items-center">
+                    <Search
+                      className="w-5 h-5 text-[#435652] absolute left-3.5 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="home-tool-search"
+                      type="search"
+                      value={heroQuery}
+                      onChange={(e) => setHeroQuery(e.target.value)}
+                      placeholder={
+                        locale === 'bn'
+                          ? 'যেমন: ছবি ছোট করা, পিডিএফ একত্র, বয়স, জমি...'
+                          : 'e.g. compress image, merge pdf, age, land...'
+                      }
+                      className="w-full pl-11 pr-24 py-3 text-base text-[#182B29] bg-[#FFFFFF] border border-[#C7D3D0] hover:border-[#075F53] rounded-lg min-h-[48px] placeholder:text-[#435652]/70 transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      className="absolute right-1.5 px-4 py-2 text-sm font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-md min-h-[38px] transition-colors whitespace-nowrap"
+                    >
+                      {locale === 'bn' ? 'খুঁজুন' : 'Search'}
+                    </button>
+                  </div>
+                </form>
 
-          {/* Working Search Field */}
-          <div className="mt-8 relative max-w-2xl mx-auto text-left">
-            <form onSubmit={handleHeroSearchSubmit} className="relative">
-              <Search className="w-5 h-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={heroQuery}
-                onChange={(e) => setHeroQuery(e.target.value)}
-                placeholder="Search tools or official forms (e.g., merge pdf, compress image, upobritti, family card)..."
-                aria-label="Search for a tool or task"
-                className="w-full pl-12 pr-28 py-4 text-base text-[#0F172A] bg-[#F8FAFC] hover:bg-white focus:bg-white border border-[#E2E8F0] focus:border-[#4F46E5] rounded-2xl transition-colors focus:outline-none shadow-2xs"
-              />
-              <button
-                type="submit"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0"
-              >
-                Find Tool
-              </button>
-            </form>
-
-            {/* Instant Search Results Dropdown */}
-            {heroQuery.trim() && (
-              <div className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-2xl shadow-lg z-20 p-2">
-                {liveFormResults.length > 0 || liveToolResults.length > 0 ? (
-                  <ul className="divide-y divide-[#E2E8F0]/60">
-                    {liveFormResults.map((form) => (
-                      <li key={`form-${form.id}`}>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(`/forms/${form.slug}/`)}
-                          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#F8FAFC] rounded-xl text-left transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-                              <FileText className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm font-semibold text-[#0F172A] truncate">
-                                {form.title}
+                {/* Live Bilingual Search Results */}
+                {trimmedQuery && (
+                  <div className="absolute left-0 right-0 mt-2 bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl shadow-lg z-20 p-2">
+                    {liveToolResults.length > 0 || liveFormResults.length > 0 ? (
+                      <ul className="divide-y divide-[#E3EAE8]">
+                        {liveToolResults.map((tool) => {
+                          const loc = getLocalizedTool(tool, locale);
+                          return (
+                            <li key={tool.id}>
+                              <button
+                                type="button"
+                                onClick={() => onNavigate(`/${tool.category}/${tool.slug}/`)}
+                                className="w-full flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#EDF5F3] rounded-lg text-left transition-colors"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-8 h-8 rounded-md bg-[#EDF5F3] text-[#075F53] flex items-center justify-center shrink-0">
+                                    <ToolIcon name={tool.icon} className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-semibold text-[#182B29] truncate">
+                                      {loc.name}
+                                    </div>
+                                    <div className="text-xs text-[#435652] truncate">
+                                      {loc.shortDescription}
+                                    </div>
+                                  </div>
+                                </div>
+                                <ArrowRight className="w-4 h-4 text-[#075F53] shrink-0" aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                        {liveFormResults.map((form) => (
+                          <li key={`form-${form.id}`}>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate(`/forms/${form.slug}/`)}
+                              className="w-full flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#EDF5F3] rounded-lg text-left transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-8 h-8 rounded-md bg-[#EDF5F3] text-[#075F53] flex items-center justify-center shrink-0">
+                                  <FileText className="w-4 h-4" aria-hidden="true" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-[#182B29] truncate">
+                                    {locale === 'bn' ? form.bengaliTitle : form.title}
+                                  </div>
+                                  <div className="text-xs text-[#435652] truncate">
+                                    {locale === 'bn' ? 'সরকারি ফরম পূরণ' : 'Official Form Filler'}
+                                  </div>
+                                </div>
                               </div>
-                              <div className="text-xs text-[#64748B] truncate font-bengali">
-                                Form Filler · {form.bengaliTitle}
-                              </div>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-[#4F46E5] shrink-0" />
-                        </button>
-                      </li>
-                    ))}
-                    {liveToolResults.map((tool) => (
-                      <li key={tool.id}>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(`/${tool.category}/${tool.slug}/`)}
-                          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#F8FAFC] rounded-xl text-left transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-                              <ToolIcon name={tool.icon} className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm font-semibold text-[#0F172A] truncate">
-                                {tool.name}
-                              </div>
-                              <div className="text-xs text-[#64748B] truncate">
-                                {tool.shortDescription}
-                              </div>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-[#4F46E5] shrink-0" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="py-4 px-3 text-center text-xs text-[#64748B]">
-                    No published tools or forms found for "{heroQuery}". Try "upobritti", "merge pdf", or "compress image".
+                              <ArrowRight className="w-4 h-4 text-[#075F53] shrink-0" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="py-4 px-3 text-center text-sm text-[#435652]">
+                        {locale === 'bn'
+                          ? `“${trimmedQuery}” নামে কোনো টুল পাওয়া যায়নি। চেষ্টা করুন: ছবি ছোট করা, পিডিএফ, বয়স, জমি।`
+                          : `No tools found for "${trimmedQuery}". Try: compress image, merge pdf, age, land.`}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-          </div>
 
-          {/* Shortcut Action Buttons below search */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="text-[#64748B] mr-1">Quick launch:</span>
-            {heroShortcuts.map((item) => (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => onNavigate(item.path)}
-                className="px-3 py-1.5 font-medium text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-lg transition-colors whitespace-nowrap shrink-0"
-              >
-                {item.label}
-              </button>
-            ))}
+              {/* Immediate working tasks visible within the first mobile viewport */}
+              <div className="pt-1">
+                <div className="text-xs font-semibold text-[#435652] mb-2.5">
+                  {locale === 'bn' ? 'সরাসরি শুরু করুন' : 'Start a task'}
+                </div>
+                <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-2.5">
+                  {quickTasks.map(({ tool, path, labelEn, labelBn }) => {
+                    return (
+                      <a
+                        key={tool.id}
+                        href={path}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(path);
+                        }}
+                        className="group flex items-center gap-2.5 p-3 bg-[#F5F7F6] hover:bg-[#EDF5F3] border border-[#C7D3D0] hover:border-[#075F53] rounded-lg transition-colors min-h-[52px] min-w-0"
+                      >
+                        <div className="w-8 h-8 rounded-md bg-[#FFFFFF] border border-[#E3EAE8] text-[#075F53] flex items-center justify-center shrink-0">
+                          <ToolIcon name={tool.icon} className="w-4 h-4" />
+                        </div>
+                        <span className="text-sm font-semibold text-[#182B29] group-hover:text-[#075F53] leading-snug min-w-0 break-words">
+                          {locale === 'bn' ? labelBn : labelEn}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Signature Editorial Artwork — collapses on mobile so tasks stay above the fold */}
+            <div className="hidden lg:block lg:col-span-5">
+              <HomeEditorialArtwork />
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-16 sm:space-y-20">
-        {/* SECTION 3: FREQUENTLY USED / QUICK PICKS */}
-        <section aria-labelledby="frequent-tools-heading">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-            <div>
-              <h2 id="frequent-tools-heading" className="font-display text-xl font-bold text-[#0F172A]">
-                {frequentTools.length > 0 ? 'Your Frequently Used Tools' : 'Quick Picks to Get Started'}
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 space-y-14 sm:space-y-16">
+        {/* 2. Device-local Recents — rendered ONLY when real device-local history exists */}
+        {frequentTools.length > 0 && (
+          <section aria-labelledby="recent-tools-heading" className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2
+                id="recent-tools-heading"
+                className="text-xl font-bold text-[#182B29]"
+              >
+                {locale === 'bn' ? 'সম্প্রতি ব্যবহৃত' : 'Recent on this device'}
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                {frequentTools.length > 0
-                  ? 'Stored privately in your local browser — never transmitted.'
-                  : 'Everyday essentials for PDF documents, image compression, and quick calculations.'}
-              </p>
-            </div>
-            {frequentTools.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   clearLocalToolHistory();
                   setFrequentRecords([]);
                 }}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#435652] hover:text-[#182B29]"
               >
-                <RotateCcw className="w-3 h-3" />
-                <span>Clear Local History</span>
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{locale === 'bn' ? 'ইতিহাস মুছুন' : 'Clear history'}</span>
               </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {frequentTools.length > 0
-              ? frequentTools.map(({ tool, count }) => (
-                  <ToolCard
-                    key={tool.id}
-                    tool={tool}
-                    onNavigate={onNavigate}
-                    compact
-                    usageCount={count}
-                  />
-                ))
-              : quickPicks.map((tool) => (
-                  <ToolCard key={tool.id} tool={tool} onNavigate={onNavigate} compact />
-                ))}
-          </div>
-        </section>
-
-        {/* SECTION 3.5: COUNTRY-AWARE FORM FILLER HUB SPOTLIGHT (EN + BN) */}
-        {publishedForms.length > 0 && (
-          <section
-            aria-labelledby="form-filler-heading"
-            className="bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 space-y-6"
-          >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-[#E2E8F0]">
-              <div className="space-y-1.5 max-w-2xl">
-                <div className="text-xs font-semibold text-[#4F46E5]">
-                  Official Document Workspace · 10 Categories · {publishedForms.length} Bangladeshi Forms (বাংলা ও English)
-                </div>
-                <h2 id="form-filler-heading" className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Fill &amp; Download Official Government Forms in Your Browser
-                </h2>
-                <p className="text-sm text-[#475569] leading-relaxed">
-                  Skip the computer shop queue. Type directly in Bengali or English with live A4 print preview, attach passport photos or signatures locally, and download print-ready PDFs or editable Word (.docx) files.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/forms/hsp-mis-upobritti/')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap"
-                >
-                  <span>Open Upobritti Form</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/forms/')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
-                >
-                  <span>Explore All {publishedForms.length} Forms</span>
-                </button>
-              </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {priorityForms.map((form) => (
-                <a
-                  key={form.id}
-                  href={`/forms/${form.slug}/`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(`/forms/${form.slug}/`);
-                  }}
-                  className="group p-4 rounded-2xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 transition-colors flex flex-col justify-between gap-2.5"
-                >
-                  <div className="space-y-1">
-                    <div className="text-[11px] text-[#64748B] font-bengali truncate">
-                      {form.categoryBn}
-                    </div>
-                    <div className="font-bengali text-sm font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
-                      {form.bengaliTitle}
-                    </div>
-                    <div className="text-xs text-[#64748B] line-clamp-1">
-                      {form.title}
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] font-bengali">
-                    <span>অনলাইনে পূরণ</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </a>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {frequentTools.map(({ tool, count }) => (
+                <ToolCard
+                  key={tool.id}
+                  tool={tool}
+                  onNavigate={onNavigate}
+                  compact
+                  usageCount={count}
+                />
               ))}
-            </div>
-
-            <div className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 text-xs font-bengali">
-              <span className="font-bold text-[#0F172A]">
-                বিবাহ ও তালাকের আসল সরকারি ফরম (গেজেট ২০২৫ ও ফরম ১৬০১):
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { label: 'নিকাহনামা ১৬০১', path: '/forms/marriage-kabinnama-form/' },
-                  { label: 'বিবাহ সনদ (ফরম ঘ-১)', path: '/forms/marriage-certificate-form-d1/' },
-                  { label: 'স্বামী কর্তৃক তালাক নোটিশ', path: '/forms/divorce-notice-form/' },
-                  { label: 'স্ত্রী কর্তৃক তালাক নোটিশ', path: '/forms/wife-divorce-notice-form/' },
-                  { label: 'তালাক সনদ (ফরম ছ-১)', path: '/forms/divorce-certificate-form-g1/' },
-                  { label: 'ইংরেজি তালাক সনদ', path: '/forms/divorce-certificate-english/' },
-                ].map((link) => (
-                  <a
-                    key={link.path}
-                    href={link.path}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigate(link.path);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-[#EEF2FF] text-[#0F172A] hover:text-[#4F46E5] border border-[#E2E8F0] transition-colors font-medium"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
             </div>
           </section>
         )}
 
-        {/* SECTION 4: POPULAR PICKS / FEATURED TOOLS */}
-        <section aria-labelledby="popular-picks-heading">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-            <div>
-              <h2 id="popular-picks-heading" className="font-display text-2xl font-bold text-[#0F172A]">
-                Popular Picks
-              </h2>
-              <p className="text-sm text-[#64748B] mt-1">
-                High-reliability browser utilities for documents, images, and everyday math.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/tools/')}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5] hover:text-[#4338CA] whitespace-nowrap shrink-0"
+        {/* 3. Eight-Card Category Carousel (4x2 Desktop, 2x4 Mobile/Tablet) */}
+        <section aria-labelledby="categories-heading" className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2
+              id="categories-heading"
+              className="text-xl sm:text-2xl font-bold text-[#182B29]"
             >
-              <span>View All Tools</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+              {locale === 'bn' ? 'বিভাগ অনুযায়ী টুলস' : 'Browse by category'}
+            </h2>
+            <a
+              href="/tools/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/tools/');
+              }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#075F53] hover:underline"
+            >
+              <span>{locale === 'bn' ? 'সব টুলস দেখুন' : 'All tools'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
+
+          <HomeCategoryCarousel locale={locale} onNavigate={onNavigate} />
+        </section>
+
+        {/* 4. Curated App Shelf: "Selected tools" / "বাছাই করা টুলস" (never unmeasured Popular) */}
+        <section aria-labelledby="selected-tools-heading" className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2
+              id="selected-tools-heading"
+              className="text-xl sm:text-2xl font-bold text-[#182B29]"
+            >
+              {locale === 'bn' ? 'বাছাই করা টুলস' : 'Selected tools'}
+            </h2>
+            <a
+              href="/tools/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/tools/');
+              }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#075F53] hover:underline"
+            >
+              <span>{locale === 'bn' ? 'সম্পূর্ণ তালিকা' : 'Full catalogue'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {featuredTools.map((tool) => (
+            {selectedTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} onNavigate={onNavigate} />
             ))}
           </div>
         </section>
 
-        {/* Auto Ads managed via site-wide script in <head> */}
-        <AdSlot slotId="home-mid-leaderboard" format="horizontal" enabled={false} />
-
-        {/* SECTION 5: EXPLORE CATEGORIES */}
-        <section aria-labelledby="explore-categories-heading">
-          <div className="mb-6">
-            <h2 id="explore-categories-heading" className="font-display text-2xl font-bold text-[#0F172A]">
-              Explore Tools by Category
-            </h2>
-            <p className="text-sm text-[#64748B] mt-1">
-              Six focused utility suites engineered for zero-upload local performance.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {CATEGORIES.map((cat) => {
-              const availableTools = getToolsByCategory(cat.slug);
-              const isTeal =
-                cat.slug === 'images' ||
-                cat.slug === 'converters' ||
-                cat.slug === 'file-utilities';
-
-              return (
-                <a
-                  key={cat.slug}
-                  href={`/${cat.slug}/`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(`/${cat.slug}/`);
-                  }}
-                  className="group p-6 bg-white border border-[#E2E8F0] rounded-2xl hover:border-[#4F46E5]/40 transition-colors flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center ${
-                          isTeal
-                            ? 'bg-[#14B8A6]/10 text-[#0D9488]'
-                            : 'bg-[#4F46E5]/10 text-[#4F46E5]'
-                        }`}
-                      >
-                        <ToolIcon name={cat.icon} className="w-5 h-5" />
-                      </div>
-                      <span className="text-xs font-mono tabular-nums text-[#64748B]">
-                        {availableTools.length} tools
-                      </span>
-                    </div>
-                    <h3 className="font-display text-lg font-bold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors">
-                      {cat.name}
-                    </h3>
-                    <p className="text-sm text-[#64748B] mt-1.5 leading-relaxed">
-                      {cat.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 pt-3.5 border-t border-[#E2E8F0]/60 flex items-center justify-between text-xs font-semibold text-[#4F46E5]">
-                    <span>Explore {cat.shortName}</span>
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* SECTION 6: CATEGORY-BASED TOOLS */}
-        <section aria-label="Curated tools by category" className="space-y-12">
-          {CATEGORIES.slice(0, 4).map((cat) => {
-            const catTools = getToolsByCategory(cat.slug).slice(0, 4);
-            return (
-              <div key={cat.slug} className="pt-8 border-t border-[#E2E8F0]">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-[#0F172A]">{cat.name}</h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      {cat.subcategories.join(' · ')}
-                    </p>
-                  </div>
-                  <a
-                    href={`/${cat.slug}/`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigate(`/${cat.slug}/`);
-                    }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] whitespace-nowrap shrink-0"
-                  >
-                    <span>View All {cat.shortName}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  {catTools.map((tool) => (
-                    <ToolCard key={tool.id} tool={tool} onNavigate={onNavigate} compact />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </section>
-
-        {/* SECTION 7: RECENTLY ADDED */}
-        {recentTools.length > 0 && (
-          <section aria-labelledby="recently-added-heading" className="pt-8 border-t border-[#E2E8F0]">
-            <div className="mb-5">
-              <h2 id="recently-added-heading" className="font-display text-xl font-bold text-[#0F172A]">
-                Recently Added
-              </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Latest verified utilities released to the VibeDesk catalog.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {recentTools.map((tool) => (
-                <div
-                  key={tool.id}
-                  className="p-4 bg-white border border-[#E2E8F0] rounded-xl flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-[#64748B] mb-2">
-                      <span>Released {tool.publishedAt}</span>
-                      <span className="font-mono">{tool.category}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/${tool.category}/${tool.slug}/`)}
-                      className="text-sm font-semibold text-[#0F172A] hover:text-[#4F46E5] text-left transition-colors"
-                    >
-                      {tool.name}
-                    </button>
-                    <p className="text-xs text-[#64748B] mt-1 line-clamp-2">
-                      {tool.shortDescription}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* SECTION 8: EDITORIAL OVERVIEW */}
+        {/* 5. Single Editorial Feature: Blank Digital Interface of the Live Scholarship Form */}
         <section
-          aria-label="Why local browser processing matters"
-          className="bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 space-y-6"
+          aria-labelledby="scholarship-feature-heading"
+          className="bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl p-6 sm:p-8"
         >
-          <div className="max-w-3xl space-y-2">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
-              Why Local Browser Utilities Are Faster and Safer Than Cloud Upload Sites
-            </h2>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Most online PDF editors, image compressors, and form generators upload your private documents to a remote server, make you wait in a queue, and then download the output. VibeDesk takes a cleaner, browser-native approach.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div className="lg:col-span-6 space-y-3.5">
+              <div className="text-xs font-semibold text-[#075F53]">
+                {locale === 'bn'
+                  ? 'সরকারি ফরম · প্রিন্টযোগ্য A4 ও Word'
+                  : 'Official Form · Print-ready A4 & Word'}
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Private by Design</h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                  Your contracts, ID cards, tax forms, and personal photos stay inside your device RAM. Nothing is uploaded to external cloud buckets.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#14B8A6]/10 text-[#0D9488] flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Fast &amp; Convenient</h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                  Because files never travel over your internet connection to a remote server, merging PDFs or exporting 300-DPI forms finishes in seconds—even on slow mobile networks.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[#0F172A]">Free to Use</h3>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                  No daily task limits, no watermarks on your exported PDFs or images, and no forced account sign-ups.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Regional Editorial Guides Highlight */}
-          <div className="pt-5 border-t border-[#E2E8F0] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
-                <BookOpen className="w-4 h-4 text-[#4F46E5]" />
-                <span>Featured Public Guides · Bangladesh Scholarship &amp; Application Handbooks (বাংলা)</span>
-              </div>
-              <a
-                href="/forms/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/forms/');
-                }}
-                className="text-xs font-semibold text-[#4F46E5] hover:underline"
+              <h2
+                id="scholarship-feature-heading"
+                className="text-xl sm:text-2xl font-bold text-[#182B29] leading-snug"
               >
-                All Forms &amp; Guides →
-              </a>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-bengali">
-              {UPOBRITTI_SEO_CLUSTERS.map((cluster) => (
+                {locale === 'bn'
+                  ? 'সমন্বিত উপবৃত্তি (HSP-MIS) আবেদন ফরম সরাসরি পূরণ করুন'
+                  : 'Fill the Harmonized Stipend (HSP-MIS) Scholarship Form online'}
+              </h2>
+              <p className="text-base text-[#435652] leading-relaxed">
+                {locale === 'bn'
+                  ? 'শিক্ষার্থীর তথ্য, অভিভাবকের বিবরণ ও ব্যাংক/মোবাইল ব্যাংকিং হিসাব ব্রাউজারেই পূরণ করে সরাসরি প্রিন্টযোগ্য A4 পিডিএফ অথবা খালি ফরম ডাউনলোড করুন।'
+                  : 'Type student details, guardian information, and payment account fields directly into the blank digital form, preview the A4 sheet live, and export PDF or Word locally.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
-                  key={cluster.id}
-                  href={cluster.path}
+                  href="/forms/hsp-mis-upobritti/"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate(cluster.path);
+                    onNavigate('/forms/hsp-mis-upobritti/');
                   }}
-                  className="p-3.5 rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#4F46E5]/50 transition-colors flex flex-col justify-between gap-1.5"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px] transition-colors"
                 >
-                  <div className="text-xs font-bold text-[#0F172A] leading-snug">
-                    {applyYearTemplate(cluster.h1Template)}
-                  </div>
-                  <span className="text-[11px] font-medium text-[#4F46E5]">
-                    বিস্তারিত গাইড →
+                  <span>
+                    {locale === 'bn' ? 'উপবৃত্তি ফরম খুলুন' : 'Open Scholarship Form'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="/forms/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/forms/');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-base font-medium text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[44px] transition-colors"
+                >
+                  <span>
+                    {locale === 'bn'
+                      ? `সব ${fmtCount(publishedFormsCount)}টি ফরম দেখুন`
+                      : `Browse all ${publishedFormsCount} forms`}
                   </span>
                 </a>
-              ))}
+              </div>
             </div>
-          </div>
-        </section>
 
-        {/* SECTION 9: HELPFUL FAQ */}
-        <section aria-labelledby="home-faq-heading" className="max-w-3xl mx-auto">
-          <div className="text-center mb-6">
-            <h2 id="home-faq-heading" className="font-display text-2xl font-bold text-[#0F172A]">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-sm text-[#64748B] mt-1">
-              Clear answers about local processing, browser support, regional forms, and privacy.
-            </p>
-          </div>
-
-          <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-2xl bg-white overflow-hidden">
-            {HOME_FAQS.map((faq, idx) => {
-              const isOpen = openFaqIndex === idx;
-              return (
-                <div key={faq.question}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    aria-expanded={isOpen}
-                    className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
-                  >
-                    <span>{faq.question}</span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 pb-4 text-sm text-[#64748B] leading-relaxed">
-                      {faq.answer}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <div className="lg:col-span-6">
+              <a
+                href="/forms/hsp-mis-upobritti/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/forms/hsp-mis-upobritti/');
+                }}
+                aria-label={
+                  locale === 'bn'
+                    ? 'উপবৃত্তি আবেদন ফরম খুলুন'
+                    : 'Open HSP-MIS Scholarship Form'
+                }
+                className="block rounded-lg overflow-hidden border border-[#C7D3D0] hover:border-[#075F53] transition-colors bg-[#FFFFFF]"
+              >
+                <ScholarshipFormPreviewArtwork />
+              </a>
+            </div>
           </div>
         </section>
       </div>

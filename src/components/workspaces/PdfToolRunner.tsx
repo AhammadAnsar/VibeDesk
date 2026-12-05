@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PDFDocument, degrees, rgb, StandardFonts } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import JSZip from 'jszip';
@@ -12,13 +12,14 @@ import {
   RotateCw,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
+  Plus,
   RefreshCw,
 } from 'lucide-react';
 import { ToolDefinition } from '../../data/toolRegistry';
 import { parsePageRangeString } from '../../utils/toolLogic';
+import { useSiteLocale } from '../../context/LocaleContext';
+import { toBanglaDigits } from '../../utils/numberFormat';
 
-// Configure PDF.js worker using CDN or inline fallback
 try {
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 } catch {
@@ -39,8 +40,8 @@ interface LoadedPdfFile {
 }
 
 interface PageItemConfig {
-  originalIndex: number; // 0-indexed
-  rotationDelta: number; // 0, 90, 180, 270
+  originalIndex: number;
+  rotationDelta: number;
   deleted: boolean;
 }
 
@@ -56,7 +57,7 @@ async function createSamplePdfFile(
   filename: string,
   title: string,
   pageCount: number,
-  accentHex: [number, number, number]
+  accentRgb: [number, number, number]
 ): Promise<File> {
   const doc = await PDFDocument.create();
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -75,7 +76,7 @@ async function createSamplePdfFile(
       y: height - 110,
       width: width - 80,
       height: 55,
-      color: rgb(accentHex[0], accentHex[1], accentHex[2]),
+      color: rgb(accentRgb[0], accentRgb[1], accentRgb[2]),
     });
 
     page.drawText(`${title} — Page ${i} of ${pageCount}`, {
@@ -86,27 +87,21 @@ async function createSamplePdfFile(
       color: rgb(1, 1, 1),
     });
 
-    page.drawText(
-      `Generated locally inside your browser for testing ${filename}.`,
-      {
-        x: 40,
-        y: height - 150,
-        size: 12,
-        font: fontRegular,
-        color: rgb(0.15, 0.2, 0.3),
-      }
-    );
+    page.drawText(`Generated locally inside your browser for testing ${filename}.`, {
+      x: 40,
+      y: height - 150,
+      size: 12,
+      font: fontRegular,
+      color: rgb(0.1, 0.17, 0.16),
+    });
 
-    page.drawText(
-      'VibeDesk processes all PDF documents on your device with zero server uploads.',
-      {
-        x: 40,
-        y: height - 175,
-        size: 11,
-        font: fontRegular,
-        color: rgb(0.4, 0.45, 0.55),
-      }
-    );
+    page.drawText('VibeDesk processes all PDF documents on your device with zero server uploads.', {
+      x: 40,
+      y: height - 175,
+      size: 11,
+      font: fontRegular,
+      color: rgb(0.26, 0.34, 0.32),
+    });
   }
 
   const pdfBytes = await doc.save();
@@ -114,8 +109,13 @@ async function createSamplePdfFile(
 }
 
 export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
+  const { locale } = useSiteLocale();
+  const isBn = locale === 'bn';
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [pdfFiles, setPdfFiles] = useState<LoadedPdfFile[]>([]);
   const [imageFiles, setImageFiles] = useState<Array<{ id: string; file: File; previewUrl: string }>>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -141,7 +141,6 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     'structure'
   );
 
-  // Reset state when switching tools
   useEffect(() => {
     setPdfFiles([]);
     setImageFiles([]);
@@ -152,7 +151,6 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     setPageItems([]);
   }, [tool.id]);
 
-  // Clean up object URLs
   useEffect(() => {
     return () => {
       if (resultUrl) URL.revokeObjectURL(resultUrl);
@@ -168,7 +166,11 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     const loaded: LoadedPdfFile[] = [];
     for (const file of files) {
       if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        setError(`"${file.name}" is not a valid PDF document.`);
+        setError(
+          isBn
+            ? `“${file.name}” একটি বৈধ PDF ফাইল নয়।`
+            : `"${file.name}" is not a valid PDF document.`
+        );
         continue;
       }
       try {
@@ -204,7 +206,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         }
       } catch {
         setError(
-          `Could not read "${file.name}". Ensure it is a valid, unencrypted PDF file.`
+          isBn
+            ? `“${file.name}” পড়া যায়নি। ফাইলটি পাসওয়ার্ডমুক্ত বৈধ PDF কি না যাচাই করুন।`
+            : `Could not read "${file.name}". Ensure it is a valid, unencrypted PDF file.`
         );
       }
     }
@@ -216,10 +220,49 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     }
   };
 
+  const acceptIncomingFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    if (tool.id === 'images-to-pdf') {
+      const validImgs = files.filter((f) => f.type.startsWith('image/'));
+      if (validImgs.length === 0) {
+        setError(
+          isBn
+            ? 'অনুগ্রহ করে বৈধ JPG, PNG বা WebP ছবি নির্বাচন করুন।'
+            : 'Please select valid JPG, PNG, or WebP image files.'
+        );
+        return;
+      }
+      setError(null);
+      setImageFiles((prev) => [
+        ...prev,
+        ...validImgs.map((file) => ({
+          id: `${file.name}-${Date.now()}-${Math.random()}`,
+          file,
+          previewUrl: URL.createObjectURL(file),
+        })),
+      ]);
+      setResultUrl(null);
+    } else {
+      await loadPdfFileList(files);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    await acceptIncomingFiles(files);
+    e.target.value = '';
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    await acceptIncomingFiles(files);
+  };
+
   const handleLoadSample = async () => {
     setError(null);
     if (tool.id === 'images-to-pdf') {
-      // Create 2 sample canvas images
       const makeSampleImage = async (label: string, bg: string): Promise<File> => {
         const canvas = document.createElement('canvas');
         canvas.width = 800;
@@ -237,8 +280,8 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           type: 'image/png',
         });
       };
-      const f1 = await makeSampleImage('Slide 01 Overview', '#4F46E5');
-      const f2 = await makeSampleImage('Slide 02 Architecture', '#0D9488');
+      const f1 = await makeSampleImage('Document Page 01', '#075F53');
+      const f2 = await makeSampleImage('Document Page 02', '#2E6F95');
       setImageFiles([
         { id: 'sample-1', file: f1, previewUrl: URL.createObjectURL(f1) },
         { id: 'sample-2', file: f2, previewUrl: URL.createObjectURL(f2) },
@@ -247,38 +290,13 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     }
 
     if (tool.id === 'merge-pdf') {
-      const sampleA = await createSamplePdfFile('Project_Proposal_Part1.pdf', 'Project Proposal', 2, [0.31, 0.27, 0.9]);
-      const sampleB = await createSamplePdfFile('Financial_Appendix_Part2.pdf', 'Financial Appendix', 2, [0.08, 0.72, 0.65]);
+      const sampleA = await createSamplePdfFile('Project_Proposal_Part1.pdf', 'Project Proposal', 2, [0.03, 0.37, 0.33]);
+      const sampleB = await createSamplePdfFile('Financial_Appendix_Part2.pdf', 'Financial Appendix', 2, [0.18, 0.44, 0.58]);
       await loadPdfFileList([sampleA, sampleB]);
     } else {
-      const sampleSingle = await createSamplePdfFile('Quarterly_Handbook.pdf', 'Quarterly Handbook', 4, [0.31, 0.27, 0.9]);
+      const sampleSingle = await createSamplePdfFile('Quarterly_Handbook.pdf', 'Quarterly Handbook', 4, [0.03, 0.37, 0.33]);
       await loadPdfFileList([sampleSingle]);
     }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-
-    if (tool.id === 'images-to-pdf') {
-      const validImgs = files.filter((f) => f.type.startsWith('image/'));
-      if (validImgs.length === 0) {
-        setError('Please select valid JPG, PNG, or WebP image files.');
-        return;
-      }
-      setImageFiles((prev) => [
-        ...prev,
-        ...validImgs.map((file) => ({
-          id: `${file.name}-${Date.now()}-${Math.random()}`,
-          file,
-          previewUrl: URL.createObjectURL(file),
-        })),
-      ]);
-      setResultUrl(null);
-    } else {
-      await loadPdfFileList(files);
-    }
-    e.target.value = '';
   };
 
   const movePdfFile = (index: number, direction: -1 | 1) => {
@@ -299,10 +317,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
     setIsProcessing(true);
 
     try {
-      // 1. MERGE PDF
       if (tool.id === 'merge-pdf') {
         if (pdfFiles.length < 2) {
-          setError('Please select at least 2 PDF files to merge.');
+          setError(isBn ? 'আরও একটি PDF বেছে নিন।' : 'Choose at least one more PDF.');
           setIsProcessing(false);
           return;
         }
@@ -319,24 +336,22 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename('vibedesk-merged.pdf');
         setResultSummary(
-          `Merged ${pdfFiles.length} PDF files (${totalPages} total pages · ${formatBytes(outBytes.byteLength)})`
+          isBn
+            ? `${toBanglaDigits(pdfFiles.length)}টি PDF একত্র হয়েছে (${toBanglaDigits(totalPages)} পৃষ্ঠা · ${formatBytes(outBytes.byteLength)})`
+            : `Merged ${pdfFiles.length} PDF files (${totalPages} pages · ${formatBytes(outBytes.byteLength)})`
         );
-      }
-
-      // 2. SPLIT PDF
-      else if (tool.id === 'split-pdf') {
+      } else if (tool.id === 'split-pdf') {
         const source = pdfFiles[0];
         if (!source) {
-          setError('Please select a PDF file first.');
+          setError(isBn ? 'প্রথমে একটি PDF ফাইল নির্বাচন করুন।' : 'Please choose a PDF file first.');
           setIsProcessing(false);
           return;
         }
         const srcDoc = await PDFDocument.load(source.bytes);
-
         if (splitMode === 'range') {
           const parsed = parsePageRangeString(pageRangeInput, source.pageCount);
           if (parsed.error || parsed.pages.length === 0) {
-            setError(parsed.error || 'No valid pages selected.');
+            setError(parsed.error || (isBn ? 'সঠিক পৃষ্ঠার রেঞ্জ লিখুন।' : 'Enter a valid page range.'));
             setIsProcessing(false);
             return;
           }
@@ -348,7 +363,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           setResultUrl(URL.createObjectURL(blob));
           setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-extracted.pdf`);
           setResultSummary(
-            `Extracted ${copied.length} of ${source.pageCount} pages (${formatBytes(outBytes.byteLength)})`
+            isBn
+              ? `${toBanglaDigits(source.pageCount)} পৃষ্ঠার মধ্যে ${toBanglaDigits(copied.length)} পৃষ্ঠা আলাদা করা হয়েছে (${formatBytes(outBytes.byteLength)})`
+              : `Extracted ${copied.length} of ${source.pageCount} pages (${formatBytes(outBytes.byteLength)})`
           );
         } else {
           const zip = new JSZip();
@@ -363,48 +380,47 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           setResultUrl(URL.createObjectURL(zipBlob));
           setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-split-pages.zip`);
           setResultSummary(
-            `Split ${source.pageCount} individual PDF pages into a ZIP archive (${formatBytes(zipBlob.size)})`
+            isBn
+              ? `${toBanglaDigits(source.pageCount)}টি আলাদা পৃষ্ঠা ZIP ফাইলে সংরক্ষিত হয়েছে (${formatBytes(zipBlob.size)})`
+              : `Split ${source.pageCount} PDF pages into a ZIP archive (${formatBytes(zipBlob.size)})`
           );
         }
-      }
-
-      // 3. ORGANIZE & ROTATE PDF
-      else if (tool.id === 'organize-pdf') {
+      } else if (tool.id === 'organize-pdf') {
         const source = pdfFiles[0];
         const activePages = pageItems.filter((p) => !p.deleted);
         if (!source || activePages.length === 0) {
-          setError('At least one page must remain in the document.');
+          setError(
+            isBn
+              ? 'ডকুমেন্টে অন্তত একটি পৃষ্ঠা রাখতে হবে।'
+              : 'At least one page must remain in the document.'
+          );
           setIsProcessing(false);
           return;
         }
         const srcDoc = await PDFDocument.load(source.bytes);
         const outDoc = await PDFDocument.create();
-
         for (const item of activePages) {
           const [copiedPage] = await outDoc.copyPages(srcDoc, [item.originalIndex]);
           const currentRot = copiedPage.getRotation().angle;
           copiedPage.setRotation(degrees((currentRot + item.rotationDelta) % 360));
           outDoc.addPage(copiedPage);
         }
-
         const outBytes = await outDoc.save();
         const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-organized.pdf`);
         setResultSummary(
-          `Saved organized PDF with ${activePages.length} pages (${formatBytes(outBytes.byteLength)})`
+          isBn
+            ? `${toBanglaDigits(activePages.length)} পৃষ্ঠার সাজানো PDF তৈরি হয়েছে (${formatBytes(outBytes.byteLength)})`
+            : `Saved organized PDF with ${activePages.length} pages (${formatBytes(outBytes.byteLength)})`
         );
-      }
-
-      // 4. PDF TO IMAGES
-      else if (tool.id === 'pdf-to-images') {
+      } else if (tool.id === 'pdf-to-images') {
         const source = pdfFiles[0];
         if (!source) {
-          setError('Please select a PDF file first.');
+          setError(isBn ? 'প্রথমে একটি PDF ফাইল নির্বাচন করুন।' : 'Please choose a PDF file first.');
           setIsProcessing(false);
           return;
         }
-
         const outputs: Array<{ pageNumber: number; dataUrl: string }> = [];
         try {
           const loadingTask = pdfjsLib.getDocument({ data: source.bytes.slice() });
@@ -424,7 +440,6 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             });
           }
         } catch {
-          // Deterministic canvas fallback if external PDF.js worker script is blocked in sandbox
           const srcDoc = await PDFDocument.load(source.bytes);
           const pages = srcDoc.getPages();
           for (let i = 0; i < pages.length; i++) {
@@ -435,15 +450,15 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             const ctx = canvas.getContext('2d')!;
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#4F46E5';
+            ctx.fillStyle = '#075F53';
             ctx.fillRect(40, 40, canvas.width - 80, 64);
             ctx.fillStyle = '#FFFFFF';
             ctx.font = 'bold 20px sans-serif';
             ctx.fillText(`${source.name} — Page ${i + 1} of ${pages.length}`, 60, 80);
-            ctx.fillStyle = '#0F172A';
+            ctx.fillStyle = '#182B29';
             ctx.font = '15px sans-serif';
             ctx.fillText(
-              `Dimensions: ${Math.round(width)} × ${Math.round(height)} pt (Rendered at ${pdfToImgScale}x scale)`,
+              `Dimensions: ${Math.round(width)} × ${Math.round(height)} pt (Rendered at ${pdfToImgScale}x)`,
               60,
               150
             );
@@ -454,7 +469,6 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             });
           }
         }
-
         setRenderedImages(outputs);
         const zip = new JSZip();
         outputs.forEach((img) => {
@@ -469,28 +483,24 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         setResultUrl(URL.createObjectURL(zipBlob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-images.zip`);
         setResultSummary(
-          `Rendered ${outputs.length} pages to ${pdfToImgFormat.toUpperCase()} images (${formatBytes(zipBlob.size)} ZIP)`
+          isBn
+            ? `${toBanglaDigits(outputs.length)}টি পৃষ্ঠা ${pdfToImgFormat.toUpperCase()} ছবিতে রূপান্তর হয়েছে (${formatBytes(zipBlob.size)} ZIP)`
+            : `Rendered ${outputs.length} pages to ${pdfToImgFormat.toUpperCase()} (${formatBytes(zipBlob.size)} ZIP)`
         );
-      }
-
-      // 5. IMAGES TO PDF
-      else if (tool.id === 'images-to-pdf') {
+      } else if (tool.id === 'images-to-pdf') {
         if (imageFiles.length === 0) {
-          setError('Please select at least one image file.');
+          setError(isBn ? 'অন্তত একটি ছবি নির্বাচন করুন।' : 'Please choose at least one image.');
           setIsProcessing(false);
           return;
         }
         const pdfDoc = await PDFDocument.create();
-
         for (const item of imageFiles) {
-          // Normalize image through HTML5 canvas to PNG/JPEG buffer for reliable embedding
           const imgEl = await new Promise<HTMLImageElement>((resolve, reject) => {
             const el = new Image();
             el.onload = () => resolve(el);
             el.onerror = reject;
             el.src = item.previewUrl;
           });
-
           const canvas = document.createElement('canvas');
           canvas.width = imgEl.naturalWidth;
           canvas.height = imgEl.naturalHeight;
@@ -528,21 +538,19 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             height: drawH,
           });
         }
-
         const outBytes = await pdfDoc.save();
         const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename('vibedesk-images-compiled.pdf');
         setResultSummary(
-          `Compiled ${imageFiles.length} images into a ${imageFiles.length}-page PDF (${formatBytes(outBytes.byteLength)})`
+          isBn
+            ? `${toBanglaDigits(imageFiles.length)}টি ছবি দিয়ে PDF তৈরি হয়েছে (${formatBytes(outBytes.byteLength)})`
+            : `Compiled ${imageFiles.length} images into a PDF (${formatBytes(outBytes.byteLength)})`
         );
-      }
-
-      // 6. WATERMARK & PAGE NUMBERS
-      else if (tool.id === 'watermark-page-numbers-pdf') {
+      } else if (tool.id === 'watermark-page-numbers-pdf') {
         const source = pdfFiles[0];
         if (!source) {
-          setError('Please select a PDF document first.');
+          setError(isBn ? 'প্রথমে একটি PDF ফাইল নির্বাচন করুন।' : 'Please choose a PDF file first.');
           setIsProcessing(false);
           return;
         }
@@ -559,7 +567,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
               y: height * 0.45,
               size: 42,
               font: fontBold,
-              color: rgb(0.31, 0.27, 0.9),
+              color: rgb(0.03, 0.37, 0.33),
               opacity: 0.18,
               rotate: degrees(35),
             });
@@ -571,7 +579,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
               y: 24,
               size: 10,
               font: fontRegular,
-              color: rgb(0.35, 0.4, 0.48),
+              color: rgb(0.26, 0.34, 0.32),
             });
           }
         });
@@ -581,17 +589,14 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-stamped.pdf`);
         setResultSummary(
-          `Applied ${watermarkText.trim() ? `watermark "${watermarkText.trim()}"` : ''}${
-            watermarkText.trim() && includePageNumbers ? ' and ' : ''
-          }${includePageNumbers ? `page numbers (1–${pages.length})` : ''} (${formatBytes(outBytes.byteLength)})`
+          isBn
+            ? `ওয়াটারমার্ক ও পৃষ্ঠা নম্বর যোগ করা হয়েছে (${formatBytes(outBytes.byteLength)})`
+            : `Stamped ${pages.length} pages (${formatBytes(outBytes.byteLength)})`
         );
-      }
-
-      // 7. PDF METADATA CLEANER
-      else if (tool.id === 'pdf-metadata-cleaner') {
+      } else if (tool.id === 'pdf-metadata-cleaner') {
         const source = pdfFiles[0];
         if (!source) {
-          setError('Please select a PDF document first.');
+          setError(isBn ? 'প্রথমে একটি PDF ফাইল নির্বাচন করুন।' : 'Please choose a PDF file first.');
           setIsProcessing(false);
           return;
         }
@@ -613,20 +618,18 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         setResultUrl(URL.createObjectURL(blob));
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-clean.pdf`);
         setResultSummary(
-          `Updated PDF metadata catalog and stripped software producer tags (${formatBytes(outBytes.byteLength)})`
+          isBn
+            ? `PDF মেটাডাটা আপডেট ও পরিষ্কার করা হয়েছে (${formatBytes(outBytes.byteLength)})`
+            : `Updated metadata and stripped producer tags (${formatBytes(outBytes.byteLength)})`
         );
-      }
-
-      // 8. COMPRESS & OPTIMIZE PDF
-      else if (tool.id === 'compress-pdf') {
+      } else if (tool.id === 'compress-pdf') {
         const source = pdfFiles[0];
         if (!source) {
-          setError('Please select a PDF document first.');
+          setError(isBn ? 'প্রথমে একটি PDF ফাইল নির্বাচন করুন।' : 'Please choose a PDF file first.');
           setIsProcessing(false);
           return;
         }
 
-        // First perform lossless structure + object stream compaction
         const srcDoc = await PDFDocument.load(source.bytes);
         const cleanDoc = await PDFDocument.create();
         const copiedPages = await cleanDoc.copyPages(srcDoc, srcDoc.getPageIndices());
@@ -640,8 +643,6 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         const structureBytes = await cleanDoc.save({ useObjectStreams: true });
 
         let candidateBytes = structureBytes;
-        let modeUsedLabel = 'Lossless Structure & Object Stream Optimization';
-
         if (compressMode !== 'structure') {
           const scale = compressMode === 'scanned-compact' ? 1.15 : 1.5;
           const jpegQuality = compressMode === 'scanned-compact' ? 0.58 : 0.74;
@@ -659,8 +660,7 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
               const ctx = canvas.getContext('2d')!;
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
-              await page.render({ canvasContext: ctx, viewport: renderViewport, canvas } as any)
-                .promise;
+              await page.render({ canvasContext: ctx, viewport: renderViewport, canvas } as any).promise;
               const jpgDataUrl = canvas.toDataURL('image/jpeg', jpegQuality);
               const b64 = jpgDataUrl.split(',')[1];
               const jpgBytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -676,19 +676,18 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
             const rasterBytes = await rasterDoc.save({ useObjectStreams: true });
             if (rasterBytes.byteLength < candidateBytes.byteLength) {
               candidateBytes = rasterBytes;
-              modeUsedLabel =
-                compressMode === 'scanned-compact'
-                  ? 'Compact Scanned Page Re-encoding (110 DPI)'
-                  : 'Balanced Scanned Page Re-encoding (150 DPI)';
             }
           } catch {
-            // Keep structureBytes fallback if external PDF.js worker is unavailable
+            // Keep structureBytes fallback
           }
         }
 
-        // Honest byte policy: never emit a file larger than the original source
         const finalBytes =
-          candidateBytes.byteLength < source.size ? candidateBytes : structureBytes.byteLength <= source.size ? structureBytes : source.bytes;
+          candidateBytes.byteLength < source.size
+            ? candidateBytes
+            : structureBytes.byteLength <= source.size
+            ? structureBytes
+            : source.bytes;
         const savedBytes = Math.max(0, source.size - finalBytes.byteLength);
         const savedPct = source.size > 0 ? ((savedBytes / source.size) * 100).toFixed(1) : '0.0';
 
@@ -697,16 +696,22 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
         setResultFilename(`${source.name.replace(/\.pdf$/i, '')}-compressed.pdf`);
         setResultSummary(
           savedBytes > 0
-            ? `${modeUsedLabel}: Reduced from ${formatBytes(source.size)} to ${formatBytes(
-                finalBytes.byteLength
-              )} (Saved ${formatBytes(savedBytes)} · ${savedPct}%)`
-            : `Document is already maximally compact at ${formatBytes(
-                finalBytes.byteLength
-              )} (metadata sanitized, zero size inflation).`
+            ? isBn
+              ? `${formatBytes(source.size)} থেকে ${formatBytes(finalBytes.byteLength)} (${savedPct}% কমেছে)`
+              : `Reduced from ${formatBytes(source.size)} to ${formatBytes(finalBytes.byteLength)} (saved ${formatBytes(savedBytes)} · ${savedPct}%)`
+            : isBn
+            ? `ফাইলটি ইতিমধ্যে সংকুচিত (${formatBytes(finalBytes.byteLength)})`
+            : `Already compact at ${formatBytes(finalBytes.byteLength)} (metadata sanitized, zero bloat).`
         );
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'An error occurred while processing the PDF.');
+      setError(
+        e instanceof Error
+          ? e.message
+          : isBn
+          ? 'PDF প্রক্রিয়াকরণে সমস্যা হয়েছে।'
+          : 'An error occurred while processing the PDF.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -715,34 +720,91 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
   const isMultiFile = tool.id === 'merge-pdf' || tool.id === 'images-to-pdf';
   const hasLoadedInput =
     tool.id === 'images-to-pdf' ? imageFiles.length > 0 : pdfFiles.length > 0;
+  const needsOneMorePdf = tool.id === 'merge-pdf' && pdfFiles.length === 1;
+
+  const primaryActionLabel = () => {
+    switch (tool.id) {
+      case 'merge-pdf':
+        return isBn ? 'PDF একত্র করুন' : 'Merge PDFs';
+      case 'split-pdf':
+        return isBn ? 'PDF ভাগ করুন' : 'Extract / Split PDF';
+      case 'organize-pdf':
+        return isBn ? 'সাজানো PDF সেভ করুন' : 'Save Organized PDF';
+      case 'pdf-to-images':
+        return isBn ? 'পৃষ্ঠা থেকে ছবি বানান' : 'Convert Pages to Images';
+      case 'images-to-pdf':
+        return isBn ? 'ছবি থেকে PDF বানান' : 'Create PDF from Images';
+      case 'watermark-page-numbers-pdf':
+        return isBn ? 'PDF-এ প্রয়োগ করুন' : 'Apply to PDF';
+      case 'compress-pdf':
+        return isBn ? 'PDF কম্প্রেস করুন' : 'Compress PDF';
+      default:
+        return isBn ? 'পরিষ্কার PDF সেভ করুন' : 'Save Clean PDF';
+    }
+  };
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
-      {/* File Selection Dropzone */}
-      <div className="rounded-xl p-6 sm:p-8 text-center transition-colors bg-[#F8FAFC]">
-        <div className="w-12 h-12 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center mx-auto mb-3">
-          <Upload className="w-6 h-6" />
+    <div className="bg-[#FFFFFF] border border-[#C7D3D0] rounded-xl p-5 sm:p-7 space-y-6">
+      {/* Accessible File Picker + Desktop Drop Target */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={`rounded-xl p-6 sm:p-8 text-center border-2 border-dashed transition-colors ${
+          isDragging
+            ? 'bg-[#EDF5F3] border-[#075F53]'
+            : 'bg-[#F5F7F6] border-[#C7D3D0]'
+        }`}
+      >
+        <div className="w-11 h-11 rounded-lg bg-[#FFFFFF] border border-[#C7D3D0] text-[#075F53] flex items-center justify-center mx-auto mb-3">
+          <Upload className="w-5 h-5" aria-hidden="true" />
         </div>
-        <h2 className="text-base font-semibold text-[#0F172A]">
+        <h2 className="text-base sm:text-lg font-semibold text-[#182B29]">
           {tool.id === 'images-to-pdf'
-            ? 'Select JPG, PNG, or WebP images'
+            ? isBn
+              ? 'JPG, PNG বা WebP ছবি নির্বাচন করুন'
+              : 'Select JPG, PNG, or WebP images'
             : isMultiFile
-            ? 'Select two or more PDF files'
-            : 'Select a PDF document'}
+            ? isBn
+              ? 'দুই বা ততোধিক PDF ফাইল নির্বাচন করুন বা এখানে ছাড়ুন'
+              : 'Choose two or more PDF files, or drop them here'
+            : isBn
+            ? 'একটি PDF ফাইল নির্বাচন করুন বা এখানে ছাড়ুন'
+            : 'Choose a PDF file, or drop it here'}
         </h2>
-        <p className="text-xs text-[#64748B] mt-1">
-          Processed 100% locally in your browser · Files never leave your device
+        <p className="text-sm text-[#435652] mt-1">
+          {isBn
+            ? 'আপনার ডিভাইসেই কাজ সম্পন্ন হয় — কোনো ফাইল সার্ভারে পাঠানো হয় না।'
+            : 'Processed locally on your device — files never leave your browser.'}
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg transition-colors whitespace-nowrap shrink-0">
-            <Upload className="w-4 h-4" />
+          <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px] transition-colors whitespace-nowrap">
+            <Upload className="w-4 h-4" aria-hidden="true" />
             <span>
-              {tool.id === 'images-to-pdf' ? 'Choose Images' : 'Choose PDF Files'}
+              {tool.id === 'images-to-pdf'
+                ? isBn
+                  ? 'ছবি বেছে নিন'
+                  : 'Choose Images'
+                : isMultiFile && pdfFiles.length > 0
+                ? isBn
+                  ? 'আরও PDF যোগ করুন'
+                  : 'Add More PDFs'
+                : isBn
+                ? 'PDF ফাইল বেছে নিন'
+                : 'Choose PDF Files'}
             </span>
             <input
+              ref={fileInputRef}
               type="file"
-              accept={tool.id === 'images-to-pdf' ? 'image/jpeg,image/png,image/webp' : 'application/pdf,.pdf'}
+              accept={
+                tool.id === 'images-to-pdf'
+                  ? 'image/jpeg,image/png,image/webp'
+                  : 'application/pdf,.pdf'
+              }
               multiple={isMultiFile}
               onChange={handleFileChange}
               className="sr-only"
@@ -752,55 +814,104 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           <button
             type="button"
             onClick={handleLoadSample}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm sm:text-base font-medium text-[#182B29] bg-[#FFFFFF] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[44px] transition-colors whitespace-nowrap"
           >
-            <Sparkles className="w-4 h-4 text-[#4F46E5]" />
-            <span>Load Sample {tool.id === 'images-to-pdf' ? 'Images' : 'PDF'}</span>
+            <FileText className="w-4 h-4 text-[#075F53]" aria-hidden="true" />
+            <span>
+              {tool.id === 'images-to-pdf'
+                ? isBn
+                  ? 'নমুনা ছবি লোড করুন'
+                  : 'Try with sample images'
+                : isBn
+                ? 'নমুনা PDF লোড করুন'
+                : 'Try with sample PDF'}
+            </span>
           </button>
         </div>
       </div>
+
+      {/* Specific recovery prompt when Merge PDF has only 1 file */}
+      {needsOneMorePdf && !error && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#F5F7F6] border border-[#C7D3D0] text-sm sm:text-base text-[#182B29]"
+        >
+          <span>
+            {isBn
+              ? 'একত্র করতে আরও একটি PDF বেছে নিন।'
+              : 'Choose at least one more PDF to merge.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[#075F53] bg-[#FFFFFF] border border-[#075F53] hover:bg-[#EDF5F3] rounded-lg min-h-[40px]"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{isBn ? 'আরও একটি PDF বেছে নিন' : 'Add another PDF'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Error Message */}
       {error && (
         <div
           role="alert"
-          className="mt-5 flex items-start gap-3 p-4 rounded-xl bg-[#DC2626]/5 border border-[#DC2626]/20 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#FDF2F1] border border-[#9D3028]/35 text-sm sm:text-base text-[#9D3028] font-medium"
         >
-          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-          <span>{error}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+          {tool.id === 'merge-pdf' && pdfFiles.length < 2 && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="px-3.5 py-1.5 text-sm font-semibold text-[#9D3028] bg-[#FFFFFF] border border-[#9D3028]/40 rounded-lg min-h-[38px]"
+            >
+              {isBn ? 'আরও একটি PDF বেছে নিন' : 'Choose another PDF'}
+            </button>
+          )}
         </div>
       )}
 
       {/* Loaded Files & Configuration Workspace */}
       {hasLoadedInput && (
-        <div className="mt-6 space-y-6">
-          {/* PDF File Queue */}
+        <div className="space-y-6">
           {pdfFiles.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Loaded PDF {pdfFiles.length > 1 ? `Documents (${pdfFiles.length})` : 'Document'}
+                <h3 className="text-base font-semibold text-[#182B29]">
+                  {isBn
+                    ? `নির্বাচিত PDF (${toBanglaDigits(pdfFiles.length)}টি)`
+                    : `Selected PDF${pdfFiles.length > 1 ? `s (${pdfFiles.length})` : ''}`}
                 </h3>
                 <button
                   type="button"
                   onClick={() => {
                     setPdfFiles([]);
                     setResultUrl(null);
+                    setError(null);
                   }}
-                  className="text-xs font-medium text-[#64748B] hover:text-[#DC2626] transition-colors"
+                  className="text-sm font-medium text-[#435652] hover:text-[#9D3028] transition-colors"
                 >
-                  Clear All
+                  {isBn ? 'সব মুছুন' : 'Clear all'}
                 </button>
               </div>
-              <ul className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl bg-[#F8FAFC]">
+              <ul className="divide-y divide-[#E3EAE8] border border-[#C7D3D0] rounded-xl bg-[#FFFFFF]">
                 {pdfFiles.map((item, idx) => (
                   <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="w-5 h-5 text-[#4F46E5] shrink-0" />
+                      <span className="w-7 h-7 rounded-md bg-[#EDF5F3] text-[#075F53] text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
+                        {isBn ? toBanglaDigits(idx + 1) : idx + 1}
+                      </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#0F172A] truncate">{item.name}</p>
-                        <p className="text-xs text-[#64748B] tabular-nums">
-                          {item.pageCount} {item.pageCount === 1 ? 'page' : 'pages'} · {formatBytes(item.size)}
+                        <p className="text-sm sm:text-base font-medium text-[#182B29] truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#435652] tabular-nums">
+                          {isBn
+                            ? `${toBanglaDigits(item.pageCount)} পৃষ্ঠা · ${formatBytes(item.size)}`
+                            : `${item.pageCount} ${item.pageCount === 1 ? 'page' : 'pages'} · ${formatBytes(item.size)}`}
                         </p>
                       </div>
                     </div>
@@ -811,19 +922,19 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                             type="button"
                             onClick={() => movePdfFile(idx, -1)}
                             disabled={idx === 0}
-                            aria-label={`Move ${item.name} up`}
-                            className="p-1.5 text-[#64748B] hover:text-[#0F172A] disabled:opacity-30 border border-[#E2E8F0] bg-white rounded-md"
+                            aria-label={isBn ? `${item.name} উপরে নিন` : `Move ${item.name} up`}
+                            className="inline-flex items-center justify-center w-10 h-10 text-[#182B29] hover:text-[#075F53] hover:bg-[#F5F7F6] disabled:opacity-35 border border-[#C7D3D0] bg-[#FFFFFF] rounded-lg"
                           >
-                            <ArrowUp className="w-4 h-4" />
+                            <ArrowUp className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => movePdfFile(idx, 1)}
                             disabled={idx === pdfFiles.length - 1}
-                            aria-label={`Move ${item.name} down`}
-                            className="p-1.5 text-[#64748B] hover:text-[#0F172A] disabled:opacity-30 border border-[#E2E8F0] bg-white rounded-md"
+                            aria-label={isBn ? `${item.name} নিচে নিন` : `Move ${item.name} down`}
+                            className="inline-flex items-center justify-center w-10 h-10 text-[#182B29] hover:text-[#075F53] hover:bg-[#F5F7F6] disabled:opacity-35 border border-[#C7D3D0] bg-[#FFFFFF] rounded-lg"
                           >
-                            <ArrowDown className="w-4 h-4" />
+                            <ArrowDown className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </>
                       )}
@@ -833,10 +944,10 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                           setPdfFiles((prev) => prev.filter((f) => f.id !== item.id));
                           setResultUrl(null);
                         }}
-                        aria-label={`Remove ${item.name}`}
-                        className="p-1.5 text-[#64748B] hover:text-[#DC2626] border border-[#E2E8F0] bg-white rounded-md"
+                        aria-label={isBn ? `${item.name} সরান` : `Remove ${item.name}`}
+                        className="inline-flex items-center justify-center w-10 h-10 text-[#435652] hover:text-[#9D3028] hover:bg-[#FDF2F1] border border-[#C7D3D0] bg-[#FFFFFF] rounded-lg"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </li>
@@ -852,15 +963,15 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                 {imageFiles.map((item, idx) => (
                   <div
                     key={item.id}
-                    className="border border-[#E2E8F0] rounded-xl p-2.5 bg-[#F8FAFC] flex flex-col justify-between"
+                    className="border border-[#C7D3D0] rounded-xl p-2.5 bg-[#F5F7F6] flex flex-col justify-between"
                   >
                     <img
                       src={item.previewUrl}
                       alt={item.file.name}
-                      className="w-full h-24 object-contain bg-white rounded-lg border border-[#E2E8F0]"
+                      className="w-full h-24 object-contain bg-[#FFFFFF] rounded-lg border border-[#E3EAE8]"
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#0F172A] truncate">
+                      <span className="text-xs font-medium text-[#182B29] truncate">
                         {idx + 1}. {item.file.name}
                       </span>
                       <button
@@ -869,9 +980,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                           setImageFiles((prev) => prev.filter((img) => img.id !== item.id))
                         }
                         aria-label={`Remove ${item.file.name}`}
-                        className="text-[#64748B] hover:text-[#DC2626]"
+                        className="p-1 text-[#435652] hover:text-[#9D3028]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -880,33 +991,33 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    Page Size
+                  <label htmlFor="img-pdf-size" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                    {isBn ? 'পৃষ্ঠার মাপ' : 'Page size'}
                   </label>
                   <select
+                    id="img-pdf-size"
                     value={imgToPdfPageSize}
                     onChange={(e) => setImgToPdfPageSize(e.target.value as 'a4' | 'letter' | 'fit')}
-                    aria-label="Page Size"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                    className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                   >
                     <option value="a4">A4 Portrait (210 × 297 mm)</option>
                     <option value="letter">US Letter (8.5 × 11 in)</option>
-                    <option value="fit">Fit Page to Original Image Dimensions</option>
+                    <option value="fit">{isBn ? 'ছবির আসল মাপ' : 'Fit to image dimensions'}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    Page Margin
+                  <label htmlFor="img-pdf-margin" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                    {isBn ? 'পৃষ্ঠার মার্জিন' : 'Page margin'}
                   </label>
                   <select
+                    id="img-pdf-margin"
                     value={imgToPdfMargin}
                     onChange={(e) => setImgToPdfMargin(Number(e.target.value))}
-                    aria-label="Page Margin"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                    className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                   >
-                    <option value={0}>No Margin (Full Bleed)</option>
-                    <option value={16}>Compact Margin (16 pt)</option>
-                    <option value={24}>Standard Margin (24 pt)</option>
+                    <option value={0}>{isBn ? 'মার্জিন ছাড়া' : 'No margin'}</option>
+                    <option value={16}>{isBn ? 'ছোট মার্জিন (16 pt)' : 'Compact (16 pt)'}</option>
+                    <option value={24}>{isBn ? 'সাধারণ মার্জিন (24 pt)' : 'Standard (24 pt)'}</option>
                   </select>
                 </div>
               </div>
@@ -915,52 +1026,51 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
 
           {/* Split PDF Options */}
           {tool.id === 'split-pdf' && pdfFiles[0] && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8]">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  Extraction Mode
-                </label>
+                <div className="text-sm font-semibold text-[#182B29] mb-2">
+                  {isBn ? 'আলাদা করার ধরন' : 'Extraction mode'}
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSplitMode('range')}
-                    className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
+                    className={`flex-1 py-2.5 px-3 text-sm font-semibold rounded-lg border min-h-[44px] transition-colors ${
                       splitMode === 'range'
-                        ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                        : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                        ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                        : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0]'
                     }`}
                   >
-                    Custom Page Range
+                    {isBn ? 'নির্দিষ্ট পৃষ্ঠা' : 'Page range'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSplitMode('all-zip')}
-                    className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
+                    className={`flex-1 py-2.5 px-3 text-sm font-semibold rounded-lg border min-h-[44px] transition-colors ${
                       splitMode === 'all-zip'
-                        ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                        : 'bg-white text-[#0F172A] border-[#E2E8F0]'
+                        ? 'bg-[#075F53] text-[#FFFFFF] border-[#075F53]'
+                        : 'bg-[#FFFFFF] text-[#182B29] border-[#C7D3D0]'
                     }`}
                   >
-                    Split Every Page (ZIP)
+                    {isBn ? 'সব পৃষ্ঠা আলাদা (ZIP)' : 'Split all (ZIP)'}
                   </button>
                 </div>
               </div>
 
               {splitMode === 'range' && (
                 <div>
-                  <label
-                    htmlFor="page-range-input"
-                    className="block text-xs font-semibold text-[#0F172A] mb-1.5"
-                  >
-                    Pages to Extract (1 to {pdfFiles[0].pageCount})
+                  <label htmlFor="page-range-input" className="block text-sm font-semibold text-[#182B29] mb-2">
+                    {isBn
+                      ? `পৃষ্ঠা নম্বর (১ থেকে ${toBanglaDigits(pdfFiles[0].pageCount)})`
+                      : `Pages to extract (1 to ${pdfFiles[0].pageCount})`}
                   </label>
                   <input
                     id="page-range-input"
                     type="text"
                     value={pageRangeInput}
                     onChange={(e) => setPageRangeInput(e.target.value)}
-                    placeholder="e.g. 1-2, 4"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg font-mono"
+                    placeholder="1-2, 4"
+                    className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg font-mono min-h-[44px]"
                   />
                 </div>
               )}
@@ -971,8 +1081,10 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
           {tool.id === 'organize-pdf' && pageItems.length > 0 && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#0F172A]">
-                  Page Inspector ({pageItems.filter((p) => !p.deleted).length} active pages)
+                <span className="text-sm font-semibold text-[#182B29]">
+                  {isBn
+                    ? `সক্রিয় পৃষ্ঠা: ${toBanglaDigits(pageItems.filter((p) => !p.deleted).length)}`
+                    : `Active pages: ${pageItems.filter((p) => !p.deleted).length}`}
                 </span>
                 <button
                   type="button"
@@ -981,10 +1093,10 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                       prev.map((p) => ({ ...p, rotationDelta: (p.rotationDelta + 90) % 360 }))
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/50 border border-[#E2E8F0] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#182B29] bg-[#F5F7F6] hover:bg-[#EDF5F3] border border-[#C7D3D0] rounded-lg min-h-[40px]"
                 >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  <span>Rotate All +90°</span>
+                  <RotateCw className="w-4 h-4" aria-hidden="true" />
+                  <span>{isBn ? 'সব ৯০° ঘোরান' : 'Rotate all +90°'}</span>
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -993,18 +1105,19 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                     key={`${item.originalIndex}-${idx}`}
                     className={`p-3 rounded-xl border transition-colors ${
                       item.deleted
-                        ? 'bg-[#DC2626]/5 border-[#DC2626]/20 opacity-60'
-                        : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                        ? 'bg-[#FDF2F1] border-[#9D3028]/30 opacity-65'
+                        : 'bg-[#F5F7F6] border-[#C7D3D0]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A] mb-2">
-                      <span>Page #{item.originalIndex + 1}</span>
-                      <span className="font-mono text-[#64748B]">{item.rotationDelta}°</span>
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#182B29] mb-2">
+                      <span>{isBn ? `পৃষ্ঠা ${toBanglaDigits(item.originalIndex + 1)}` : `Page ${item.originalIndex + 1}`}</span>
+                      <span className="font-mono text-[#435652]">{item.rotationDelta}°</span>
                     </div>
-                    <div className="h-20 bg-white border border-[#E2E8F0] rounded-lg flex items-center justify-center">
+                    <div className="h-20 bg-[#FFFFFF] border border-[#E3EAE8] rounded-lg flex items-center justify-center">
                       <FileText
-                        className="w-8 h-8 text-[#4F46E5] transition-transform"
+                        className="w-8 h-8 text-[#075F53] transition-transform"
                         style={{ transform: `rotate(${item.rotationDelta}deg)` }}
+                        aria-hidden="true"
                       />
                     </div>
                     <div className="mt-2.5 flex items-center justify-between gap-1">
@@ -1018,9 +1131,9 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                           )
                         }
                         aria-label={`Rotate page ${item.originalIndex + 1}`}
-                        className="p-1.5 text-xs bg-white border border-[#E2E8F0] rounded hover:text-[#4F46E5]"
+                        className="p-2 bg-[#FFFFFF] border border-[#C7D3D0] rounded-md hover:text-[#075F53]"
                       >
-                        <RotateCw className="w-3.5 h-3.5" />
+                        <RotateCw className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
@@ -1029,14 +1142,15 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                             prev.map((p, i) => (i === idx ? { ...p, deleted: !p.deleted } : p))
                           )
                         }
-                        aria-label={
-                          item.deleted
-                            ? `Restore page ${item.originalIndex + 1}`
-                            : `Remove page ${item.originalIndex + 1}`
-                        }
-                        className="px-2 py-1 text-xs font-medium bg-white border border-[#E2E8F0] rounded hover:text-[#DC2626]"
+                        className="px-2.5 py-1.5 text-xs font-semibold bg-[#FFFFFF] border border-[#C7D3D0] rounded-md hover:text-[#9D3028]"
                       >
-                        {item.deleted ? 'Restore' : 'Exclude'}
+                        {item.deleted
+                          ? isBn
+                            ? 'ফিরিয়ে আনুন'
+                            : 'Restore'
+                          : isBn
+                          ? 'বাদ দিন'
+                          : 'Exclude'}
                       </button>
                     </div>
                   </div>
@@ -1047,77 +1161,74 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
 
           {/* PDF to Images Options */}
           {tool.id === 'pdf-to-images' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8]">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  Image Format
+                <label htmlFor="pdf-img-fmt" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                  {isBn ? 'ছবির ফরম্যাট' : 'Image format'}
                 </label>
                 <select
+                  id="pdf-img-fmt"
                   value={pdfToImgFormat}
                   onChange={(e) => setPdfToImgFormat(e.target.value as 'png' | 'jpeg')}
-                  aria-label="Image Format"
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                  className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                 >
-                  <option value="png">PNG (Lossless Sharp Text)</option>
-                  <option value="jpeg">JPEG (Compact Photo Size)</option>
+                  <option value="png">PNG (Lossless)</option>
+                  <option value="jpeg">JPEG (Compact)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  Render Resolution Scale
+                <label htmlFor="pdf-img-scale" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                  {isBn ? 'রেজোলিউশন' : 'Resolution scale'}
                 </label>
                 <select
+                  id="pdf-img-scale"
                   value={pdfToImgScale}
                   onChange={(e) => setPdfToImgScale(Number(e.target.value))}
-                  aria-label="Render Resolution Scale"
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                  className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                 >
-                  <option value={1.5}>Standard (150 DPI equivalent)</option>
-                  <option value={2.2}>High Resolution (220 DPI equivalent)</option>
+                  <option value={1.5}>{isBn ? 'সাধারণ (150 DPI)' : 'Standard (150 DPI)'}</option>
+                  <option value={2.2}>{isBn ? 'উচ্চ মান (220 DPI)' : 'High resolution (220 DPI)'}</option>
                 </select>
               </div>
             </div>
           )}
 
-          {/* Watermark & Page Numbers Options */}
+          {/* Watermark & Page Numbers */}
           {tool.id === 'watermark-page-numbers-pdf' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8]">
               <div>
-                <label
-                  htmlFor="watermark-text-input"
-                  className="block text-xs font-semibold text-[#0F172A] mb-1.5"
-                >
-                  Diagonal Watermark Text
+                <label htmlFor="watermark-text-input" className="block text-sm font-semibold text-[#182B29] mb-1.5">
+                  {isBn ? 'জলছাপ (Watermark) লেখা' : 'Diagonal watermark text'}
                 </label>
                 <input
                   id="watermark-text-input"
                   type="text"
                   value={watermarkText}
                   onChange={(e) => setWatermarkText(e.target.value)}
-                  placeholder="e.g. CONFIDENTIAL or DRAFT"
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
+                  placeholder="CONFIDENTIAL"
+                  className="w-full px-3 py-2.5 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
                 />
               </div>
               <div className="flex items-center pt-5">
-                <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#0F172A] cursor-pointer">
+                <label className="inline-flex items-center gap-2.5 text-base font-medium text-[#182B29] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includePageNumbers}
                     onChange={(e) => setIncludePageNumbers(e.target.checked)}
-                    className="w-4 h-4 accent-[#4F46E5] rounded"
+                    className="w-4 h-4 accent-[#075F53] rounded"
                   />
-                  <span>Add "Page X of N" footer numbering</span>
+                  <span>{isBn ? 'নিচে পৃষ্ঠা নম্বর যোগ করুন' : 'Add page numbering footer'}</span>
                 </label>
               </div>
             </div>
           )}
 
-          {/* PDF Metadata Cleaner Options */}
+          {/* Metadata Cleaner */}
           {tool.id === 'pdf-metadata-cleaner' && (
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+            <div className="p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-[#0F172A]">
-                  Document Properties Catalog
+                <h4 className="text-sm font-semibold text-[#182B29]">
+                  {isBn ? 'ডকুমেন্ট মেটাডাটা' : 'Document properties'}
                 </h4>
                 <button
                   type="button"
@@ -1127,131 +1238,100 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
                     setMetaSubject('');
                     setMetaKeywords('');
                   }}
-                  className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                  className="text-sm font-semibold text-[#075F53] hover:underline"
                 >
-                  Clear All Fields (Strip Metadata)
+                  {isBn ? 'সব ঘর মুছুন' : 'Clear all fields'}
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#64748B] mb-1">Title</label>
-                  <input
-                    type="text"
-                    value={metaTitle}
-                    onChange={(e) => setMetaTitle(e.target.value)}
-                    placeholder="Empty (Removed)"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#64748B] mb-1">Author</label>
-                  <input
-                    type="text"
-                    value={metaAuthor}
-                    onChange={(e) => setMetaAuthor(e.target.value)}
-                    placeholder="Empty (Removed)"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#64748B] mb-1">Subject</label>
-                  <input
-                    type="text"
-                    value={metaSubject}
-                    onChange={(e) => setMetaSubject(e.target.value)}
-                    placeholder="Empty (Removed)"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#64748B] mb-1">
-                    Keywords (comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={metaKeywords}
-                    onChange={(e) => setMetaKeywords(e.target.value)}
-                    placeholder="Empty (Removed)"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
-                  />
-                </div>
+                {[
+                  { id: 'meta-title', label: isBn ? 'শিরোনাম' : 'Title', val: metaTitle, set: setMetaTitle },
+                  { id: 'meta-author', label: isBn ? 'লেখক' : 'Author', val: metaAuthor, set: setMetaAuthor },
+                  { id: 'meta-subject', label: isBn ? 'বিষয়' : 'Subject', val: metaSubject, set: setMetaSubject },
+                  { id: 'meta-keywords', label: isBn ? 'কিওয়ার্ড' : 'Keywords', val: metaKeywords, set: setMetaKeywords },
+                ].map((f) => (
+                  <div key={f.id}>
+                    <label htmlFor={f.id} className="block text-sm font-medium text-[#435652] mb-1">
+                      {f.label}
+                    </label>
+                    <input
+                      id={f.id}
+                      type="text"
+                      value={f.val}
+                      onChange={(e) => f.set(e.target.value)}
+                      placeholder={isBn ? 'খালি (মুছে ফেলা হবে)' : 'Empty (removed)'}
+                      className="w-full px-3 py-2 text-base bg-[#FFFFFF] border border-[#C7D3D0] rounded-lg min-h-[44px]"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
-          {/* Compress PDF Options */}
+          {/* Compress PDF */}
           {tool.id === 'compress-pdf' && (
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
-              <label className="block text-xs font-semibold text-[#0F172A]">
-                Compression Strategy
-              </label>
+            <div className="p-4 rounded-xl bg-[#F5F7F6] border border-[#E3EAE8] space-y-3">
+              <div className="text-sm font-semibold text-[#182B29]">
+                {isBn ? 'কম্প্রেশন পদ্ধতি' : 'Compression level'}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   {
                     id: 'structure' as const,
-                    title: 'Lossless Structure (Keeps Text)',
-                    desc: 'Compacts object streams & strips metadata bloat while keeping sharp vector text.',
+                    title: isBn ? 'লসলেস অপটিমাইজেশন' : 'Lossless structure',
+                    desc: isBn
+                      ? 'লেখার মান অক্ষুণ্ণ রেখে অপ্রয়োজনীয় ডাটা বাদ দেয়।'
+                      : 'Compacts object streams and removes metadata bloat while keeping sharp text.',
                   },
                   {
                     id: 'scanned-balanced' as const,
-                    title: 'Balanced Scan (150 DPI JPEG)',
-                    desc: 'Re-encodes heavy scanned pages at 74% JPEG quality for strong size reduction.',
+                    title: isBn ? 'ব্যালান্সড স্ক্যান (150 DPI)' : 'Balanced scan (150 DPI)',
+                    desc: isBn
+                      ? 'ভারী স্ক্যান করা পিডিএফের সাইজ মাঝারি মাত্রায় কমায়।'
+                      : 'Re-encodes scanned pages at 74% quality for reliable size reduction.',
                   },
                   {
                     id: 'scanned-compact' as const,
-                    title: 'Maximum Scan Shrink (110 DPI)',
-                    desc: 'High compression for large multi-page image scans and portal upload limits.',
+                    title: isBn ? 'সর্বোচ্চ সংকোচন (110 DPI)' : 'Maximum shrink (110 DPI)',
+                    desc: isBn
+                      ? 'অনলাইন পোর্টাল আপলোড সীমার জন্য সর্বোচ্চ সাইজ কমায়।'
+                      : 'Stronger compression for multi-page scanned uploads.',
                   },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setCompressMode(opt.id)}
+                    aria-pressed={compressMode === opt.id}
                     className={`p-3.5 rounded-xl border text-left transition-colors ${
                       compressMode === opt.id
-                        ? 'bg-[#4F46E5]/5 border-[#4F46E5] text-[#0F172A]'
-                        : 'bg-white border-[#E2E8F0] text-[#475569] hover:border-[#4F46E5]/40'
+                        ? 'bg-[#EDF5F3] border-[#075F53] text-[#182B29]'
+                        : 'bg-[#FFFFFF] border-[#C7D3D0] text-[#435652] hover:border-[#075F53]'
                     }`}
                   >
-                    <div className="text-xs font-bold text-[#0F172A]">{opt.title}</div>
-                    <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">{opt.desc}</p>
+                    <div className="text-sm font-bold text-[#182B29]">{opt.title}</div>
+                    <p className="text-xs text-[#435652] mt-1 leading-relaxed">{opt.desc}</p>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Primary Process Action */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          {/* Primary Action */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
               onClick={executePdfProcess}
               disabled={isProcessing}
-              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] disabled:opacity-50 rounded-lg min-h-[46px] transition-colors whitespace-nowrap"
             >
               {isProcessing ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Processing Locally...</span>
+                  <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>{isBn ? 'কাজ চলছে...' : 'Processing...'}</span>
                 </>
               ) : (
-                <span>
-                  {tool.id === 'merge-pdf'
-                    ? 'Merge PDFs'
-                    : tool.id === 'split-pdf'
-                    ? 'Extract / Split PDF'
-                    : tool.id === 'organize-pdf'
-                    ? 'Export Organized PDF'
-                    : tool.id === 'pdf-to-images'
-                    ? 'Render Pages to Images'
-                    : tool.id === 'images-to-pdf'
-                    ? 'Generate PDF from Images'
-                    : tool.id === 'watermark-page-numbers-pdf'
-                    ? 'Apply to PDF'
-                    : tool.id === 'compress-pdf'
-                    ? 'Compress PDF'
-                    : 'Save Clean PDF'}
-                </span>
+                <span>{primaryActionLabel()}</span>
               )}
             </button>
           </div>
@@ -1260,48 +1340,53 @@ export function PdfToolRunner({ tool }: PdfToolRunnerProps) {
 
       {/* Result & Download Area */}
       {resultUrl && (
-        <div className="mt-6 p-5 rounded-xl bg-[#059669]/5 border border-[#059669]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div
+          aria-live="polite"
+          className="p-5 rounded-xl bg-[#EDF5F3] border border-[#075F53]/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-5 h-5 text-[#075F53] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Processing Complete
+              <h4 className="text-base font-semibold text-[#182B29]">
+                {isBn ? 'ফাইল প্রস্তুত' : 'Ready to download'}
               </h4>
-              <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">{resultSummary}</p>
+              <p className="text-sm text-[#435652] mt-0.5 tabular-nums">{resultSummary}</p>
             </div>
           </div>
           <a
             href={resultUrl}
             download={resultFilename}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#059669] hover:bg-[#047857] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold text-[#FFFFFF] bg-[#075F53] hover:bg-[#054A41] rounded-lg min-h-[44px] transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-4 h-4" />
-            <span>Download {resultFilename}</span>
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>{isBn ? 'ডাউনলোড করুন' : `Download ${resultFilename}`}</span>
           </a>
         </div>
       )}
 
       {/* Rendered Page Images Preview (for PDF to Images) */}
       {renderedImages.length > 0 && (
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {renderedImages.map((img) => (
             <div
               key={img.pageNumber}
-              className="p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-col justify-between"
+              className="p-2.5 bg-[#F5F7F6] border border-[#C7D3D0] rounded-xl flex flex-col justify-between"
             >
               <img
                 src={img.dataUrl}
-                alt={`Rendered page ${img.pageNumber}`}
-                className="w-full h-32 object-contain bg-white border border-[#E2E8F0] rounded-lg"
+                alt={`Page ${img.pageNumber}`}
+                className="w-full h-32 object-contain bg-[#FFFFFF] border border-[#E3EAE8] rounded-lg"
               />
               <div className="mt-2 flex items-center justify-between text-xs">
-                <span className="font-medium text-[#0F172A]">Page {img.pageNumber}</span>
+                <span className="font-semibold text-[#182B29]">
+                  {isBn ? `পৃষ্ঠা ${toBanglaDigits(img.pageNumber)}` : `Page ${img.pageNumber}`}
+                </span>
                 <a
                   href={img.dataUrl}
                   download={`page-${img.pageNumber}.${pdfToImgFormat === 'png' ? 'png' : 'jpg'}`}
-                  className="font-semibold text-[#4F46E5] hover:underline"
+                  className="font-semibold text-[#075F53] hover:underline"
                 >
-                  Save Image
+                  {isBn ? 'সেভ' : 'Save'}
                 </a>
               </div>
             </div>

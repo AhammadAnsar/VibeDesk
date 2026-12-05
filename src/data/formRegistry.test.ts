@@ -23,15 +23,15 @@ import {
   getRelatedToolsForFormCategory,
 } from './internalLinkGraph.ts';
 
-test('catalog contains all 10 Bangladeshi categories and all 72 forms with unique slugs and ids', () => {
+test('catalog contains all 10 Bangladeshi categories and all 73 forms with unique slugs and ids', () => {
   assert.equal(BANGLADESH_FORM_CATEGORIES.length, 10);
-  assert.equal(BANGLADESH_FORMS_CATALOG.length, 72);
-  assert.equal(getPublishedForms().length, 72);
+  assert.equal(BANGLADESH_FORMS_CATALOG.length, 73);
+  assert.equal(getPublishedForms().length, 73);
 
   const ids = new Set(BANGLADESH_FORMS_CATALOG.map((f) => f.id));
   const slugs = new Set(BANGLADESH_FORMS_CATALOG.map((f) => f.slug));
-  assert.equal(ids.size, 72);
-  assert.equal(slugs.size, 72);
+  assert.equal(ids.size, 73);
+  assert.equal(slugs.size, 73);
 
   for (const cat of BANGLADESH_FORM_CATEGORIES) {
     const inCat = getFormsByCategory(cat.id);
@@ -138,13 +138,17 @@ test('internalLinkGraph resolves only valid published routes across all forms an
     }
   }
 
+  const validCountrySlugs = new Set(['bangladesh']);
   const featured = getFeaturedSiteLinks();
   assert.ok(featured.length >= 6);
   for (const link of featured) {
     const [pathname, query] = link.path.split('?');
     if (pathname.startsWith('/forms/') && pathname !== '/forms/') {
       const slug = pathname.replace(/^\/forms\/|\/$/g, '');
-      assert.ok(validFormSlugs.has(slug), `Broken featured form path: ${link.path}`);
+      assert.ok(
+        validFormSlugs.has(slug) || validCountrySlugs.has(slug),
+        `Broken featured form path: ${link.path}`
+      );
     } else if (pathname === '/forms/' && query?.startsWith('cat=')) {
       const catId = query.replace('cat=', '') as typeof BANGLADESH_FORM_CATEGORIES[number]['id'];
       assert.ok(validCategoryIds.has(catId), `Broken featured form category query: ${link.path}`);
@@ -176,4 +180,24 @@ test('searchPublishedForms matches Bengali and English keywords accurately', () 
   const tafweez = searchPublishedForms('তাফউইজ');
   assert.ok(tafweez.some((f) => f.slug === 'wife-divorce-notice-form'));
   assert.ok(tafweez.some((f) => f.slug === 'divorce-talaknama-form'));
+
+  const admissionBn = searchPublishedForms('শিক্ষার্থী ভর্তি ফরম');
+  assert.ok(admissionBn.some((f) => f.slug === 'student-admission-registration'));
+
+  const admissionUid = searchPublishedForms('UID সম্পূরক তথ্য');
+  assert.ok(admissionUid.some((f) => f.slug === 'student-admission-registration'));
+
+  const admissionEn = searchPublishedForms('school admission form bangladesh');
+  assert.ok(admissionEn.some((f) => f.slug === 'student-admission-registration'));
+
+  const admissionForm = getFormBySlug('student-admission-registration');
+  assert.ok(admissionForm);
+  assert.equal(admissionForm.pageCount, 5);
+  assert.equal(admissionForm.pdfAssetUrl, '/assets/forms/student-admission-template-neutral.pdf');
+
+  // Verify HSP route and asset remain completely preserved
+  const hspForm = getFormBySlug('hsp-mis-upobritti');
+  assert.ok(hspForm);
+  assert.equal(hspForm.pageCount, 5);
+  assert.equal(hspForm.pdfAssetUrl, '/assets/aistudio/HSP_MIS_Upobritti_form_fc8d5764.pdf');
 });

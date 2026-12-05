@@ -6,6 +6,7 @@ import {
   MARRIAGE_DIVORCE_CATALOG_SEEDS,
   type MarriageDivorceTemplateId,
 } from './marriageDivorceFormsData';
+import type { CountryCode } from './countryFormsRegistry';
 
 export type FormCategoryId =
   | 'nid-voter'
@@ -43,6 +44,7 @@ export interface SmartFormField {
 export interface CatalogFormSeed {
   id: string;
   slug: string;
+  countryCode?: CountryCode;
   categoryId: FormCategoryId;
   title: string;
   bengaliTitle: string;
@@ -578,7 +580,7 @@ export const BANGLADESH_FORMS_CATALOG: CatalogFormSeed[] = [
   },
 
   // =========================================================================
-  // 3. Education, Admission & Stipend (11 forms)
+  // 3. Education, Admission & Stipend (12 forms)
   // =========================================================================
   {
     id: 'hsp-mis-upobritti',
@@ -600,6 +602,53 @@ export const BANGLADESH_FORMS_CATALOG: CatalogFormSeed[] = [
       'উপবৃত্তি আবেদন ফরম ২০২৬',
       'প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্ট উপবৃত্তি ফরম',
       '৬ষ্ঠ ও একাদশ শ্রেণির উপবৃত্তি ফরম',
+    ],
+  },
+  {
+    id: 'student-admission-registration',
+    slug: 'student-admission-registration',
+    categoryId: 'education-scholarship',
+    title: 'Student Admission & Registration Form (5-Page PDF)',
+    bengaliTitle: 'শিক্ষার্থী ভর্তি ও নিবন্ধন ফরম (ভর্তি, eSIF, উপবৃত্তি, UID ও প্রবেশপত্র)',
+    authority: 'Secondary Schools · Education Boards (eSIF) · BANBEIS IEIMS',
+    formCode: 'ADMISSION-5P',
+    customPageCount: 5,
+    shortDescription:
+      'Fill and print the 5-page Bangladesh school admission, eSIF registration, HSP-MIS stipend, UID supplementary form, admit card, and confirmation slip as an exact A4 vector PDF.',
+    supportsPhoto: true,
+    supportsSignature: true,
+    logoMode: 'none',
+    searchKeywords: [
+      'স্কুল ভর্তি ফরম',
+      'শিক্ষার্থী ভর্তি ফরম PDF',
+      'অনলাইনে ভর্তি ফরম পূরণ',
+      'ভর্তি পরীক্ষার প্রবেশপত্র',
+      'UID সম্পূরক তথ্য ফরম',
+      'school admission form bangladesh',
+      'student admission registration form',
+      'eSIF admission form',
+      'BANBEIS UID supplementary form',
+      'ভর্তি নিশ্চায়নপত্র',
+    ],
+    seoTitle: 'School Admission Form Bangladesh – Fill & Print PDF | VibeDesk',
+    seoDescription:
+      'Fill and print the 5-page Bangladesh student admission and registration form PDF (eSIF, HSP-MIS stipend, UID supplementary form, admit card, and confirmation slip) locally in your browser.',
+    customFaqs: [
+      {
+        question: 'What is included in this 5-page Bangladesh school admission form PDF?',
+        answer:
+          'Page 1 covers student and parents/guardian details; Page 2 covers permanent and present addresses, prior schooling, siblings, HSP-MIS stipend, and the 8-row household survey; Page 3 covers fees, 50 subject checkboxes, attachments, verification, and office approval; Page 4 is the BANBEIS UID supplementary form; Page 5 holds the Admit Card and Admission Confirmation slip with cut line.',
+      },
+      {
+        question: 'Are student personal details, photos, or GPS coordinates uploaded to a server?',
+        answer:
+          'No. Form filling, Bengali OpenType shaping, and 5-page PDF export run completely client-side in your browser. Student records are never auto-persisted or transmitted to VibeDesk servers.',
+      },
+      {
+        question: 'Can schools save their school header and logo for multiple students?',
+        answer:
+          'Yes. Enable "এই ডিভাইসে প্রতিষ্ঠানের তথ্য মনে রাখুন" to save only your school name, address, EIIN, contact details, and logo locally in your browser. Clicking "Next Student" clears all previous student data while keeping the school profile.',
+      },
     ],
   },
   {

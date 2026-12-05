@@ -39,6 +39,8 @@ import {
   ExportOverlayState,
   INITIAL_EXPORT_OVERLAY,
 } from '../components/forms/ExportProgressOverlay';
+import { BangladeshAddressControl } from '../components/forms/BangladeshAddressControl';
+import type { StructuredAddressValue } from '../utils/bangladeshAddressService';
 
 interface UpobrittiFormViewProps {
   form: FormDefinition;
@@ -304,7 +306,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
             <h1 className="font-display text-lg sm:text-2xl font-bold text-[#0F172A]">
               {form.title}
             </h1>
-            <p className="text-xs sm:text-sm font-bengali font-medium text-[#4F46E5]">
+            <p className="text-xs sm:text-sm font-bengali font-medium text-[#075F53]">
               {form.bengaliTitle}
             </p>
           </div>
@@ -316,7 +318,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               onClick={handleLoadSample}
               className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
               <span>নমুনা</span>
             </button>
 
@@ -353,7 +355,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               onClick={handlePrintForm}
               className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap"
             >
-              <Printer className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+              <Printer className="w-3.5 h-3.5 text-[#075F53] shrink-0" />
               <span>প্রিন্ট</span>
             </button>
 
@@ -361,7 +363,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               type="button"
               onClick={handleDownloadPdf}
               disabled={exportOverlay.status === 'generating'}
-              className="hidden lg:inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>PDF ডাউনলোড</span>
@@ -387,7 +389,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 onClick={() => handleStepSelect(step.id)}
                 className={`min-h-[42px] sm:min-h-[38px] px-1 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl transition-colors text-center whitespace-nowrap truncate ${
                   activeStep === step.id
-                    ? 'bg-[#4F46E5] text-white shadow-2xs'
+                    ? 'bg-[#075F53] text-white shadow-2xs'
                     : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
                 }`}
               >
@@ -473,7 +475,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                           onClick={() => updateField('gender', opt.val as UpobrittiFormData['gender'])}
                           className={`min-h-[44px] sm:min-h-[38px] py-2 px-2 text-xs font-medium rounded-lg border transition-colors ${
                             data.gender === opt.val
-                              ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                              ? 'bg-[#075F53] text-white border-[#075F53]'
                               : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
                           }`}
                         >
@@ -593,7 +595,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                         onClick={() => updateField('guardianType', opt.val as UpobrittiFormData['guardianType'])}
                         className={`min-h-[44px] sm:min-h-[38px] py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
                           data.guardianType === opt.val
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                            ? 'bg-[#075F53] text-white border-[#075F53]'
                             : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
                         }`}
                       >
@@ -623,7 +625,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                       onClick={handleCopyFatherAsGuardian}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-lg"
                     >
-                      <Copy className="w-3 h-3 text-[#4F46E5]" />
+                      <Copy className="w-3 h-3 text-[#075F53]" />
                       <span>Copy Father</span>
                     </button>
                     <button
@@ -631,7 +633,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                       onClick={handleCopyMotherAsGuardian}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-lg"
                     >
-                      <Copy className="w-3 h-3 text-[#4F46E5]" />
+                      <Copy className="w-3 h-3 text-[#075F53]" />
                       <span>Copy Mother</span>
                     </button>
                   </div>
@@ -703,7 +705,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                           }
                           className={`min-h-[42px] sm:min-h-[38px] py-2 px-1.5 sm:px-3 text-xs font-semibold rounded-lg border transition-colors text-center whitespace-nowrap truncate ${
                             data.accountHolderType === opt.val
-                              ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                              ? 'bg-[#075F53] text-white border-[#075F53]'
                               : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
                           }`}
                         >
@@ -734,7 +736,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                           }
                           className={`min-h-[42px] sm:min-h-[38px] py-2 px-1.5 sm:px-3 text-xs font-semibold rounded-lg border transition-colors text-center whitespace-nowrap truncate ${
                             data.financialServiceType === opt.val
-                              ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                              ? 'bg-[#075F53] text-white border-[#075F53]'
                               : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]'
                           }`}
                         >
@@ -850,44 +852,38 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                   </p>
                 </div>
 
-                {/* Permanent Address */}
+                {/* Permanent Address (Shared nationwide Bangladesh address service) */}
                 <div className="space-y-3">
                   <h3 className="text-sm font-bold text-[#0F172A]">স্থায়ী ঠিকানা</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldInput
-                      label="বিভাগ"
-                      value={data.permDivision}
-                      onChange={(v) => updateField('permDivision', v)}
-                    />
-                    <FieldInput
-                      label="ইউনিয়ন / পৌরসভা"
-                      value={data.permUnion}
-                      onChange={(v) => updateField('permUnion', v)}
-                    />
-                    <FieldInput
-                      label="জেলা"
-                      value={data.permDistrict}
-                      onChange={(v) => updateField('permDistrict', v)}
-                    />
-                    <FieldInput
-                      label="ওয়ার্ড নং"
-                      value={data.permWard}
-                      onChange={(v) => updateField('permWard', v)}
-                    />
-                    <FieldInput
-                      label="উপজেলা / থানা"
-                      value={data.permUpazila}
-                      onChange={(v) => updateField('permUpazila', v)}
-                    />
-                    <FieldInput
-                      label="গ্রাম / বাড়ি / রাস্তা"
-                      value={data.permVillage}
-                      onChange={(v) => updateField('permVillage', v)}
-                    />
-                  </div>
+                  <BangladeshAddressControl
+                    idPrefix="upobritti-perm"
+                    locale="bn"
+                    fields={['division', 'district', 'upazilaThana', 'unionMunicipality', 'ward', 'villageRoad']}
+                    value={{
+                      division: data.permDivision,
+                      district: data.permDistrict,
+                      upazilaThana: data.permUpazila,
+                      unionMunicipality: data.permUnion,
+                      postOfficeCode: '',
+                      ward: data.permWard,
+                      villageRoad: data.permVillage,
+                      houseHolding: '',
+                    }}
+                    onChange={(next: StructuredAddressValue) =>
+                      setData((prev) => ({
+                        ...prev,
+                        permDivision: next.division,
+                        permDistrict: next.district,
+                        permUpazila: next.upazilaThana,
+                        permUnion: next.unionMunicipality,
+                        permWard: next.ward,
+                        permVillage: next.villageRoad,
+                      }))
+                    }
+                  />
                 </div>
 
-                {/* Present Address */}
+                {/* Present Address (Shared nationwide Bangladesh address service + active-address GPS) */}
                 <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0F172A]">বর্তমান ঠিকানা</h3>
@@ -896,72 +892,77 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                       onClick={handleCopyPermToPresAddress}
                       className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-sans font-semibold bg-[#F8FAFC] hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-lg"
                     >
-                      <Copy className="w-3 h-3 text-[#4F46E5]" />
+                      <Copy className="w-3 h-3 text-[#075F53]" />
                       <span>Same as Permanent</span>
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldInput
-                      label="বিভাগ"
-                      value={data.presDivision}
-                      onChange={(v) => updateField('presDivision', v)}
-                    />
-                    <FieldInput
-                      label="ইউনিয়ন / পৌরসভা"
-                      value={data.presUnion}
-                      onChange={(v) => updateField('presUnion', v)}
-                    />
-                    <FieldInput
-                      label="জেলা"
-                      value={data.presDistrict}
-                      onChange={(v) => updateField('presDistrict', v)}
-                    />
-                    <FieldInput
-                      label="ওয়ার্ড নং"
-                      value={data.presWard}
-                      onChange={(v) => updateField('presWard', v)}
-                    />
-                    <FieldInput
-                      label="উপজেলা / থানা"
-                      value={data.presUpazila}
-                      onChange={(v) => updateField('presUpazila', v)}
-                    />
-                    <FieldInput
-                      label="গ্রাম / বাড়ি / রাস্তা"
-                      value={data.presVillage}
-                      onChange={(v) => updateField('presVillage', v)}
-                    />
-                  </div>
+                  <BangladeshAddressControl
+                    idPrefix="upobritti-pres"
+                    locale="bn"
+                    enableGps
+                    gpsPurposeLabel="বর্তমান ঠিকানা"
+                    fields={['division', 'district', 'upazilaThana', 'unionMunicipality', 'ward', 'villageRoad']}
+                    value={{
+                      division: data.presDivision,
+                      district: data.presDistrict,
+                      upazilaThana: data.presUpazila,
+                      unionMunicipality: data.presUnion,
+                      postOfficeCode: '',
+                      ward: data.presWard,
+                      villageRoad: data.presVillage,
+                      houseHolding: '',
+                    }}
+                    onChange={(next: StructuredAddressValue) =>
+                      setData((prev) => ({
+                        ...prev,
+                        presDivision: next.division,
+                        presDistrict: next.district,
+                        presUpazila: next.upazilaThana,
+                        presUnion: next.unionMunicipality,
+                        presWard: next.ward,
+                        presVillage: next.villageRoad,
+                      }))
+                    }
+                  />
                 </div>
 
-                {/* Academic Info */}
+                {/* Academic Info (3-level institution cascade only — no invented extra address inputs) */}
                 <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
                   <h3 className="text-sm font-bold text-[#0F172A]">শিক্ষা সংক্রান্ত তথ্য</h3>
+                  <BangladeshAddressControl
+                    idPrefix="upobritti-edu"
+                    locale="bn"
+                    compactGrid
+                    fields={['division', 'district', 'upazilaThana']}
+                    value={{
+                      division: data.eduDivision,
+                      district: data.eduDistrict,
+                      upazilaThana: data.eduUpazila,
+                      unionMunicipality: '',
+                      postOfficeCode: '',
+                      ward: '',
+                      villageRoad: '',
+                      houseHolding: '',
+                    }}
+                    onChange={(next: StructuredAddressValue) =>
+                      setData((prev) => ({
+                        ...prev,
+                        eduDivision: next.division,
+                        eduDistrict: next.district,
+                        eduUpazila: next.upazilaThana,
+                      }))
+                    }
+                  />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldInput
-                      label="শিক্ষা প্রতিষ্ঠানের বিভাগ"
-                      value={data.eduDivision}
-                      onChange={(v) => updateField('eduDivision', v)}
-                    />
                     <FieldInput
                       label="গ্রুপ / বিভাগ (সাধারণ/বিজ্ঞান/মানবিক/ব্যবসায়)"
                       value={data.eduGroup}
                       onChange={(v) => updateField('eduGroup', v)}
                     />
                     <FieldInput
-                      label="শিক্ষা প্রতিষ্ঠানের জেলা"
-                      value={data.eduDistrict}
-                      onChange={(v) => updateField('eduDistrict', v)}
-                    />
-                    <FieldInput
                       label="সেকশন / শাখা"
                       value={data.eduSection}
                       onChange={(v) => updateField('eduSection', v)}
-                    />
-                    <FieldInput
-                      label="উপজেলা / থানা"
-                      value={data.eduUpazila}
-                      onChange={(v) => updateField('eduUpazila', v)}
                     />
                     <FieldInput
                       label="শ্রেণি রোল নম্বর"
@@ -996,13 +997,13 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 {/* Page 3 Questions: 01 - 10 */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-[#4F46E5]">
+                    <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-[#075F53]">
                       Page 3 Questions (০১–১০)
                     </h3>
                     <button
                       type="button"
                       onClick={() => setPreviewPageIndex(2)}
-                      className="text-xs font-sans font-semibold text-[#4F46E5] hover:underline"
+                      className="text-xs font-sans font-semibold text-[#075F53] hover:underline"
                     >
                       Preview Page 3
                     </button>
@@ -1025,13 +1026,13 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 {/* Page 4 Questions: 11 - 30 */}
                 <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-[#4F46E5]">
+                    <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-[#075F53]">
                       Page 4 Questions (১১–৩০)
                     </h3>
                     <button
                       type="button"
                       onClick={() => setPreviewPageIndex(3)}
-                      className="text-xs font-sans font-semibold text-[#4F46E5] hover:underline"
+                      className="text-xs font-sans font-semibold text-[#075F53] hover:underline"
                     >
                       Preview Page 4
                     </button>
@@ -1092,7 +1093,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                       }}
                       className={`inline-flex items-center gap-2 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors shrink-0 ${
                         data.includeInstitutionOfficeSection
-                          ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                          ? 'bg-[#075F53] text-white border-[#075F53]'
                           : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:bg-[#E2E8F0]/60'
                       }`}
                     >
@@ -1171,7 +1172,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                                 }}
                                 className={`min-h-[44px] sm:min-h-[38px] py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
                                   isSelected
-                                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                                    ? 'bg-[#075F53] text-white border-[#075F53]'
                                     : 'bg-white text-[#0F172A] border-[#E2E8F0]'
                                 }`}
                               >
@@ -1237,8 +1238,8 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                       )}
                     </div>
 
-                    <label className="flex-1 w-full cursor-pointer flex flex-col items-center justify-center p-5 bg-white border border-dashed border-[#E2E8F0] hover:border-[#4F46E5]/50 rounded-xl text-center">
-                      <Upload className="w-5 h-5 text-[#4F46E5] mb-1.5" />
+                    <label className="flex-1 w-full cursor-pointer flex flex-col items-center justify-center p-5 bg-white border border-dashed border-[#E2E8F0] hover:border-[#075F53]/50 rounded-xl text-center">
+                      <Upload className="w-5 h-5 text-[#075F53] mb-1.5" />
                       <span className="text-xs font-semibold text-[#0F172A]">
                         Upload Student Photo (JPG, PNG, WebP)
                       </span>
@@ -1288,7 +1289,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 <button
                   type="button"
                   onClick={() => handleStepSelect(Math.min(STEPS.length - 1, activeStep + 1))}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-[#075F53] hover:bg-[#054A41] rounded-xl transition-colors"
                 >
                   Next Step
                 </button>
@@ -1299,7 +1300,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                     setPreviewPageIndex(0);
                     setMobileTab('preview');
                   }}
-                  className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#4F46E5] bg-[#EEF2FF] rounded-xl transition-colors"
+                  className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#075F53] bg-[#EDF5F3] rounded-xl transition-colors"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Preview Form</span>
@@ -1337,12 +1338,12 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 e.preventDefault();
                 onNavigate(cluster.path);
               }}
-              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors flex flex-col justify-between gap-2"
+              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#075F53]/50 bg-white transition-colors flex flex-col justify-between gap-2"
             >
-              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] leading-snug">
+              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#075F53] leading-snug">
                 {applyYearTemplate(cluster.h1Template)}
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] group-hover:text-[#4F46E5]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] group-hover:text-[#075F53]">
                 <span>বিস্তারিত</span>
                 <ArrowRight className="w-3 h-3" />
               </span>
@@ -1413,7 +1414,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               e.preventDefault();
               onNavigate('/forms/');
             }}
-            className="text-xs font-semibold text-[#4F46E5] hover:underline"
+            className="text-xs font-semibold text-[#075F53] hover:underline"
           >
             সকল ফরম দেখুন →
           </a>
@@ -1434,10 +1435,10 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
                 e.preventDefault();
                 onNavigate(item.path);
               }}
-              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#4F46E5]/50 bg-white transition-colors"
+              className="group p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#075F53]/50 bg-white transition-colors"
             >
               <div className="text-[11px] font-medium text-[#64748B]">{item.sub}</div>
-              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#4F46E5] mt-0.5 leading-snug">
+              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#075F53] mt-0.5 leading-snug">
                 {item.label}
               </div>
             </a>
@@ -1469,12 +1470,12 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
         >
           {mobileTab === 'edit' ? (
             <>
-              <Eye className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <Eye className="w-3.5 h-3.5 text-[#075F53]" />
               <span>Preview</span>
             </>
           ) : (
             <>
-              <Edit3 className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <Edit3 className="w-3.5 h-3.5 text-[#075F53]" />
               <span>Edit</span>
             </>
           )}
@@ -1487,7 +1488,7 @@ export function UpobrittiFormView({ form, onNavigate }: UpobrittiFormViewProps) 
               setMobileTab('edit');
               handleStepSelect(Math.min(STEPS.length - 1, activeStep + 1));
             }}
-            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#4F46E5] rounded-lg whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#075F53] rounded-lg whitespace-nowrap"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4" />
@@ -1548,7 +1549,7 @@ function FieldInput({
         className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs text-[#0F172A] bg-[#F8FAFC] focus:bg-white border rounded-lg focus:outline-none transition-colors ${
           warning
             ? 'border-amber-500 focus:border-amber-600'
-            : 'border-[#E2E8F0] focus:border-[#4F46E5]'
+            : 'border-[#E2E8F0] focus:border-[#075F53]'
         } ${mono ? 'font-mono tabular-nums' : 'font-bengali'}`}
       />
       {warning && (
@@ -1574,7 +1575,7 @@ function SurveyQuestionRow({
   return (
     <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
       <div className="text-xs font-semibold text-[#0F172A]">
-        <span className="text-[#4F46E5] mr-1.5">{number}.</span>
+        <span className="text-[#075F53] mr-1.5">{number}.</span>
         <span>{question}</span>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -1585,8 +1586,8 @@ function SurveyQuestionRow({
             onClick={() => onSelect(opt.value)}
             className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs rounded-lg border transition-colors ${
               value === opt.value
-                ? 'bg-[#4F46E5] text-white border-[#4F46E5] font-semibold'
-                : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#4F46E5]/50'
+                ? 'bg-[#075F53] text-white border-[#075F53] font-semibold'
+                : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#075F53]/50'
             }`}
           >
             {opt.label}
